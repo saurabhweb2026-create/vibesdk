@@ -43,6 +43,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 	const [link, setLink] = useState('');
 	const [focus, setFocus] = useState('');
 	const [busy, setBusy] = useState('');
+	const [note, setNote] = useState('');
 	const [working, setWorking] = useState<string | null>(null);
 	const [made, setMade] = useState<Record<string, Made>>({});
 	const [problems, setProblems] = useState<Record<string, string>>({});
@@ -72,9 +73,10 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 		try {
 			const res = await apiClient.learnBrand(appId, link);
 			if (res.data) setProfile(res.data.brand);
+			setNote('');
 			toast.success('John learned your business');
-		} catch {
-			// the API client already shows the reason
+		} catch (error) {
+			setNote(error instanceof Error ? error.message : 'John could not read that link.');
 		}
 		setBusy('');
 	};
@@ -178,7 +180,8 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 				</button>
 			</div>
 
-			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. If that site is still private, John learns from your project description. Paste a public link to teach him more.</p>
+			{note && <p className="mt-2 rounded-xl border border-pink-400/30 bg-pink-500/10 p-3 text-sm text-white/90"><span className="font-semibold" style={{ color: PINK }}>John: </span>{note}</p>}
+			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. John can only read a published site. If yours is still private, press Make public in your project first, or paste any public link.</p>
 
 			{profile && (
 				<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white/80">
