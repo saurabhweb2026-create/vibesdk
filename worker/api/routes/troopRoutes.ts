@@ -4,11 +4,12 @@ import { TroopController } from '../controllers/troop/controller';
 import { DomainController } from '../controllers/domains/controller';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
+import { AnniController } from '../controllers/anni/controller';
 import { PlanController } from '../controllers/plan/controller';
 import { TeamController } from '../controllers/team/controller';
 import { VoiceController } from '../controllers/voice/controller';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
-import { LANGUAGES, isSpeaker } from '../../services/troop/voice';
+import { LANGUAGES, isSpeaker, type Speaker } from '../../services/troop/voice';
 import { adaptController } from '../honoAdapter';
 import { AuthConfig, setAuthLevel } from '../../middleware/auth/routeAuth';
 
@@ -34,6 +35,8 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/meta/status', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.status));
 	app.get('/api/meta/connect', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.connect));
 	app.delete('/api/meta/connection', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.remove));
+	app.get('/api/meta/ads', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.ads));
+	app.post('/api/meta/ads', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.launch));
 	app.post('/api/meta/post', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.post));
 	app.delete('/api/meta/post/:id', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.cancel));
 	// Meta redirects the browser here after sign-in; the signed state proves who started it.
@@ -56,6 +59,12 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		if (!media) return c.notFound();
 		return new Response(media.body, { headers: { 'content-type': media.type, 'cache-control': 'public, max-age=86400' } });
 	});
+	app.get('/api/anni/status', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.status));
+	app.post('/api/anni/connect', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.connect));
+	app.delete('/api/anni/connection', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.remove));
+	app.post('/api/anni/auto-reply', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.autoReply));
+	app.get('/api/anni/chats/:id', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.messages));
+	app.post('/api/anni/chats/:id/reply', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.reply));
 	app.get('/api/plan/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.get));
 	app.post('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.learn));
 	app.post('/api/plan/:appId/generate', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.generate));
@@ -69,7 +78,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		const lang = LANGUAGES.find((l) => l === body.lang) ?? 'en-IN';
 		if (!text || !isSpeaker(String(body.speaker))) return c.json({ success: false, error: { message: 'Nothing to say' } }, 400);
 		try {
-			const audio = await speakAs(c.env, text, lang, body.speaker as 'bob' | 'jack' | 'john' | 'maria');
+			const audio = await speakAs(c.env, text, lang, body.speaker as Speaker);
 			return new Response(audio, { headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' } });
 		} catch {
 			return c.json({ success: false, error: { message: 'The studio voice is busy' } }, 502);

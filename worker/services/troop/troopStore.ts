@@ -29,10 +29,12 @@ async function ensureTables(env: Env): Promise<void> {
 /* ===================== access and limits ===================== */
 
 // John and Maria are open to everyone while testing. Set TROOP_REQUIRE_PLAN=true to require that agent's plan (or Pro).
-export async function canUseTroop(env: Env, userId: string, agent: 'louie' | 'jack'): Promise<boolean> {
+export async function canUseTroop(env: Env, userId: string, agent: 'louie' | 'jack' | 'anni'): Promise<boolean> {
 	const flag = (env as unknown as Record<string, string | undefined>).TROOP_REQUIRE_PLAN;
 	if (flag !== 'true') return true;
-	return (await getAgentAccess(env, userId))[agent];
+	const access = await getAgentAccess(env, userId);
+	// Anni answers the chats John's ads bring in, so either plan unlocks her.
+	return agent === 'anni' ? access.louie || access.jack : access[agent];
 }
 
 function today(): string {

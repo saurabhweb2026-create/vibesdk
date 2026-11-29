@@ -148,8 +148,16 @@ function AppMenuItem({
 	);
 }
 
+/** First name for the team link: the display name, else the part of the email before the @. */
+function ownerFirstName(user: { displayName?: string | null; email?: string | null } | null): string {
+	const raw = user?.displayName?.trim() || user?.email?.split('@')[0] || 'Your';
+	const first = raw.split(/[\s._-]+/)[0] || 'Your';
+	return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
 export function AppSidebar() {
 	const { user } = useAuth();
+	const teamLabel = `${ownerFirstName(user)}'s team page`;
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const [searchQuery, setSearchQuery] = React.useState('');
@@ -353,6 +361,16 @@ export function AppSidebar() {
 							className={cn(pathname === '/jack' && 'bg-(--sidebar-active-bg)')}
 							icon={<BrandFace face="jack" className="size-5" />}
 						/>
+						<Button
+							shape="square"
+							size="base"
+							variant="ghost"
+							aria-label="Anni, WhatsApp"
+							title="Anni, WhatsApp"
+							onClick={() => navigate('/anni')}
+							className={cn(pathname === '/anni' && 'bg-(--sidebar-active-bg)')}
+							icon={<BrandFace face="anni" className="size-5" />}
+						/>
 					</div>
 				) : (
 					<div className="flex flex-col gap-1.5">
@@ -424,13 +442,23 @@ export function AppSidebar() {
 							</Sidebar.MenuButton>
 							<Sidebar.MenuButton
 								className="text-sm"
+								active={pathname === '/anni'}
+								icon={<BrandFace face="anni" className="size-7 -mr-1 ring-1 ring-white/15" />}
+								id="anni-link"
+								tooltip="Anni, WhatsApp"
+								onClick={() => navigate('/anni')}
+							>
+								Anni · WhatsApp chats
+							</Sidebar.MenuButton>
+							<Sidebar.MenuButton
+								className="text-sm"
 								active={pathname === '/team'}
 								icon={<BrandFace face="caesar" className="size-7 -mr-1 ring-1 ring-white/15" />}
 								id="team-link"
-								tooltip="Your team"
+								tooltip={teamLabel}
 								onClick={() => navigate('/team')}
 							>
-								Your team page
+								{teamLabel}
 							</Sidebar.MenuButton>
 							<Sidebar.MenuButton
 								className="text-sm"

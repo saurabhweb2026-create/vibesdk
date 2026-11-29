@@ -12,6 +12,7 @@ import { handleGitProtocolRequest, isGitProtocolRequest } from './api/handlers/g
 import { sendDuePosts } from './services/meta/metaService';
 import { appForHostname } from './services/domains/customDomains';
 import { handleJackPublic, isJackPublicPath } from './api/handlers/jack-public';
+import { acceptWebhook, verifyWebhook } from './services/troop/anni';
 import { handleRazorpayWebhook } from './services/credits/purchasedCredits';
 import {
 	forwardToSpacePreview,
@@ -332,6 +333,22 @@ const worker = {
 			// Razorpay webhook: signed by Razorpay, so it must skip the CSRF check
 			if (request.method === 'POST' && pathname === '/api/payments/razorpay-webhook') {
 				return handleRazorpayWebhook(env, request);
+			}
+
+			// WhatsApp webhook for Anni: verified by token on GET, by Meta's signature on POST, so it skips CSRF
+			if (pathname === '/api/anni/webhook') {
+				if (request.method === 'GET') {
+					const q = new URL(request.url).searchParams;
+					return verifyWebhook(env, q.get('hub.mode'), q.get('hub.verify_token'), q.get('hub.challenge'));
+				}
+				if (request.method === 'POST') {
+					const raw = await request.text();
+					const { ok, work } = await acceptWebhook(env, raw, request.headers.get('x-hub-signature-256'));
+					if (!ok) return new Response('Forbidden', { status: 403 });
+					ctx.waitUntil(work);
+					return new Response('ok', { status: 200 });
+				}
+				return new Response('Method not allowed', { status: 405 });
 			}
 
 			// Maria chat bubble on customers' own websites: public, no cookies

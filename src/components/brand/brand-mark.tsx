@@ -5,9 +5,10 @@ const FACE_BORDER = {
 	caesar: 'border-[#3b82f6]/50',
 	louie: 'border-[#ec4899]/50',
 	jack: 'border-[#14b8a6]/50',
+	anni: 'border-[#22c55e]/50',
 } as const;
 
-const FACE_FILE = { caesar: 'jack', louie: 'john', jack: 'maria' } as const;
+const FACE_FILE = { caesar: 'jack', louie: 'john', jack: 'maria', anni: 'anni' } as const;
 
 export function BrandLogo({ className }: { className?: string }) {
 	return (

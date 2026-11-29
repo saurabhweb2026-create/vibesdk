@@ -1370,8 +1370,40 @@ class ApiClient {
 		return this.request<MetaStatus>('/api/meta/status');
 	}
 
-	async getMetaConnectUrl(): Promise<ApiResponse<{ url: string }>> {
-		return this.request<{ url: string }>('/api/meta/connect');
+	async getMetaConnectUrl(withAds = false): Promise<ApiResponse<{ url: string }>> {
+		return this.request<{ url: string }>(withAds ? '/api/meta/connect?ads=1' : '/api/meta/connect');
+	}
+
+	async getMetaAds(): Promise<ApiResponse<{ ads: MetaAdRow[] }>> {
+		return this.request<{ ads: MetaAdRow[] }>('/api/meta/ads');
+	}
+
+	async launchMetaAd(body: MetaAdRequest): Promise<ApiResponse<{ ad: MetaAdRow }>> {
+		return this.request<{ ad: MetaAdRow }>('/api/meta/ads', { method: 'POST', body });
+	}
+
+	async getAnniStatus(): Promise<ApiResponse<AnniStatus>> {
+		return this.request<AnniStatus>('/api/anni/status');
+	}
+
+	async connectAnni(body: { phoneNumberId: string; accessToken: string; appId: string }): Promise<ApiResponse<AnniStatus>> {
+		return this.request<AnniStatus>('/api/anni/connect', { method: 'POST', body });
+	}
+
+	async disconnectAnni(): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>('/api/anni/connection', { method: 'DELETE' });
+	}
+
+	async setAnniAutoReply(on: boolean): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>('/api/anni/auto-reply', { method: 'POST', body: { on } });
+	}
+
+	async getAnniChat(id: string): Promise<ApiResponse<{ messages: AnniMessage[] }>> {
+		return this.request<{ messages: AnniMessage[] }>(`/api/anni/chats/${encodeURIComponent(id)}`);
+	}
+
+	async replyAnniChat(id: string, text: string): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>(`/api/anni/chats/${encodeURIComponent(id)}/reply`, { method: 'POST', body: { text } });
 	}
 
 	async disconnectMeta(): Promise<ApiResponse<{ ok: boolean }>> {
@@ -1546,7 +1578,7 @@ export { ApiClient };
 
 
 export type PaidPlanId = 'basic' | 'louie' | 'jack' | 'pro';
-export type AgentId = 'caesar' | 'louie' | 'jack';
+export type AgentId = 'caesar' | 'louie' | 'jack' | 'anni';
 export type BillingStatusData = {
 	plan: 'free' | PaidPlanId;
 	status: 'none' | 'active' | 'cancelling';
@@ -1579,7 +1611,12 @@ export type LouieAdContent = {
 export type LouiePack = { id: string; appId: string; goal: string | null; budgetInr: number | null; createdAt: number; content: LouieAdContent };
 export type MetaTarget = 'facebook' | 'instagram' | 'both';
 export type MetaPostRow = { id: string; appId: string; target: MetaTarget; message: string; hasImage: boolean; hasVideo: boolean; status: 'scheduled' | 'publishing' | 'posted' | 'failed' | 'cancelled'; scheduledAt: number | null; publishedAt: number | null; error: string | null };
-export type MetaStatus = { configured: boolean; connected: boolean; pageName: string | null; instagramName: string | null; posts: MetaPostRow[] };
+export type MetaStatus = { configured: boolean; connected: boolean; pageName: string | null; instagramName: string | null; adsReady: boolean; adAccountName: string | null; posts: MetaPostRow[] };
+export type MetaAdRow = { id: string; appId: string; message: string; dailyBudget: number; days: number; status: 'active' | 'failed'; campaignId: string | null; error: string | null; createdAt: number };
+export type MetaAdRequest = { appId: string; message: string; image: string; dailyBudget: number; days: number; whatsappNumber: string; ageMin?: number; ageMax?: number };
+export type AnniChat = { id: string; waId: string; name: string; source: 'ad' | 'direct'; adHeadline: string | null; needsHuman: boolean; lastMessage: string; lastAt: number; unread: number };
+export type AnniMessage = { id: string; from: 'customer' | 'anni' | 'team'; body: string; at: number };
+export type AnniStatus = { connected: boolean; displayNumber: string | null; appId: string | null; autoReply: boolean; webhookUrl: string; verifyToken: string | null; chats: AnniChat[] };
 export type PlanBrand = { url: string; about: string; tone: string; audience: string; colors: string[]; products: Array<{ name: string; price: string }> };
 export type PlanShot = { seconds: number; text: string; imagePrompt: string };
 export type PlanItem = {
@@ -1609,14 +1646,14 @@ export type CouncilResult = {
 	doNext: string[];
 	tripwire: string;
 };
-export type VoiceSpeaker = 'bob' | 'jack' | 'john' | 'maria';
+export type VoiceSpeaker = 'bob' | 'jack' | 'john' | 'maria' | 'anni';
 export type VoiceHistoryTurn = { role: 'user' | 'assistant'; content: string; speaker?: VoiceSpeaker };
 export type VoiceTurn = {
 	speaker: VoiceSpeaker;
 	joined: boolean;
 	reply: string;
 	lang: string;
-	action: { type: 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'wardrobe' | 'back' | 'end'; task: string; outfit: string };
+	action: { type: 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'whatsapp' | 'wardrobe' | 'back' | 'end'; task: string; outfit: string };
 };
 export type WardrobeSlot = 'set' | 'head' | 'top' | 'bottom' | 'shoes';
 export type WardrobeItem = { id: string; slot: WardrobeSlot; name: string; price: number; color: string; perk: string };

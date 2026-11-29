@@ -30,7 +30,7 @@ export function getPacks(env: Env): CreditPack[] {
 
 export type PaidPlanId = 'basic' | 'louie' | 'jack' | 'pro';
 export type PlanId = 'free' | PaidPlanId;
-export type AgentId = 'caesar' | 'louie' | 'jack';
+export type AgentId = 'caesar' | 'louie' | 'jack' | 'anni';
 
 export interface PlanInfo {
 	id: PaidPlanId;

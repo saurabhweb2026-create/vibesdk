@@ -5,8 +5,8 @@ import { apiClient, type AgentId, type TeamData, type TeamMember } from '@/lib/a
 import { syncWorn } from '@/lib/outfits';
 import { INPUT, PANEL } from './troop-shared';
 
-const FACE: Record<AgentId, TroopPerson> = { caesar: 'jack', louie: 'john', jack: 'maria' };
-const COLOR: Record<AgentId, string> = { caesar: '#3b82f6', louie: '#ec4899', jack: '#14b8a6' };
+const FACE: Record<AgentId, TroopPerson> = { caesar: 'jack', louie: 'john', jack: 'maria', anni: 'anni' };
+const COLOR: Record<AgentId, string> = { caesar: '#3b82f6', louie: '#ec4899', jack: '#14b8a6', anni: '#22c55e' };
 
 function Bar({ value, color }: { value: number; color: string }) {
 	return (

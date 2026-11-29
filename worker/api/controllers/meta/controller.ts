@@ -13,6 +13,7 @@ import {
 	disconnect,
 	getStatus,
 } from '../../../services/meta/metaService';
+import { AdRow, launchAd, listAds } from '../../../services/meta/metaAds';
 
 interface PostBody {
 	appId?: string;
@@ -21,6 +22,17 @@ interface PostBody {
 	video?: string;
 	target?: string;
 	scheduleAt?: number;
+}
+
+interface AdBody {
+	appId: string;
+	message: string;
+	image: string;
+	dailyBudget: number;
+	days: number;
+	whatsappNumber: string;
+	ageMin: number;
+	ageMax: number;
 }
 
 const TARGETS: MetaTarget[] = ['facebook', 'instagram', 'both'];
@@ -41,8 +53,9 @@ export class MetaController extends BaseController {
 		return this.handle(() => getStatus(env, context.user!.id), 'Could not load your Meta connection');
 	}
 
-	static async connect(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ url: string }>>> {
-		return this.handle(async () => ({ url: await connectUrl(env, context.user!.id) }), 'Could not start the Meta sign-in');
+	static async connect(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ url: string }>>> {
+		const withAds = new URL(request.url).searchParams.get('ads') === '1';
+		return this.handle(async () => ({ url: await connectUrl(env, context.user!.id, withAds) }), 'Could not start the Meta sign-in');
 	}
 
 	static async remove(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {
@@ -78,5 +91,30 @@ export class MetaController extends BaseController {
 			await cancelPost(env, context.user!.id, context.pathParams?.id ?? '');
 			return { ok: true };
 		}, 'Could not cancel the post');
+	}
+
+	static async ads(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ads: AdRow[] }>>> {
+		return this.handle(async () => ({ ads: await listAds(env, context.user!.id) }), 'Could not load your ads');
+	}
+
+	static async launch(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ad: AdRow }>>> {
+		return this.handle(async () => {
+			const user = context.user!;
+			if (!(await canUseTroop(env, user.id, 'louie'))) throw new Error('John is part of the John or Pro plan');
+			const body = (await request.json()) as Partial<AdBody>;
+			const appId = String(body.appId ?? '');
+			if (!(await getOwnedSite(env, user.id, appId))) throw new Error('Website not found');
+			const ad = await launchAd(env, user.id, {
+				appId,
+				message: String(body.message ?? ''),
+				image: String(body.image ?? ''),
+				dailyBudget: Number(body.dailyBudget),
+				days: Number(body.days),
+				whatsappNumber: String(body.whatsappNumber ?? '').replace(/\D/g, ''),
+				ageMin: typeof body.ageMin === 'number' ? body.ageMin : undefined,
+				ageMax: typeof body.ageMax === 'number' ? body.ageMax : undefined,
+			});
+			return { ad };
+		}, 'Could not launch the ad');
 	}
 }

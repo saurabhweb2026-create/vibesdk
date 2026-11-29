@@ -38,14 +38,15 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
 	});
 }
 
-export type VoiceWho = 'bob' | 'jack' | 'john' | 'maria';
+export type VoiceWho = 'bob' | 'jack' | 'john' | 'maria' | 'anni';
 
-/** How each speaker sounds: Maria gets a female voice, the men differ in pitch and in which male voice they take. */
+/** The device voice used when the studio voice is unavailable: Maria and Anni get female voices, the men differ in pitch and in which male voice they take. */
 const STYLE: Record<VoiceWho, { female: boolean; pitch: number; rate: number; rank: number }> = {
 	bob: { female: false, pitch: 0.95, rate: 0.98, rank: 0 },
 	jack: { female: false, pitch: 1.12, rate: 1.04, rank: 1 },
 	john: { female: false, pitch: 0.8, rate: 0.94, rank: 2 },
 	maria: { female: true, pitch: 1.05, rate: 1, rank: 0 },
+	anni: { female: true, pitch: 1.15, rate: 1.06, rank: 1 },
 };
 
 /** The most human voice the device has for a language and speaker: neural and Indian first. */

@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import type { TeamMember, WardrobeItem, WardrobeSlot } from '@/lib/api-client';
 
-export type TroopPerson = 'jack' | 'john' | 'maria';
+export type TroopPerson = 'jack' | 'john' | 'maria' | 'anni';
 
 /** The teammate each server-side agent id stands for. */
-export const PERSON_AGENT = { jack: 'caesar', john: 'louie', maria: 'jack' } as const satisfies Record<TroopPerson, string>;
+export const PERSON_AGENT = { jack: 'caesar', john: 'louie', maria: 'jack', anni: 'anni' } as const satisfies Record<TroopPerson, string>;
 
 /** One worn item: its id and the colour it tints with. */
 export interface Worn {

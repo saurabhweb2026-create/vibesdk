@@ -47,6 +47,7 @@ const CREW: Record<VoiceSpeaker, { name: string; person: TroopPerson | null; rou
 	jack: { name: 'Jack', person: 'jack', route: null, hello: 'Hi, Jack here. What shall we build?' },
 	john: { name: 'John', person: 'john', route: '/louie', hello: 'John here. Tell me about your ads and your audience.' },
 	maria: { name: 'Maria', person: 'maria', route: '/jack', hello: 'Maria here. How can I help your customers today?' },
+	anni: { name: 'Anni', person: 'anni', route: '/anni', hello: 'Anni here. Let us look at your WhatsApp customers.' },
 };
 
 type Phase = 'listening' | 'thinking' | 'speaking';
@@ -145,6 +146,9 @@ export function VoiceDock() {
 				break;
 			case 'support':
 				navigate(`/jack?say=${encodeURIComponent(action.task)}`);
+				break;
+			case 'whatsapp':
+				navigate('/anni');
 				break;
 			case 'wardrobe':
 				navigate(`/wardrobe?item=${encodeURIComponent(action.outfit)}`);

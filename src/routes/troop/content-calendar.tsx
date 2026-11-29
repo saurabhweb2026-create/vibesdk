@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { apiClient, type MetaStatus, type MetaTarget, type PlanBrand, type PlanItem } from '@/lib/api-client';
+import { ReelPlayer } from '@/components/reel-player';
 import { blobToDataUrl, cutReel, drawPicture } from '@/lib/make-media';
 import { toJpegDataUrl } from '@/components/meta-post-dialog';
 import { INPUT, PANEL } from './troop-shared';
@@ -234,7 +235,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 									<p className="mt-2 text-sm text-white">{item.idea}</p>
 
 									{m?.picture && <img src={m.picture} alt={item.idea} className="mt-2 w-full rounded-xl border border-white/10" />}
-									{m?.videoUrl && <video src={m.videoUrl} controls playsInline loop className="mx-auto mt-2 h-96 rounded-xl border border-white/10" />}
+									{m?.videoUrl && <div className="mt-2"><ReelPlayer src={m.videoUrl} loop className="h-96" /></div>}
 
 									<textarea
 										value={item.caption}

@@ -14,19 +14,19 @@ const ACCENT = '#8bf0c4';
 const PLANS = [
 	{ name: 'Free', price: '₹0', line: '20 free credits every day', points: ['Try Jack', 'No card needed'] },
 	{ name: 'Jack', price: '₹1,999', line: 'per month', points: ['The website builder', '3 live websites', 'Your own domain'] },
-	{ name: 'John', price: '₹2,999', line: 'per month', points: ['Ads, posts and videos', 'Schedules and posts on Meta', 'Google and Meta ad copy'] },
+	{ name: 'John', price: '₹2,999', line: 'per month', points: ['Ads, posts and reels', 'Runs Meta ads to WhatsApp', 'Trend-led creatives'] },
 	{ name: 'Maria', price: '₹2,499', line: 'per month', points: ['Answers your customers', 'Saves your leads', 'Learns your prices and offers'] },
-	{ name: 'Pro', price: '₹6,999', line: 'per month', points: ['Jack, John and Maria', 'Looks and moods for the app', 'Best value'], featured: true },
+	{ name: 'Pro', price: '₹6,999', line: 'per month', points: ['Jack, John, Maria and Anni', 'Looks and moods for the app', 'Best value'], featured: true },
 ];
 
 const STEPS = [
 	{ n: '01', title: 'Describe your idea', text: 'Say what your business does, in your own words. Jack asks what he needs, nothing is guessed.' },
 	{ n: '02', title: 'Watch it get built', text: 'Your website appears live. Change anything by chatting, and connect your own domain.' },
-	{ n: '03', title: 'Get customers', text: 'John posts and runs your ads on Meta. Maria chats with every visitor and keeps the leads.' },
+	{ n: '03', title: 'Get customers', text: 'John posts and runs your ads on Meta. Maria chats with visitors on your site and Anni with customers on WhatsApp, and both keep the leads.' },
 ];
 
 const FAQ = [
-	{ q: 'What is AlwaysBro?', a: 'Three AI teammates for your business. Jack builds your website, John creates and posts your ads and social content, and Maria answers your customers on your site.' },
+	{ q: 'What is AlwaysBro?', a: 'AlwaysBro is an AI team provider. We build your AI team for what your business needs and help it grow. Jack builds your website, John creates and runs your ads and social content, Maria answers customers on your site, and Anni chats with the customers who come from your Meta ads on WhatsApp.' },
 	{ q: 'Do I need to know how to code?', a: 'No. You describe what you want in plain words and Jack builds it. You can keep editing by chatting.' },
 	{ q: 'Can I use my own domain?', a: 'Yes. Open your website, press Domain, enter your address and add the records shown. It goes live with a secure certificate.' },
 	{ q: 'How does John post on Meta?', a: 'You connect your Facebook Page and Instagram account once. John writes the post or ad, shows you a preview, and posts it or schedules it for the time you pick.' },
@@ -111,7 +111,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						Your AI team <span style={{ color: ACCENT }}>runs the rest.</span>
 					</h1>
 					<p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
-						Jack builds your website. John creates and posts your ads. Maria answers your customers. One team, one chat.
+						AlwaysBro builds an AI team for your business and helps it grow. Jack builds your website, John runs your ads, Maria and Anni answer your customers.
 					</p>
 					<form onSubmit={submit} className="mx-auto mt-10 max-w-2xl rounded-3xl border border-white/10 bg-white/[0.05] p-3 text-left shadow-[0_0_80px_rgba(139,240,196,0.06)] backdrop-blur">
 						<textarea
@@ -141,7 +141,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="mx-auto mb-12 max-w-3xl px-5 text-center">
 					<Label>MEET YOUR TEAM</Label>
 					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">What can your team do for you?</h2>
-					<p className="mt-4 text-white/55">From the first idea to the first customer, three specialists hand the work to each other.</p>
+					<p className="mt-4 text-white/55">From the first idea to the first customer, four specialists hand the work to each other.</p>
 				</div>
 				<LandingCrew />
 			</section>

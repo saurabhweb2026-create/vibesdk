@@ -24,6 +24,7 @@ const TROOP = [
 	{ id: 'caesar', name: 'Jack', role: 'Builds your site', color: '#3b82f6', person: 'jack' },
 	{ id: 'louie', name: 'John', role: 'Ads', color: '#ec4899', person: 'john' },
 	{ id: 'jack', name: 'Maria', role: 'Customer support', color: '#14b8a6', person: 'maria' },
+	{ id: 'anni', name: 'Anni', role: 'WhatsApp', color: '#22c55e', person: 'anni' },
 ] as const;
 
 const STEPS = ['Plan', 'Build', 'Preview', 'Ready'];
@@ -199,7 +200,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 										className="mt-1 rounded-full px-2.5 py-0.5 text-xs font-semibold text-black"
 										style={{ background: c.color }}
 									>
-										{c.id === 'louie' ? 'Write my ads' : 'Set up Maria'}
+										{c.id === 'louie' ? 'Write my ads' : c.id === 'anni' ? 'Open WhatsApp' : 'Set up Maria'}
 									</button>
 								)}
 							</div>

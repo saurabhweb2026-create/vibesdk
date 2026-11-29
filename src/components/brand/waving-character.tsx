@@ -9,6 +9,7 @@ const HEAD: Record<TroopPerson, { x: number; width: number; eyes: number }> = {
 	jack: { x: 0.567, width: 0.29, eyes: 0.085 },
 	john: { x: 0.554, width: 0.264, eyes: 0.091 },
 	maria: { x: 0.528, width: 0.3, eyes: 0.073 },
+	anni: { x: 0.53, width: 0.3, eyes: 0.075 },
 };
 
 /** How much a tint is lifted so dark clothes can take a light colour. */
@@ -16,6 +17,7 @@ const BASE_LIFT: Record<TroopPerson, Record<'top' | 'bottom' | 'shoes', number>>
 	jack: { top: 0.25, bottom: 0.1, shoes: 0.2 },
 	john: { top: 0.15, bottom: 0, shoes: 0.05 },
 	maria: { top: 0.1, bottom: 0.3, shoes: 0.1 },
+	anni: { top: 0.1, bottom: 0.1, shoes: 0.1 },
 };
 
 const luminance = (hex: string) => {

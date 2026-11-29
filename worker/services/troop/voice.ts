@@ -1,7 +1,7 @@
-import { parseJsonObject, troopComplete, type TroopChatMessage } from './troopLlm';
+import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from './troopLlm';
 
-export type Speaker = 'bob' | 'jack' | 'john' | 'maria';
-export type VoiceActionType = 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'wardrobe' | 'back' | 'end';
+export type Speaker = 'bob' | 'jack' | 'john' | 'maria' | 'anni';
+export type VoiceActionType = 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'whatsapp' | 'wardrobe' | 'back' | 'end';
 
 /** Languages the browser can listen to and speak in. */
 export const LANGUAGES = ['en-IN', 'hi-IN', 'ta-IN', 'te-IN', 'bn-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN'] as const;
@@ -22,17 +22,18 @@ export interface VoiceHistoryTurn {
 	speaker?: Speaker;
 }
 
-const SPEAKERS: Speaker[] = ['bob', 'jack', 'john', 'maria'];
-const ACTIONS: VoiceActionType[] = ['none', 'build', 'open', 'edit', 'ads', 'support', 'wardrobe', 'back', 'end'];
+const SPEAKERS: Speaker[] = ['bob', 'jack', 'john', 'maria', 'anni'];
+const ACTIONS: VoiceActionType[] = ['none', 'build', 'open', 'edit', 'ads', 'support', 'whatsapp', 'wardrobe', 'back', 'end'];
 const OUTFIT_IDS = ['festive', 'beach', 'casual', 'cowboy', 'formal', 'party-wear', 'christmas', 'party', 'crown', 'shades', 'top-crimson', 'top-royal', 'top-emerald', 'top-sunset', 'top-violet', 'top-black', 'jeans-indigo', 'jeans-black', 'pants-olive', 'pants-maroon', 'pants-cream', 'shoes-red', 'shoes-white', 'shoes-brown', 'shoes-black', 'shoes-gold'];
 
-const NAMES: Record<Speaker, string> = { bob: 'Bob', jack: 'Jack', john: 'John', maria: 'Maria' };
+const NAMES: Record<Speaker, string> = { bob: 'Bob', jack: 'Jack', john: 'John', maria: 'Maria', anni: 'Anni' };
 
 const PERSONA: Record<Speaker, string> = {
 	bob: 'You are Bob, the voice host of AlwaysBro. You greet the owner, answer general questions, and put the right teammate on the line. You are warm, quick and cheerful.',
 	jack: 'You are Jack, who builds websites and apps. You are calm, precise and quietly proud of your work.',
 	john: 'You are John, who plans and writes ads and social posts for Google, Facebook and Instagram. You are confident, upbeat and speak in hooks.',
-	maria: 'You are Maria, who answers the customers of the owner\'s website. You are warm, patient and reassuring.',
+	maria: 'You are Maria, a woman who answers the customers of the owner\'s website. You are warm, patient and reassuring.',
+	anni: 'You are Anni, a woman who chats with customers on WhatsApp, especially people who tapped the owner\'s Facebook and Instagram ads. You are lively, quick and good at turning a question into a booking.',
 };
 
 /** How each teammate's name is said or written, so a call works in any script. */
@@ -41,6 +42,7 @@ const CALL_NAMES: Record<Speaker, string[]> = {
 	jack: ['jack', 'जैक', 'ஜாக்', 'జాక్', 'জ্যাক', 'ജാക്ക്', 'ಜ್ಯಾಕ್', 'ਜੈਕ'],
 	john: ['john', 'जॉन', 'जोन', 'ஜான்', 'జాన్', 'জন', 'ജോൺ', 'ಜಾನ್', 'ਜੌਨ'],
 	maria: ['maria', 'मारिया', 'मरिया', 'மரியா', 'మరియా', 'মারিয়া', 'മരിയ', 'ಮರಿಯಾ', 'ਮਾਰੀਆ'],
+	anni: ['anni', 'annie', 'अन्नी', 'एनी', 'அன்னி', 'అన్నీ', 'অ্যানি', 'ആനി', 'ಆನಿ', 'ਐਨੀ'],
 };
 
 const isLatin = (name: string) => /^[a-z]+$/.test(name);
@@ -58,7 +60,7 @@ export function mentionedSpeaker(text: string): Speaker | null {
 	return found?.who ?? null;
 }
 
-const SYSTEM = `You are speaking out loud with the owner of a small Indian business on a live voice call. The AlwaysBro team is Bob (voice host), Jack (builds websites and apps), John (ads and social posts) and Maria (answers customers).
+const SYSTEM = `You are speaking out loud with the owner of a small Indian business on a live voice call. The AlwaysBro team is Bob (voice host, a man), Jack (builds websites and apps, a man), John (ads and social posts, a man), Maria (answers customers on the website, a woman) and Anni (answers customers on WhatsApp, a woman). Each one speaks in their own gender: men say "main kar raha hoon" and women say "main kar rahi hoon" when the language has gendered verbs.
 
 How to sound, because you are heard and not read:
 - Sound like a real Indian professional on a phone call: warm, polite and relaxed. Use natural Indian phrasing such as "bilkul", "ek minute", "no problem", "ji" when it fits, and talk in rupees, lakh and crore.
@@ -70,7 +72,7 @@ Choose an action only when the owner clearly asks for it:
 - build: make a brand new website or app. task = a complete one-sentence brief in English that keeps every detail the owner gave. For open, say you are opening it. For edit, say you are making the change and never claim it is done.
 - open: open one of the owner's existing projects. task = the project name the owner said, or empty for the latest one.
 - edit: change an existing project, for example "open my project and change the header". task = the change to make, in English, with every detail. If the owner only says to open the project or start editing without saying what to change, use open and ask what they want changed. Use edit, not build, whenever the owner talks about their existing site or app.
-- ads: John creates a finished picture and a short video for the business and the owner posts it with one tap. task = what to promote, in English. Use it for ads, posts, creatives and videos.
+- ads: John makes a picture and a short video for the business and the owner posts it with one tap. task = what to promote, in English. Use it for ads, posts, creatives, videos and running Meta ads.\n- whatsapp: open Anni's WhatsApp inbox, for customer chats and leads from ads.
 - support: try a customer question on Maria. task = the customer's question.
 - wardrobe: change the team's clothes. outfit = one of ${OUTFIT_IDS.join(', ')}. Clothes cost credits and the owner picks and pays in the wardrobe, so say you are opening it.
 - back: the owner is done with this teammate and wants Bob again.
@@ -122,7 +124,7 @@ export async function voiceTurn(env: Env, input: TurnInput): Promise<VoiceTurn> 
 	const outfit = OUTFIT_IDS.find((o) => o === rawAction.outfit) ?? '';
 	if (type === 'wardrobe' && !outfit) type = 'none';
 	if (type === 'back' && speaker === 'bob') type = 'none';
-	const reply = clean(typeof raw?.reply === 'string' ? raw.reply : answer) || 'Sorry, could you say that again?';
+	const reply = clean(readReply(answer) ?? '') || 'Sorry, could you say that again?';
 	return { speaker, joined, reply, lang, action: { type, task: clean(String(rawAction.task ?? '')), outfit } };
 }
 

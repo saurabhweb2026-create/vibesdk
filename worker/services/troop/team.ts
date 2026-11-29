@@ -6,6 +6,7 @@ export const AGENTS: Array<{ id: AgentId; defaultName: string; role: string }> =
 	{ id: 'caesar', defaultName: 'Jack', role: 'Builds your websites and apps' },
 	{ id: 'louie', defaultName: 'John', role: 'Ads and social media' },
 	{ id: 'jack', defaultName: 'Maria', role: 'Customer support' },
+	{ id: 'anni', defaultName: 'Anni', role: 'WhatsApp customers and ad leads' },
 ];
 
 export const SLOTS = ['set', 'head', 'top', 'bottom', 'shoes'] as const;

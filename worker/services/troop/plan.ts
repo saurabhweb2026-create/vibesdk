@@ -3,6 +3,7 @@ import { activeHostname } from '../domains/customDomains';
 import { buildSpacePreviewPath } from '../../utils/urls';
 import { createPost, type MetaPostRow, type MetaTarget } from '../meta/metaService';
 import { parseJsonObject, troopComplete } from './troopLlm';
+import { researchTrends } from './trends';
 import type { SiteInfo } from './troopStore';
 
 export interface Brand {
@@ -219,6 +220,7 @@ const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 /** Plans a fresh month. Posts that were already approved or published stay; unapproved drafts are replaced. */
 export async function planMonth(env: Env, userId: string, site: SiteInfo, brand: Brand, focus: string): Promise<PlanItem[]> {
 	await ensureTables(env);
+	const trends = await researchTrends(env, site.title, brand.about);
 	const answer = await troopComplete(
 		env,
 		[
@@ -228,7 +230,7 @@ export async function planMonth(env: Env, userId: string, site: SiteInfo, brand:
 			},
 			{
 				role: 'user',
-				content: `Business: ${site.title}\nAbout: ${brand.about}\nTone: ${brand.tone}\nAudience: ${brand.audience}\nProducts: ${brand.products.map((p) => `${p.name} ${p.price}`.trim()).join('; ') || 'not listed'}\nFocus this month: ${focus || 'steady growth and more enquiries'}`,
+				content: `Business: ${site.title}\nAbout: ${brand.about}\nTone: ${brand.tone}\nAudience: ${brand.audience}\nProducts: ${brand.products.map((p) => `${p.name} ${p.price}`.trim()).join('; ') || 'not listed'}\nFocus this month: ${focus || 'steady growth and more enquiries'}${trends ? `\n\nWhat is trending right now (use these formats, hooks and moments where they fit the brand):\n${trends}` : ''}`,
 			},
 		],
 		{ maxTokens: 6000, temperature: 0.7 },

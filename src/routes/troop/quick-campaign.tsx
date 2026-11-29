@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { apiClient, type MetaStatus, type MetaTarget } from '@/lib/api-client';
+import { ReelPlayer } from '@/components/reel-player';
 import { blobToDataUrl, cutReel, drawPicture } from '@/lib/make-media';
 import { toJpegDataUrl } from '@/components/meta-post-dialog';
 import { speak } from '@/lib/voice';
@@ -125,7 +126,7 @@ export function QuickCampaign({ appId, brand, request, meta, onPosted }: Props) 
 					</div>
 					<div>
 						{made.videoUrl ? (
-							<video src={made.videoUrl} controls playsInline className="mx-auto h-[26rem] rounded-2xl border border-white/10" />
+							<ReelPlayer src={made.videoUrl} className="h-[26rem] rounded-2xl" />
 						) : (
 							<div className="flex h-[26rem] items-center justify-center rounded-2xl border border-dashed border-white/15 text-sm text-white/50">{step.includes('video') ? 'Cutting the video…' : 'No video this time'}</div>
 						)}

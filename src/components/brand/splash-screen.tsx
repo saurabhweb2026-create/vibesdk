@@ -128,6 +128,7 @@ export function SplashScreen() {
 									<WavingCharacter person="jack" color="#3b82f6" className="h-40 sm:h-56" />
 									<WavingCharacter person="john" color="#ec4899" className="h-40 sm:h-56" delay={0.3} />
 									<WavingCharacter person="maria" color="#14b8a6" className="h-40 sm:h-56" delay={0.6} />
+									<WavingCharacter person="anni" color="#22c55e" className="h-40 sm:h-56" delay={0.9} />
 								</div>
 							</motion.div>
 						)}

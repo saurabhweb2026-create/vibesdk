@@ -118,12 +118,12 @@ export function SitePicker({
 	);
 }
 
-export function LockedNotice({ agent }: { agent: 'John' | 'Maria' }) {
+export function LockedNotice({ agent }: { agent: 'John' | 'Maria' | 'Anni' }) {
 	return (
 		<div className={PANEL}>
 			<div className="font-semibold text-white">{agent} is a paid helper</div>
 			<p className="mt-1 text-sm text-white/65">
-				Subscribe to {agent} on his own, or take Pro to get all three. Use the plans button at the top right of the screen.
+				{agent === 'Anni' ? 'Take the John or Maria plan, or Pro, to unlock Anni.' : `Subscribe to ${agent} on ${agent === 'John' ? 'his' : 'her'} own, or take Pro to get the whole team.`} Use the plans button at the top right of the screen.
 			</p>
 		</div>
 	);

@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { THEMES } from '@/lib/themes';
 
 interface Member {
-	id: 'jack' | 'john' | 'maria';
+	id: 'jack' | 'john' | 'maria' | 'anni';
 	name: string;
 	role: string;
 	color: string;
@@ -14,6 +14,7 @@ const CREW: Member[] = [
 	{ id: 'jack', name: 'Jack', role: 'Builds your website', color: '#3b82f6', text: 'Describe your business. Jack asks the right questions, then builds, edits and publishes a real website, with your own domain when you are ready.' },
 	{ id: 'john', name: 'John', role: 'Runs your ads and posts', color: '#ec4899', text: 'John reads your finished site and writes ads, posts and short videos for Google, Facebook and Instagram, then schedules and posts them through Meta.' },
 	{ id: 'maria', name: 'Maria', role: 'Answers your customers', color: '#14b8a6', text: 'A chat bubble on your site that answers from your real facts, 24 hours a day, and saves every lead who leaves their details.' },
+	{ id: 'anni', name: 'Anni', role: 'Chats with your ad customers on WhatsApp', color: '#22c55e', text: 'When someone taps your Facebook or Instagram ad, Anni greets them on WhatsApp, answers from your facts, and hands the hot leads to you.' },
 ];
 
 const ROTATE_MS = 6000;
@@ -72,7 +73,18 @@ function MariaVisual() {
 	);
 }
 
-const VISUAL = { jack: JackVisual, john: JohnVisual, maria: MariaVisual };
+function AnniVisual() {
+	return (
+		<div className="flex h-full w-full flex-col justify-end gap-2 rounded-2xl bg-black/40 p-5 text-sm">
+			<div className="font-label self-center rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/70">From your Instagram ad</div>
+			<div className="max-w-[80%] self-end rounded-2xl rounded-br-sm bg-white/10 px-4 py-2.5 text-white/90">Is the blue kurta available in L?</div>
+			<div className="max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-[#22c55e]/20 px-4 py-2.5 text-white/95">Yes, L is in stock at ₹1,499. Shall I note your name and address for delivery?</div>
+			<div className="font-label mt-1 self-start rounded-full bg-[#22c55e]/15 px-3 py-1 text-[11px] text-[#86efac]">Lead saved from WhatsApp</div>
+		</div>
+	);
+}
+
+const VISUAL = { jack: JackVisual, john: JohnVisual, maria: MariaVisual, anni: AnniVisual };
 
 export function LandingCrew() {
 	const reduce = useReducedMotion();

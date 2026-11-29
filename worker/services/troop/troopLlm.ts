@@ -83,17 +83,63 @@ export async function troopComplete(
 	return text;
 }
 
-// Pulls the first JSON object out of a model answer, tolerating code fences and extra text.
+/** Models often put real line breaks inside a JSON string, which JSON.parse rejects; escape them in place. */
+function escapeControlChars(json: string): string {
+	let out = '';
+	let inString = false;
+	let escaped = false;
+	for (const ch of json) {
+		if (!inString) {
+			if (ch === '"') inString = true;
+			out += ch;
+		} else if (escaped) {
+			out += ch;
+			escaped = false;
+		} else if (ch === '\\') {
+			out += ch;
+			escaped = true;
+		} else if (ch === '"') {
+			inString = false;
+			out += ch;
+		} else if (ch === '\n') out += '\\n';
+		else if (ch === '\t') out += '\\t';
+		else if (ch !== '\r') out += ch;
+	}
+	return out;
+}
+
+function asObject(text: string): Record<string, unknown> | null {
+	try {
+		const parsed: unknown = JSON.parse(text);
+		return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+	} catch {
+		return null;
+	}
+}
+
+// Pulls the first JSON object out of a model answer, tolerating code fences, extra text and raw line breaks inside strings.
 export function parseJsonObject(text: string): Record<string, unknown> | null {
 	const start = text.indexOf('{');
 	const end = text.lastIndexOf('}');
 	if (start === -1 || end <= start) return null;
-	try {
-		const parsed: unknown = JSON.parse(text.slice(start, end + 1));
-		return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-			? (parsed as Record<string, unknown>)
-			: null;
-	} catch {
-		return null;
+	const body = text.slice(start, end + 1);
+	return asObject(body) ?? asObject(escapeControlChars(body));
+}
+
+/**
+ * The spoken or written reply inside an answer that should have been JSON. Falls back to cutting the
+ * "reply" value out of broken JSON, so customers never see braces and field names.
+ */
+export function readReply(text: string): string | null {
+	const raw = parseJsonObject(text);
+	if (raw && typeof raw.reply === 'string' && raw.reply.trim()) return raw.reply.trim();
+	const open = /"reply"\s*:\s*"/.exec(text);
+	if (open) {
+		const rest = text.slice(open.index + open[0].length);
+		const close = rest.search(/"\s*,\s*"[A-Za-z_]+"\s*:|"\s*}\s*(```)?\s*$/);
+		const body = (close >= 0 ? rest.slice(0, close) : rest.replace(/["}`\s]+$/, '')).replace(/\\n/g, '\n').replace(/\\"/g, '"').trim();
+		if (body) return body;
 	}
+	const plain = text.replace(/```(json)?/g, '').trim();
+	return plain.startsWith('{') ? null : plain || null;
 }

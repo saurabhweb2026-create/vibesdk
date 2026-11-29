@@ -1,8 +1,10 @@
 // John's Meta connection: Facebook Page posts and Instagram publishing through the Graph API.
 // Posts can go out now or on a schedule; a cron trigger sends the due ones.
+import { GRAPH, fromB64, graph, seal, sign, unseal } from './metaGraph';
 
-const GRAPH = 'https://graph.facebook.com/v21.0';
 const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'instagram_basic', 'instagram_content_publish'];
+/** Extra permissions asked only when the owner turns on ads, so posting keeps working if Meta limits them. */
+const ADS_SCOPES = ['ads_management', 'ads_read', 'business_management'];
 const MEDIA_TTL_SECONDS = 30 * 24 * 60 * 60;
 const MAX_SCHEDULE_MS = 28 * 24 * 60 * 60 * 1000;
 
@@ -13,6 +15,9 @@ export interface MetaStatus {
 	connected: boolean;
 	pageName: string | null;
 	instagramName: string | null;
+	/** True once the owner has allowed ads and an ad account is chosen. */
+	adsReady: boolean;
+	adAccountName: string | null;
 	posts: MetaPostRow[];
 }
 
@@ -29,13 +34,16 @@ export interface MetaPostRow {
 	error: string | null;
 }
 
-interface ConnectionRow {
+export interface ConnectionRow {
 	user_id: string;
 	page_id: string;
 	page_name: string;
 	page_token: string;
 	ig_id: string | null;
 	ig_name: string | null;
+	user_token: string | null;
+	ad_account_id: string | null;
+	ad_account_name: string | null;
 }
 
 interface PostRecord {
@@ -49,10 +57,6 @@ interface PostRecord {
 	scheduled_at: number | null;
 	published_at: number | null;
 	error: string | null;
-}
-
-interface GraphError {
-	error?: { message?: string };
 }
 
 interface SecretConfig {
@@ -74,55 +78,25 @@ async function ensureTables(env: Env): Promise<void> {
 		'CREATE TABLE IF NOT EXISTS meta_posts (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, app_id TEXT NOT NULL, target TEXT NOT NULL, message TEXT NOT NULL, media_key TEXT, status TEXT NOT NULL, scheduled_at INTEGER, published_at INTEGER, error TEXT, created_at INTEGER NOT NULL)',
 	).run();
 	await env.DB.prepare('CREATE INDEX IF NOT EXISTS meta_posts_due ON meta_posts (status, scheduled_at)').run();
+	for (const column of ['user_token TEXT', 'ad_account_id TEXT', 'ad_account_name TEXT']) {
+		// Adding a column that already exists fails; that is the normal case after the first run.
+		await env.DB.prepare(`ALTER TABLE meta_connections ADD COLUMN ${column}`).run().catch(() => undefined);
+	}
 	tablesReady = true;
-}
-
-// Page tokens are stored encrypted with a key derived from the platform secret.
-async function cipherKey(env: Env): Promise<CryptoKey> {
-	const raw = new TextEncoder().encode(`meta-token:${env.JWT_SECRET}`);
-	const digest = await crypto.subtle.digest('SHA-256', raw);
-	return crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']);
-}
-
-const toB64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
-const fromB64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-
-async function seal(env: Env, plain: string): Promise<string> {
-	const iv = crypto.getRandomValues(new Uint8Array(12));
-	const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cipherKey(env), new TextEncoder().encode(plain));
-	return `${toB64(iv)}.${toB64(new Uint8Array(data))}`;
-}
-
-async function unseal(env: Env, sealed: string): Promise<string> {
-	const [iv, data] = sealed.split('.');
-	const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv) }, await cipherKey(env), fromB64(data));
-	return new TextDecoder().decode(plain);
-}
-
-async function sign(env: Env, text: string): Promise<string> {
-	const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`meta-state:${env.JWT_SECRET}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-	return toB64(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)))).replace(/[+/=]/g, '');
 }
 
 const redirectUri = (env: Env): string => `https://${env.CUSTOM_DOMAIN}/api/meta/callback`;
 
-export async function connectUrl(env: Env, userId: string): Promise<string> {
+export async function connectUrl(env: Env, userId: string, withAds = false): Promise<string> {
 	if (!metaConfigured(env)) throw new Error('Meta is not set up on this platform yet');
-	const stamp = `${userId}.${Date.now()}`;
+	const stamp = `${userId}.${Date.now()}.${withAds ? 'ads' : 'post'}`;
 	const state = `${stamp}.${await sign(env, stamp)}`;
 	const url = new URL('https://www.facebook.com/v21.0/dialog/oauth');
 	url.searchParams.set('client_id', config(env).META_APP_ID as string);
 	url.searchParams.set('redirect_uri', redirectUri(env));
 	url.searchParams.set('state', state);
-	url.searchParams.set('scope', SCOPES.join(','));
+	url.searchParams.set('scope', (withAds ? [...SCOPES, ...ADS_SCOPES] : SCOPES).join(','));
 	return url.toString();
-}
-
-async function graph<T>(url: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(url, init);
-	const body = (await res.json()) as T & GraphError;
-	if (!res.ok || body.error) throw new Error(body.error?.message ?? `Meta answered ${res.status}`);
-	return body;
 }
 
 interface AccountsResponse {
@@ -132,9 +106,9 @@ interface AccountsResponse {
 /** Finishes the sign-in: swaps the code for a long-lived token and saves the first Page (preferring one with Instagram). */
 export async function completeConnect(env: Env, code: string, state: string): Promise<void> {
 	const parts = state.split('.');
-	if (parts.length !== 3) throw new Error('Invalid sign-in state');
-	const [userId, issued, signature] = parts;
-	if (signature !== (await sign(env, `${userId}.${issued}`))) throw new Error('Invalid sign-in state');
+	if (parts.length !== 4) throw new Error('Invalid sign-in state');
+	const [userId, issued, mode, signature] = parts;
+	if (signature !== (await sign(env, `${userId}.${issued}.${mode}`))) throw new Error('Invalid sign-in state');
 	if (Date.now() - Number(issued) > 15 * 60 * 1000) throw new Error('The sign-in took too long. Please try again.');
 
 	const base = new URL(`${GRAPH}/oauth/access_token`);
@@ -160,10 +134,28 @@ export async function completeConnect(env: Env, code: string, state: string): Pr
 
 	await ensureTables(env);
 	await env.DB.prepare(
-		'INSERT OR REPLACE INTO meta_connections (user_id, page_id, page_name, page_token, ig_id, ig_name, connected_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)',
+		`INSERT INTO meta_connections (user_id, page_id, page_name, page_token, ig_id, ig_name, connected_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+		 ON CONFLICT(user_id) DO UPDATE SET page_id = ?2, page_name = ?3, page_token = ?4, ig_id = ?5, ig_name = ?6, connected_at = ?7`,
 	)
 		.bind(userId, page.id, page.name, await seal(env, page.access_token), page.instagram_business_account?.id ?? null, page.instagram_business_account?.username ?? null, Date.now())
 		.run();
+
+	if (mode === 'ads') {
+		const adAccounts = new URL(`${GRAPH}/me/adaccounts`);
+		adAccounts.searchParams.set('fields', 'id,name,account_status');
+		adAccounts.searchParams.set('access_token', user.access_token);
+		const list = (await graph<{ data: Array<{ id: string; name: string; account_status: number }> }>(adAccounts.toString())).data;
+		const account = list.find((a) => a.account_status === 1) ?? list[0];
+		if (!account) throw new Error('No ad account found. Create one in Meta Ads Manager and add a payment method, then connect again.');
+		await env.DB.prepare('UPDATE meta_connections SET user_token = ?2, ad_account_id = ?3, ad_account_name = ?4 WHERE user_id = ?1')
+			.bind(userId, await seal(env, user.access_token), account.id, account.name)
+			.run();
+	}
+}
+
+export async function getConnection(env: Env, userId: string): Promise<ConnectionRow | null> {
+	await ensureTables(env);
+	return env.DB.prepare('SELECT * FROM meta_connections WHERE user_id = ?1').bind(userId).first<ConnectionRow>();
 }
 
 export async function disconnect(env: Env, userId: string): Promise<void> {
@@ -186,13 +178,15 @@ const toRow = (r: PostRecord): MetaPostRow => ({
 
 export async function getStatus(env: Env, userId: string): Promise<MetaStatus> {
 	await ensureTables(env);
-	const conn = await env.DB.prepare('SELECT page_name, ig_name FROM meta_connections WHERE user_id = ?1').bind(userId).first<{ page_name: string; ig_name: string | null }>();
+	const conn = await env.DB.prepare('SELECT page_name, ig_name, user_token, ad_account_name FROM meta_connections WHERE user_id = ?1').bind(userId).first<{ page_name: string; ig_name: string | null; user_token: string | null; ad_account_name: string | null }>();
 	const posts = await env.DB.prepare('SELECT * FROM meta_posts WHERE user_id = ?1 ORDER BY COALESCE(scheduled_at, published_at, created_at) DESC LIMIT 20').bind(userId).all<PostRecord>();
 	return {
 		configured: metaConfigured(env),
 		connected: Boolean(conn),
 		pageName: conn?.page_name ?? null,
 		instagramName: conn?.ig_name ?? null,
+		adsReady: Boolean(conn?.user_token && conn.ad_account_name),
+		adAccountName: conn?.ad_account_name ?? null,
 		posts: posts.results.map(toRow),
 	};
 }
@@ -202,7 +196,7 @@ const MEDIA_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'p
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
 
-async function storeMedia(env: Env, dataUrl: string): Promise<string> {
+export async function storeMedia(env: Env, dataUrl: string): Promise<string> {
 	const match = DATA_URL.exec(dataUrl);
 	if (!match) throw new Error('The picture or video could not be read');
 	const type = match[1];
@@ -212,6 +206,9 @@ async function storeMedia(env: Env, dataUrl: string): Promise<string> {
 	await env.VibecoderStore.put(`meta-media:${key}`, bytes, { expirationTtl: MEDIA_TTL_SECONDS, metadata: { type } });
 	return key;
 }
+
+/** The public address Meta fetches a stored picture or video from. */
+export const mediaUrl = (env: Env, key: string): string => `https://${env.CUSTOM_DOMAIN}/api/meta/media/${key}`;
 
 export async function readMedia(env: Env, key: string): Promise<{ body: ArrayBuffer; type: string } | null> {
 	if (!/^[0-9a-f-]{36}\.(jpg|png|mp4)$/.test(key)) return null;
@@ -306,12 +303,12 @@ async function publish(env: Env, id: string): Promise<void> {
 	try {
 		if (!conn) throw new Error('Your Facebook Page is not connected any more');
 		const token = await unseal(env, conn.page_token);
-		const mediaUrl = post.media_key ? `https://${env.CUSTOM_DOMAIN}/api/meta/media/${post.media_key}` : null;
+		const publicUrl = post.media_key ? mediaUrl(env, post.media_key) : null;
 		const isVideo = Boolean(post.media_key?.endsWith('.mp4'));
-		if (post.target !== 'instagram') await publishToFacebook(conn.page_id, token, post.message, mediaUrl, isVideo);
+		if (post.target !== 'instagram') await publishToFacebook(conn.page_id, token, post.message, publicUrl, isVideo);
 		if (post.target !== 'facebook') {
-			if (!conn.ig_id || !mediaUrl) throw new Error('Instagram needs a linked account and a picture or video');
-			await publishToInstagram(conn.ig_id, token, post.message, mediaUrl, isVideo);
+			if (!conn.ig_id || !publicUrl) throw new Error('Instagram needs a linked account and a picture or video');
+			await publishToInstagram(conn.ig_id, token, post.message, publicUrl, isVideo);
 		}
 		await env.DB.prepare("UPDATE meta_posts SET status = 'posted', published_at = ?2, error = NULL WHERE id = ?1").bind(id, Date.now()).run();
 	} catch (error) {

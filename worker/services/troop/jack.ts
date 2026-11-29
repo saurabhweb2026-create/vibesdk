@@ -1,4 +1,4 @@
-import { parseJsonObject, troopComplete, type TroopChatMessage } from './troopLlm';
+import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from './troopLlm';
 import type { ChatTurn, JackBot, SiteInfo } from './troopStore';
 
 export interface JackAnswer {
@@ -6,6 +6,14 @@ export interface JackAnswer {
 	needsHuman: boolean;
 	contact: string;
 }
+
+export interface Persona {
+	name: string;
+	audience: string;
+}
+
+const MARIA: Persona = { name: 'Maria', audience: 'the visitors of its website' };
+export const ANNI: Persona = { name: 'Anni', audience: 'customers on WhatsApp, many of whom tapped a Facebook or Instagram ad' };
 
 const TONES: Record<string, string> = {
 	friendly: 'warm and friendly',
@@ -17,7 +25,7 @@ export function defaultGreeting(businessName: string): string {
 	return `Hi! I am Maria from ${businessName || 'our team'}. How can I help you today?`;
 }
 
-function buildSystem(bot: JackBot, site: SiteInfo | null): string {
+function buildSystem(bot: JackBot, site: SiteInfo | null, persona: Persona): string {
 	const name = bot.businessName || site?.title || 'this business';
 	const knowledge = [
 		bot.knowledge.trim(),
@@ -27,7 +35,7 @@ function buildSystem(bot: JackBot, site: SiteInfo | null): string {
 		.filter(Boolean)
 		.join('\n\n');
 
-	return `You are Maria, the customer support assistant of ${name}. You chat with the visitors of its website.
+	return `You are ${persona.name}, the customer support assistant of ${name}. You chat with ${persona.audience}.
 Tone: ${TONES[bot.tone] ?? TONES.friendly}. Reply in the language the customer writes in. Keep answers under 80 words.
 How you support customers:
 - Open with the answer or the fix. When the customer is upset, first acknowledge their specific situation in one short line, not a generic greeting.
@@ -49,22 +57,20 @@ ${knowledge || '(nothing added yet)'}
 Answer with ONE JSON object only, no markdown: {"reply": "text for the customer", "needs_human": false, "contact": ""}`;
 }
 
-export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, history: ChatTurn[], message: string): Promise<JackAnswer> {
+export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, history: ChatTurn[], message: string, persona: Persona = MARIA): Promise<JackAnswer> {
 	const messages: TroopChatMessage[] = [
-		{ role: 'system', content: buildSystem(bot, site) },
+		{ role: 'system', content: buildSystem(bot, site, persona) },
 		...history.map((t) => ({ role: t.role, content: t.content })),
 		{ role: 'user', content: message },
 	];
 
 	const text = await troopComplete(env, messages, { maxTokens: 500, temperature: 0.4 });
 	const raw = parseJsonObject(text);
-	if (!raw || typeof raw.reply !== 'string' || raw.reply.trim() === '') {
-		// The model answered in plain text: still useful to the customer.
-		return { reply: text.trim().slice(0, 600), needsHuman: false, contact: '' };
-	}
+	const reply = readReply(text);
+	if (!reply) return { reply: 'Sorry, I could not answer that. Could you rephrase it, or leave your phone number so the team can call you?', needsHuman: true, contact: '' };
 	return {
-		reply: raw.reply.trim().slice(0, 600),
-		needsHuman: raw.needs_human === true,
-		contact: typeof raw.contact === 'string' ? raw.contact.trim().slice(0, 120) : '',
+		reply: reply.slice(0, 600),
+		needsHuman: raw ? raw.needs_human === true : /"needs_human"\s*:\s*true/.test(text),
+		contact: raw && typeof raw.contact === 'string' ? raw.contact.trim().slice(0, 120) : '',
 	};
 }
