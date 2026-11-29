@@ -2,7 +2,7 @@
 // right now. The notes feed the content plan; any failure just means the plan is made without them.
 
 const MODEL = 'gemini-2.5-flash';
-const TIMEOUT_MS = 25_000;
+const TIMEOUT_MS = 12_000;
 const MAX_NOTES = 1400;
 
 interface GeminiResponse {

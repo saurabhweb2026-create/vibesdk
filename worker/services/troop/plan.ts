@@ -155,10 +155,12 @@ export async function getBrand(env: Env, userId: string, appId: string): Promise
 /** Reads the business link (or, without one, the website description) and keeps what John needs to write in the brand's voice. */
 export async function learnBrand(env: Env, userId: string, site: SiteInfo, link: string): Promise<Brand> {
 	await ensureTables(env);
-	const url = safeUrl(link.trim() || (await siteLink(env, userId, site.id)));
+	const own = await siteLink(env, userId, site.id);
+	const url = safeUrl(link.trim() || own);
+	const usesOwnSite = url.toString().replace(/\/$/, '') === new URL(own).toString().replace(/\/$/, '');
 	const page = await readPage(url).catch((error: unknown) => {
-		// The owner's own site may not be published yet; its description still tells John enough to start.
-		if (link.trim()) throw error;
+		// A private or unpublished site cannot be opened from outside; its description still tells John enough to start.
+		if (!usesOwnSite) throw error;
 		return { text: '', colors: [] as string[] };
 	});
 	const source = `${page.text}\n\nWhat the owner told the website builder: ${site.title}. ${site.description ?? ''} ${site.originalPrompt}`.slice(0, PAGE_CHARS + 1200);

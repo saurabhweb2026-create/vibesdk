@@ -178,7 +178,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 				</button>
 			</div>
 
-			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. Change it to teach John from any other link.</p>
+			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. If that site is still private, John learns from your project description. Paste a public link to teach him more.</p>
 
 			{profile && (
 				<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white/80">
