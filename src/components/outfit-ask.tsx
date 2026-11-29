@@ -11,6 +11,7 @@ const ASKERS: Array<{ person: TroopPerson; name: string }> = [
 	{ person: 'maria', name: 'Maria' },
 	{ person: 'john', name: 'John' },
 	{ person: 'jack', name: 'Jack' },
+	{ person: 'anni', name: 'Anni' },
 ];
 
 /** When a festival is near, a teammate asks to change into the matching outfit. */

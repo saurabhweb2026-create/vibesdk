@@ -10,6 +10,7 @@ const PEOPLE: Array<{ person: TroopPerson; color: string }> = [
 	{ person: 'jack', color: '#3b82f6' },
 	{ person: 'john', color: '#ec4899' },
 	{ person: 'maria', color: '#14b8a6' },
+	{ person: 'anni', color: '#22c55e' },
 ];
 
 const SLOTS: Array<{ slot: WardrobeSlot; label: string; none: string }> = [

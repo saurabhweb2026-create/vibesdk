@@ -9,7 +9,7 @@ const HEAD: Record<TroopPerson, { x: number; width: number; eyes: number }> = {
 	jack: { x: 0.567, width: 0.29, eyes: 0.085 },
 	john: { x: 0.554, width: 0.264, eyes: 0.091 },
 	maria: { x: 0.528, width: 0.3, eyes: 0.073 },
-	anni: { x: 0.53, width: 0.3, eyes: 0.075 },
+	anni: { x: 0.53, width: 0.32, eyes: 0.105 },
 };
 
 /** How much a tint is lifted so dark clothes can take a light colour. */
