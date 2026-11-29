@@ -79,6 +79,12 @@ function jackLine(status: TroopStatus): string {
 	return 'Learning your site to help customers.';
 }
 
+function anniLine(status: TroopStatus): string {
+	if (status === 'done') return 'Want your ad customers answered on WhatsApp?';
+	if (status === 'idle') return 'I chat with your ad customers once the site is ready.';
+	return 'Getting my WhatsApp replies ready.';
+}
+
 export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 	const { faceSrc } = useOutfit();
 	const reduceMotion = useReducedMotion();
@@ -87,7 +93,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 	const working = status !== 'idle' && status !== 'done';
 	const finished = status === 'done';
 	const stepIndex = STEP_INDEX[status];
-	const lines = [caesarLine(status, fileName), louieLine(status), jackLine(status)];
+	const lines = [caesarLine(status, fileName), louieLine(status), jackLine(status), anniLine(status)];
 	const animate = !reduceMotion;
 
 	const header = (

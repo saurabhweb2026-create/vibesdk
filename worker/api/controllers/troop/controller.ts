@@ -63,7 +63,7 @@ export class TroopController extends BaseController {
 				listSites(env, user.id),
 			]);
 			const required = (env as unknown as Record<string, string | undefined>).TROOP_REQUIRE_PLAN === 'true';
-			return TroopController.createSuccessResponse({ access: { caesar: true, louie, jack }, required, sites });
+			return TroopController.createSuccessResponse({ access: { caesar: true, louie, jack, anni: louie || jack }, required, sites });
 		} catch (error) {
 			this.logger.error('Error listing websites:', error);
 			return TroopController.createErrorResponse<SitesData>('Failed to load your websites', 500);

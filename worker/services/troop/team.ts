@@ -79,6 +79,13 @@ const STORY: Record<AgentId, string[]> = {
 		'Maria spots problems before customers even ask.',
 		'Maria is the heart of the agency: every customer feels looked after.',
 	],
+	anni: [
+		'Anni opens WhatsApp for the first time and waves at the very first customer from an ad.',
+		'She answers late-night chats in seconds and keeps every lead safe.',
+		'Customers start asking for Anni by name before they buy.',
+		'Anni knows which ad brought each chat and tells John what works.',
+		'Anni is the agency favourite: every WhatsApp customer feels heard.',
+	],
 };
 
 const BONUS_LINES = [

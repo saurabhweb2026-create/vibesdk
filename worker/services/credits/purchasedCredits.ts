@@ -183,13 +183,19 @@ export async function getUserPlan(env: Env, userId: string): Promise<UserPlan> {
 	return { plan: top.plan, status: top.status, subscriptionId: top.subscriptionId, periodEnd: top.periodEnd };
 }
 
+/** Anni answers the chats John's ads bring in, so John or Maria unlocks her. */
+function withAnni(access: Record<AgentId, boolean>): Record<AgentId, boolean> {
+	access.anni = access.louie || access.jack;
+	return access;
+}
+
 // Which of the troop the user has paid for (Jack also works on free daily credits).
 export async function getAgentAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
-	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false };
+	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of await getUserSubs(env, userId)) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
 	}
-	return access;
+	return withAnni(access);
 }
 
 // How many websites this user may keep live (0 on the free plan).
@@ -301,10 +307,11 @@ export interface BillingStatus {
 export async function getBillingStatus(env: Env, userId: string): Promise<BillingStatus> {
 	const [subs, balance] = await Promise.all([getUserSubs(env, userId), getPurchasedBalance(env, userId)]);
 	const top = subs[0];
-	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false };
+	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of subs) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
 	}
+	withAnni(access);
 	return {
 		plan: top?.plan ?? 'free',
 		status: top?.status ?? 'none',
