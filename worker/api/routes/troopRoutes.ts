@@ -46,14 +46,16 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		const state = c.req.query('state');
 		let result = 'connected';
 		let mode = 'post';
+		let reason = '';
 		try {
 			if (!code || !state) throw new Error('missing');
 			mode = await completeConnect(c.env, code, state);
 		} catch (error) {
-			console.error('Meta sign-in failed', error instanceof Error ? error.message : error);
+			reason = error instanceof Error ? error.message.slice(0, 200) : '';
+			console.error('Meta sign-in failed', reason || error);
 			result = 'error';
 		}
-		return c.redirect(`${mode === 'wa' ? '/anni' : '/john'}?meta=${result}`);
+		return c.redirect(`${mode === 'wa' ? '/anni' : '/john'}?meta=${result}${reason ? `&reason=${encodeURIComponent(reason)}` : ''}`);
 	});
 	// Instagram fetches the picture from this public address; keys are unguessable.
 	app.get('/api/meta/media/:key', setAuthLevel(AuthConfig.public), async (c) => {

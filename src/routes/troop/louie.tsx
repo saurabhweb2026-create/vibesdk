@@ -21,8 +21,9 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 		const result = url.searchParams.get('meta');
 		if (!result) return;
 		if (result === 'connected') toast.success('Meta connected. John can post for you now.');
-		else toast.error('Could not connect Meta. Please try again.');
+		else toast.error(`Could not connect Meta. ${url.searchParams.get('reason') ?? 'Please try again.'}`);
 		url.searchParams.delete('meta');
+		url.searchParams.delete('reason');
 		window.history.replaceState(null, '', url.toString());
 		void refresh();
 	}, [refresh]);
