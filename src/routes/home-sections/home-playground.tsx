@@ -14,7 +14,7 @@ interface Sidekick {
 
 const SIDEKICKS: Sidekick[] = [
 	{ person: 'jack', name: 'Jack', job: 'Builder', line: 'Tell me the dream, I will do the typing.', color: '#3b82f6', path: '/' },
-	{ person: 'john', name: 'John', job: 'Ads and posts', line: 'I make noise on the internet. The good kind.', color: '#ec4899', path: '/louie' },
+	{ person: 'john', name: 'John', job: 'Ads and posts', line: 'I make noise on the internet. The good kind.', color: '#ec4899', path: '/john' },
 	{ person: 'maria', name: 'Maria', job: 'Customer chat', line: 'Your customers never wait. I never sleep.', color: '#14b8a6', path: '/jack' },
 	{ person: 'anni', name: 'Anni', job: 'WhatsApp chats', line: 'Your ad clicks reach me on WhatsApp. I reply in seconds.', color: '#22c55e', path: '/anni' },
 ];

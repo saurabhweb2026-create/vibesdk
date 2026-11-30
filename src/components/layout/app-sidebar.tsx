@@ -347,8 +347,8 @@ export function AppSidebar() {
 							variant="ghost"
 							aria-label="John, ads"
 							title="John, ads"
-							onClick={() => navigate('/louie')}
-							className={cn(pathname === '/louie' && 'bg-(--sidebar-active-bg)')}
+							onClick={() => navigate('/john')}
+							className={cn(pathname === '/john' && 'bg-(--sidebar-active-bg)')}
 							icon={<BrandFace face="louie" className="size-5" />}
 						/>
 						<Button
@@ -422,11 +422,11 @@ export function AppSidebar() {
 							</Sidebar.MenuButton>
 							<Sidebar.MenuButton
 								className="text-sm"
-								active={pathname === '/louie'}
+								active={pathname === '/john'}
 								icon={<BrandFace face="louie" className="size-7 -mr-1 ring-1 ring-white/15" />}
 								id="louie-link"
 								tooltip="John, ads"
-								onClick={() => navigate('/louie')}
+								onClick={() => navigate('/john')}
 							>
 								John · Ads and posts
 							</Sidebar.MenuButton>

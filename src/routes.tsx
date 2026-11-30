@@ -1,10 +1,16 @@
-import { Outlet, type RouteObject } from 'react-router';
+import { Navigate, Outlet, useLocation, type RouteObject } from 'react-router';
 import type { ComponentType, ReactNode } from 'react';
 
 import App from './App';
 import HomeGate from './routes/home-gate';
 import { DarkSurface } from './components/dark-surface';
 import { ProtectedRoute } from './routes/protected-route';
+
+/** Keeps old /louie links working after John moved to /john. */
+function LouieToJohn() {
+	const { search } = useLocation();
+	return <Navigate to={`/john${search}`} replace />;
+}
 
 type Page = { default: ComponentType };
 
@@ -33,7 +39,8 @@ const routes = [
 			guarded('apps', () => import('./routes/apps')),
 			{ path: 'app/:id', lazy: page(() => import('./routes/app')) },
 			{ path: 'discover', lazy: page(() => import('./routes/discover')) },
-			guarded('louie', () => import('./routes/troop/louie'), dark),
+			guarded('john', () => import('./routes/troop/louie'), dark),
+			{ path: 'louie', Component: LouieToJohn },
 			guarded('team', () => import('./routes/troop/team'), dark),
 			guarded('wardrobe', () => import('./routes/troop/wardrobe'), dark),
 			guarded('jack', () => import('./routes/troop/jack'), dark),

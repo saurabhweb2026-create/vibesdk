@@ -53,7 +53,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 			console.error('Meta sign-in failed', error instanceof Error ? error.message : error);
 			result = 'error';
 		}
-		return c.redirect(`${mode === 'wa' ? '/anni' : '/louie'}?meta=${result}`);
+		return c.redirect(`${mode === 'wa' ? '/anni' : '/john'}?meta=${result}`);
 	});
 	// Instagram fetches the picture from this public address; keys are unguessable.
 	app.get('/api/meta/media/:key', setAuthLevel(AuthConfig.public), async (c) => {

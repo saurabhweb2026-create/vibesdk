@@ -46,7 +46,7 @@ const GREETING: Record<string, string> = {
 const CREW: Record<VoiceSpeaker, { name: string; person: TroopPerson | null; route: string | null; hello: string }> = {
 	bob: { name: 'Bob', person: null, route: null, hello: '' },
 	jack: { name: 'Jack', person: 'jack', route: null, hello: 'Hi, Jack here. What shall we build?' },
-	john: { name: 'John', person: 'john', route: '/louie', hello: 'John here. Tell me about your ads and your audience.' },
+	john: { name: 'John', person: 'john', route: '/john', hello: 'John here. Tell me about your ads and your audience.' },
 	maria: { name: 'Maria', person: 'maria', route: '/jack', hello: 'Maria here. How can I help your customers today?' },
 	anni: { name: 'Anni', person: 'anni', route: '/anni', hello: 'Anni here. Let us look at your WhatsApp customers.' },
 };
@@ -143,7 +143,7 @@ export function VoiceDock() {
 				navigate('/');
 				break;
 			case 'ads':
-				navigate(`/louie?say=${encodeURIComponent(action.task)}`);
+				navigate(`/john?say=${encodeURIComponent(action.task)}`);
 				break;
 			case 'support':
 				navigate(`/jack?say=${encodeURIComponent(action.task)}`);
