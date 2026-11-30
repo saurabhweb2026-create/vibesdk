@@ -1,6 +1,6 @@
 import { getOwnedSite } from '../troop/troopStore';
 
-// Custom domains for the websites people build. Uses Cloudflare custom hostnames on the platform zone.
+// Custom domains for the websites people build, served through custom hostnames on the platform zone.
 
 export interface DomainRecord {
 	type: 'CNAME' | 'TXT';
@@ -54,7 +54,9 @@ async function cf<T>(env: Env, path: string, init: RequestInit = {}): Promise<T>
 	});
 	const body = (await res.json()) as CfEnvelope<T>;
 	if (!res.ok || !body.success) {
-		throw new Error(body.errors?.[0]?.message ?? `Cloudflare answered ${res.status}`);
+		const reason = body.errors?.[0]?.message ?? `status ${res.status}`;
+		console.error('Domain service request failed', path, reason);
+		throw new Error(`The domain service said: ${reason}`);
 	}
 	return body.result;
 }
@@ -63,12 +65,13 @@ async function platformZoneId(env: Env): Promise<string> {
 	const configured = (env as unknown as Record<string, string | undefined>).CUSTOM_HOSTNAMES_ZONE_ID;
 	if (configured) return configured;
 	const zones = await cf<Array<{ id: string }>>(env, `/zones?name=${encodeURIComponent(env.CUSTOM_DOMAIN)}`);
-	if (!zones[0]) throw new Error('The platform domain was not found in Cloudflare');
+	if (!zones[0]) throw new Error('The platform domain was not found');
 	return zones[0].id;
 }
 
 function toState(row: { hostname: string; status: string }, h: CfHostname | null, env: Env): DomainState {
 	const records: DomainRecord[] = [{ type: 'CNAME', name: row.hostname, value: env.CUSTOM_DOMAIN }];
+	const isRoot = row.hostname.split('.').length <= 2;
 	if (h?.ownership_verification?.name && h.ownership_verification.value) {
 		records.push({ type: 'TXT', name: h.ownership_verification.name, value: h.ownership_verification.value });
 	}
@@ -81,7 +84,9 @@ function toState(row: { hostname: string; status: string }, h: CfHostname | null
 		hostname: row.hostname,
 		status: active ? 'active' : failed ? 'failed' : 'pending',
 		records: active ? [] : records,
-		note: active ? 'Your domain is live.' : 'Add these records where you bought the domain, then press Check again. It can take a few minutes.',
+		note: active
+			? 'Your domain is live.'
+			: `Add these records in the DNS settings where you bought the domain, then press Check again. It can take a few minutes.${isRoot ? ' Many registrars do not allow a CNAME on a bare domain; if yours does not, connect www.' + row.hostname + ' instead.' : ''}`,
 	};
 }
 

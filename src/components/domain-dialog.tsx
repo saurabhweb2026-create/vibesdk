@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { GlobeIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { apiClient, type DomainState } from '@/lib/api-client';
+import { maskVendorNames } from '@/routes/chat/utils/vendor-mask';
 
 /** Connect a website to the owner's own domain. Shows the DNS records to add and the live status. */
 export function DomainButton({ appId }: { appId: string }) {
@@ -10,6 +11,7 @@ export function DomainButton({ appId }: { appId: string }) {
 	const [domain, setDomain] = useState<DomainState | null>(null);
 	const [input, setInput] = useState('');
 	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState('');
 
 	const load = useCallback(async () => {
 		try {
@@ -26,14 +28,24 @@ export function DomainButton({ appId }: { appId: string }) {
 
 	const connect = async () => {
 		setBusy(true);
+		setError('');
 		try {
 			const res = await apiClient.connectDomain(appId, input);
 			setDomain(res.data?.domain ?? null);
 			setInput('');
-		} catch {
-			// the API client already shows the reason
+		} catch (e) {
+			setError(maskVendorNames(e instanceof Error ? e.message : 'Could not connect the domain. Please try again.'));
 		}
 		setBusy(false);
+	};
+
+	const copy = async (value: string) => {
+		try {
+			await navigator.clipboard.writeText(value);
+			toast.success('Copied');
+		} catch {
+			toast.error('Could not copy, please select the text');
+		}
 	};
 
 	const remove = async () => {
@@ -71,7 +83,7 @@ export function DomainButton({ appId }: { appId: string }) {
 							</div>
 
 							{!domain ? (
-								<div className="mt-5 flex gap-2">
+								<div className="mt-5 flex flex-wrap gap-2">
 									<input
 										value={input}
 										onChange={(e) => setInput(e.target.value)}
@@ -86,6 +98,7 @@ export function DomainButton({ appId }: { appId: string }) {
 									>
 										{busy ? 'Connecting…' : 'Connect'}
 									</button>
+									{error && <p className="mt-3 w-full text-sm text-red-300">{error}</p>}
 								</div>
 							) : (
 								<div className="mt-5">
@@ -97,10 +110,13 @@ export function DomainButton({ appId }: { appId: string }) {
 									</div>
 									<p className="mt-3 text-sm text-white/65">{domain.note}</p>
 									{domain.records.map((r) => (
-										<div key={`${r.type}-${r.name}`} className="mt-2 overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs">
-											<div><span className="text-white/45">Type </span>{r.type}</div>
-											<div><span className="text-white/45">Name </span>{r.name}</div>
-											<div className="whitespace-nowrap"><span className="text-white/45">Value </span>{r.value}</div>
+										<div key={`${r.type}-${r.name}`} className="mt-2 rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs">
+											{([['Type', r.type], ['Name', r.name], ['Value', r.value]] as const).map(([label, value]) => (
+												<div key={label} className="flex items-center justify-between gap-3 py-0.5">
+													<div className="min-w-0 break-all"><span className="text-white/45">{label} </span>{value}</div>
+													<button type="button" onClick={() => void copy(value)} className="shrink-0 rounded-md bg-white/10 px-2 py-0.5 font-sans text-[11px] hover:bg-white/20">Copy</button>
+												</div>
+											))}
 										</div>
 									))}
 									<div className="mt-4 flex gap-2">
