@@ -157,7 +157,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 						return (
 							<div key={c.id} className="flex min-w-0 flex-col items-center">
 								<div
-									className="relative mb-1 w-full min-h-[38px] rounded-xl border px-2 py-1 text-center text-xs leading-snug"
+									className="relative mb-2 flex h-[84px] w-full items-center justify-center rounded-xl border px-2 py-1 text-center text-[11px] leading-tight"
 									style={{
 										borderColor: `${c.color}${isCaesar ? '99' : '44'}`,
 										background: isCaesar ? `${c.color}22` : 'rgba(255,255,255,0.04)',
@@ -198,7 +198,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 									/>
 								</motion.div>
 
-								<div className="mt-0.5 flex items-center gap-1 font-sans text-xs tracking-wide">
+								<div className="mt-0.5 flex h-5 items-center gap-1 font-sans text-xs tracking-wide">
 									<span style={{ color: c.color }}>{c.name}</span>
 									{!isCaesar && (
 										<span className="rounded-full border border-white/15 px-1.5 text-xs text-white/55">
@@ -206,22 +206,24 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 										</span>
 									)}
 								</div>
+								<div className="mt-1 flex h-6 items-center">
 								{!isCaesar && finished && appId && (
 									<button
 										type="button"
 										onClick={() => navigate(`/${c.id}?site=${appId}`)}
-										className="mt-1 rounded-full px-2.5 py-0.5 text-xs font-semibold text-black"
+										className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-black"
 										style={{ background: c.color }}
 									>
 										{c.id === 'louie' ? 'Write my ads' : c.id === 'anni' ? 'Open WhatsApp' : 'Set up Maria'}
 									</button>
 								)}
+								</div>
 							</div>
 						);
 					})}
 
 					{animate && (working || finished) && (
-						<div className="pointer-events-none absolute inset-x-0 top-[70px] hidden h-6 sm:block">
+						<div className="pointer-events-none absolute inset-x-0 top-[148px] hidden h-6 sm:block">
 							{HANDOFFS.map((h, i) => (
 								<motion.div
 									key={h.from}
