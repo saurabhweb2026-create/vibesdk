@@ -11,12 +11,15 @@ import { LandingShowcase } from './landing-sections/landing-showcase';
 
 const ACCENT = '#8bf0c4';
 
+const FIRST_MONTH_LINE = (then: string) => `first month, then ${then} a month`;
+
 const PLANS = [
 	{ name: 'Free', price: '₹0', line: '20 free credits every day', points: ['Try Jack', 'No card needed'] },
-	{ name: 'Jack', price: '₹1,999', line: 'per month', points: ['The website builder', '3 live websites', 'Your own domain'] },
-	{ name: 'John', price: '₹2,999', line: 'per month', points: ['Ads, posts and reels', 'Runs Meta ads to WhatsApp', 'Trend-led creatives'] },
-	{ name: 'Maria', price: '₹2,499', line: 'per month', points: ['Answers your customers', 'Saves your leads', 'Learns your prices and offers'] },
-	{ name: 'Pro', price: '₹6,999', line: 'per month', points: ['Jack, John, Maria and Anni', 'Looks and moods for the app', 'Best value'], featured: true },
+	{ name: 'Jack', price: '₹499', line: FIRST_MONTH_LINE('₹1,999'), points: ['The website builder', '3 live websites', 'Your own domain'] },
+	{ name: 'John', price: '₹499', line: FIRST_MONTH_LINE('₹1,999'), points: ['Ads, posts and reels', 'Runs Meta ads to WhatsApp', 'Trend-led creatives'] },
+	{ name: 'Maria', price: '₹499', line: FIRST_MONTH_LINE('₹1,999'), points: ['Answers your customers', 'Saves your leads', 'Learns your prices and offers'] },
+	{ name: 'Anni', price: '₹499', line: FIRST_MONTH_LINE('₹1,999'), points: ['Answers customers on WhatsApp', 'Replies to your ad clicks in seconds', 'Saves the leads'] },
+	{ name: 'All in one', price: '₹1,799', line: FIRST_MONTH_LINE('₹6,999'), points: ['Jack, John, Maria and Anni', 'Looks and moods for the app', 'Best value'], featured: true },
 ];
 
 const STEPS = [
@@ -175,9 +178,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="mb-12 text-center">
 					<Label>PRICING</Label>
 					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">Simple pricing for every builder</h2>
-					<p className="mt-4 text-white/55">Start free. Add a teammate when you need one.</p>
+					<p className="mt-4 text-white/55">Start free. Add a teammate when you need one, or take the whole team in one pack.</p>
 				</div>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					{PLANS.map((p) => (
 						<div key={p.name} className={`flex flex-col rounded-3xl border p-6 ${p.featured ? 'border-[#8bf0c4]/60 bg-[#8bf0c4]/[0.06]' : 'border-white/10 bg-white/[0.03]'}`}>
 							<div className="font-label text-xs" style={{ color: p.featured ? ACCENT : 'rgba(255,255,255,0.5)' }}>{p.name}</div>
@@ -189,7 +192,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								))}
 							</ul>
 							<button type="button" onClick={onEnter} className={`mt-7 rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${p.featured ? 'bg-white text-black hover:bg-white/85' : 'border border-white/20 text-white hover:bg-white/10'}`}>
-								{p.name === 'Free' ? 'Start free' : `Choose ${p.name}`}
+								{p.name === 'Free' ? 'Start free' : p.name === 'All in one' ? 'Choose the all in one pack' : `Choose ${p.name}`}
 							</button>
 						</div>
 					))}

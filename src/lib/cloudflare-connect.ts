@@ -5,7 +5,7 @@ export async function startCloudflareConnect(returnUrl?: string): Promise<void> 
 	try {
 		const response = await apiClient.connectCloudflare(returnUrl);
 		const authUrl = response.data?.authUrl;
-		if (!authUrl) throw new Error('Cloudflare authorization URL was not returned');
+		if (!authUrl) throw new Error('Authorization URL was not returned');
 
 		const parsedUrl = new URL(authUrl);
 		if (
@@ -13,11 +13,11 @@ export async function startCloudflareConnect(returnUrl?: string): Promise<void> 
 			parsedUrl.hostname !== 'dash.cloudflare.com' ||
 			parsedUrl.pathname !== '/oauth2/authorize'
 		) {
-			throw new Error('Invalid Cloudflare authorization URL');
+			throw new Error('Invalid authorization URL');
 		}
 		window.location.assign(parsedUrl.toString());
 	} catch (error) {
-		console.error('Failed to start Cloudflare connection:', error);
-		toast.error(error instanceof Error ? error.message : 'Failed to connect Cloudflare');
+		console.error('Failed to start account connection:', error);
+		toast.error(error instanceof Error ? error.message : 'Failed to connect your account');
 	}
 }

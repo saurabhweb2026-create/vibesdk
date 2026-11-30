@@ -45,9 +45,9 @@ export function ThemeChips({ onPick }: { onPick: (id: string) => void }) {
 export function SidekickRow() {
 	const navigate = useNavigate();
 	return (
-		<section className="mx-auto mt-14 w-full max-w-4xl px-5 sm:px-6">
+		<section className="mx-auto mt-14 w-full max-w-6xl px-5 sm:px-6">
 			<h2 className="text-center font-display text-2xl font-semibold text-kumo-strong sm:text-3xl">Your sidekicks are warming up</h2>
-			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{SIDEKICKS.map((s, i) => (
 					<motion.button
 						key={s.person}

@@ -250,8 +250,8 @@ export function UsageLimitsCard({
 											</p>
 											<p className="text-sm">
 												{hasUserToken
-													? 'Using your connected Cloudflare AI Gateway token.'
-													: 'Connect your Cloudflare AI Gateway token to continue.'}
+													? 'Using your connected AI token.'
+													: 'Connect your AI token to continue.'}
 											</p>
 										</AlertDescription>
 									</Alert>
@@ -285,7 +285,7 @@ export function UsageLimitsCard({
 										<CloudflareLogo className="h-5 w-5" />
 										{hasUserToken
 											? 'Manage Connection'
-											: 'Connect Cloudflare'}
+											: 'Connect your account'}
 									</Button>
 
 									{hasUserToken ? (

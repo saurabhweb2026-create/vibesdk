@@ -101,8 +101,8 @@ export function DeploymentControls({
 
 	const currentState = getCurrentDeploymentState();
 	const destination = deploymentTarget === 'user'
-		? 'your Cloudflare account'
-		: 'Cloudflare Workers for Platforms';
+		? 'your account'
+		: 'AlwaysBro';
 
 	const handleDeploy = () => {
 		setIsDeployButtonClicked(true);
@@ -185,7 +185,7 @@ export function DeploymentControls({
 					icon: null,
 					titleColor: "text-text-tertiary dark:text-text-tertiary",
 					subtitleColor: "text-text-tertiary/80 dark:text-text-tertiary/70",
-					title: "Deploy to Cloudflare",
+					title: "Publish",
 					subtitle: deploymentTarget === 'user'
 						? "Deploy will be enabled after the app has files"
 						: "Deploy will be enabled after Phase 1 is implemented",
@@ -215,7 +215,7 @@ export function DeploymentControls({
 					icon: <Loader className="w-2.5 h-2.5 text-white animate-spin" />,
 					titleColor: "text-blue-900 dark:text-blue-100",
 					subtitleColor: "text-blue-600 dark:text-blue-300",
-					title: "Deploying to Cloudflare",
+					title: "Publishing",
 					subtitle: `Publishing your application to ${destination}...`,
 					buttonDisabled: true,
 					buttonVariant: "primary" as const,
@@ -229,7 +229,7 @@ export function DeploymentControls({
 					icon: <Loader className="w-2.5 h-2.5 text-white animate-spin" />,
 					titleColor: "text-blue-900 dark:text-blue-100",
 					subtitleColor: "text-blue-600 dark:text-blue-300",
-					title: "Redeploying to Cloudflare",
+					title: "Republishing",
 					subtitle: `Updating your application in ${destination}...`,
 					buttonDisabled: true,
 					buttonVariant: "primary" as const,
@@ -313,7 +313,7 @@ export function DeploymentControls({
 							) : (
 								<>
 									<Zap className="w-4 h-4 mr-2" />
-									{deploymentTarget === 'user' ? 'Deploy to My Account' : 'Deploy to Cloudflare'}
+									{deploymentTarget === 'user' ? 'Deploy to My Account' : 'Publish'}
 								</>
 							)}
 						</Button>

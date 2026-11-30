@@ -27,6 +27,13 @@ const TROOP = [
 	{ id: 'anni', name: 'Anni', role: 'WhatsApp', color: '#22c55e', person: 'anni' },
 ] as const;
 
+/** Work blocks hop from one teammate to the next across the four columns. */
+const HANDOFFS = [
+	{ from: '15%', to: '35%', color: '#60a5fa' },
+	{ from: '40%', to: '60%', color: '#f472b6' },
+	{ from: '65%', to: '85%', color: '#2dd4bf' },
+] as const;
+
 const STEPS = ['Plan', 'Build', 'Preview', 'Ready'];
 
 const STEP_INDEX: Record<TroopStatus, number> = {
@@ -86,7 +93,7 @@ function anniLine(status: TroopStatus): string {
 }
 
 export function TroopStage({ status, fileName, appId }: TroopStageProps) {
-	const { faceSrc } = useOutfit();
+	const { faceSrc, waveSrc } = useOutfit();
 	const reduceMotion = useReducedMotion();
 	const navigate = useNavigate();
 	const [collapsed, setCollapsed] = useState(false);
@@ -142,7 +149,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 			>
 				{header}
 
-				<div className="relative grid grid-cols-3 gap-2 px-3 pb-1 pt-2">
+				<div className="relative grid grid-cols-2 gap-x-2 gap-y-3 px-3 pb-1 pt-2 sm:grid-cols-4">
 					{TROOP.map((c, i) => {
 						const isCaesar = i === 0;
 						const active = isCaesar ? working || status === 'idle' || finished : finished;
@@ -168,7 +175,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 								</div>
 
 								<motion.div
-									className="h-[84px]"
+									className="size-[96px]"
 									animate={animate && (working || finished) ? { y: [0, -4, 0] } : { y: 0 }}
 									transition={{
 										duration: 2.4,
@@ -178,9 +185,9 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 									}}
 								>
 									<img
-										src={faceSrc(c.person)}
+										src={waveSrc(c.person)}
 										alt={c.name}
-										className="h-full w-auto select-none rounded-2xl object-cover"
+										className="size-full select-none object-cover object-top"
 										draggable={false}
 										style={{
 											opacity: waiting ? 0.72 : 1,
@@ -214,19 +221,16 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 					})}
 
 					{animate && (working || finished) && (
-						<div className="pointer-events-none absolute inset-x-0 top-[62px] h-6">
-							<motion.div
-								className="absolute size-3.5 rounded-[4px] border"
-								style={{ borderColor: '#60a5fa', background: 'rgba(59,130,246,0.5)', boxShadow: '0 0 10px #3b82f6' }}
-								animate={{ left: ['20%', '47%'], opacity: [0, 1, 1, 0], y: [0, -8, -8, 0] }}
-								transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-							/>
-							<motion.div
-								className="absolute size-3.5 rounded-[4px] border"
-								style={{ borderColor: '#f472b6', background: 'rgba(236,72,153,0.55)', boxShadow: '0 0 10px #ec4899' }}
-								animate={{ left: ['52%', '80%'], opacity: [0, 1, 1, 0], y: [0, -8, -8, 0] }}
-								transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut', delay: 1.1 }}
-							/>
+						<div className="pointer-events-none absolute inset-x-0 top-[70px] hidden h-6 sm:block">
+							{HANDOFFS.map((h, i) => (
+								<motion.div
+									key={h.from}
+									className="absolute size-3.5 rounded-[4px] border"
+									style={{ borderColor: h.color, background: `${h.color}88`, boxShadow: `0 0 10px ${h.color}` }}
+									animate={{ left: [h.from, h.to], opacity: [0, 1, 1, 0], y: [0, -8, -8, 0] }}
+									transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.75 }}
+								/>
+							))}
 						</div>
 					)}
 				</div>

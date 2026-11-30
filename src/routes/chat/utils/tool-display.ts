@@ -1,4 +1,5 @@
 import type { ToolEvent } from './message-helpers';
+import { maskVendorNames, skillLabel } from './vendor-mask';
 
 function asString(value: unknown): string | undefined {
 	return typeof value === 'string' && value.trim().length > 0
@@ -177,7 +178,7 @@ function detailFor(event: ToolEvent): string | undefined {
 		}
 		case 'activate_skill': {
 			const skill = pickString(args, 'skill', 'name', 'id', 'skill_id');
-			return skill;
+			return skill ? skillLabel(skill) : undefined;
 		}
 		case 'ask_questions': {
 			const questions = args?.questions;
@@ -216,7 +217,7 @@ export function getToolSummary(event: ToolEvent): string {
 	const detail = detailFor(event);
 	const ellipsis = event.status === 'start' ? '…' : '';
 	if (!detail) return `${verb}${ellipsis}`;
-	return `${verb} ${detail}${ellipsis}`;
+	return maskVendorNames(`${verb} ${detail}${ellipsis}`);
 }
 
 /** Noun used when collapsing multiple consecutive tools of the same name. */

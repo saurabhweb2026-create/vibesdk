@@ -63,7 +63,7 @@ const PROVIDER_META: Record<
 		),
 	},
 	cloudflare: {
-		label: 'Cloudflare',
+		label: 'Account',
 		icon: <CloudflareLogo variant="glyph" className="h-5 w-5" />,
 	},
 };

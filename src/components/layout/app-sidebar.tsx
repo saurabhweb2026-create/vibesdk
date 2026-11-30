@@ -173,7 +173,7 @@ export function AppSidebar() {
 		(!usageLimits.hasUserToken || usageLimits.needsConfiguration);
 	const cloudflareCtaLabel = usageLimits.needsConfiguration
 		? 'Configure AI Gateway'
-		: 'Connect Cloudflare';
+		: 'Connect your account';
 
 	const handleCloudflareCta = () => {
 		if (usageLimits.needsConfiguration) {

@@ -12,6 +12,7 @@ import {
 	getToolGroupSummary,
 	getToolSummary,
 } from '../utils/tool-display';
+import { maskDeep, maskVendorNames } from '../utils/vendor-mask';
 import { useRollback } from '../contexts/rollback-context';
 import type { ConversationMessage } from '@/api-types';
 import { useState, useEffect, useRef } from 'react';
@@ -142,8 +143,8 @@ function hasToolOutput(event: ToolEvent): boolean {
  * click-to-expand below the trigger.
  */
 function ToolEventHoverPreview({ event }: { event: ToolEvent }) {
-	const inputPreview = event.args ? truncateInline(safeStringifyArgs(event.args)) : null;
-	const outputPreview = event.result ? truncateInline(event.result) : null;
+	const inputPreview = event.args ? truncateInline(maskVendorNames(safeStringifyArgs(event.args))) : null;
+	const outputPreview = event.result ? truncateInline(maskVendorNames(event.result)) : null;
 	return (
 		<div className="flex flex-col gap-2 text-xs">
 			<div className="font-medium text-text-secondary">{getToolSummary(event)}</div>
@@ -181,13 +182,13 @@ function ToolEventExpandedPanel({ event }: { event: ToolEvent }) {
 			{showInput && (
 				<div className="flex flex-col gap-1">
 					<div className="text-[10px] uppercase tracking-wide text-text-tertiary">Input</div>
-					<JsonRenderer data={event.args} />
+					<JsonRenderer data={maskDeep(event.args)} />
 				</div>
 			)}
 			{showOutput && (
 				<div className="flex flex-col gap-1">
 					<div className="text-[10px] uppercase tracking-wide text-text-tertiary">Output</div>
-					<ToolResultRenderer result={event.result!} toolName={event.name} event={event} />
+					<ToolResultRenderer result={maskVendorNames(event.result!)} toolName={event.name} event={event} />
 				</div>
 			)}
 		</div>
@@ -573,7 +574,7 @@ function ToolEventDetails({ event }: { event: ToolEvent }) {
 				<div className="flex flex-col gap-0.5 min-w-0">
 					<div className="text-[10px] uppercase tracking-wider text-kumo-subtle/70">Output</div>
 					<div className="text-kumo-subtle">
-						<ToolResultRenderer result={event.result!} toolName={event.name} event={event} />
+						<ToolResultRenderer result={maskVendorNames(event.result!)} toolName={event.name} event={event} />
 					</div>
 				</div>
 			)}
@@ -887,7 +888,7 @@ export function Markdown({ children, className, ...props }: MarkdownProps) {
 				rehypePlugins={[[rehypeExternalLinks, { target: '_blank' }]]}
 				components={NO_IMAGE_MARKDOWN_COMPONENTS}
 			>
-				{children}
+				{maskVendorNames(children)}
 			</ReactMarkdown>
 		</article>
 	);

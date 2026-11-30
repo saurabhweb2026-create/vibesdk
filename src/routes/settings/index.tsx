@@ -93,16 +93,16 @@ export default function SettingsPage() {
 		if (!status) return;
 
 		if (status === 'connected') {
-			toast.success('Cloudflare connected successfully');
+			toast.success('Account connected successfully');
 		} else {
 			const reason = searchParams.get('reason');
 			const messages: Record<string, string> = {
-				connect_endpoint_changed: 'Please try connecting Cloudflare again.',
+				connect_endpoint_changed: 'Please try connecting your account again.',
 				session_mismatch: 'Your session changed during connection. Please try again.',
-				missing_verifier: 'Cloudflare connection expired. Please try again.',
-				invalid_state: 'Cloudflare connection could not be verified. Please try again.',
+				missing_verifier: 'Account connection expired. Please try again.',
+				invalid_state: 'Account connection could not be verified. Please try again.',
 			};
-			toast.error(messages[reason ?? ''] ?? 'Failed to connect Cloudflare. Please try again.');
+			toast.error(messages[reason ?? ''] ?? 'Failed to connect your account. Please try again.');
 		}
 
 		const next = new URLSearchParams(searchParams);
