@@ -1,4 +1,4 @@
-import { getAgentAccess } from '../credits/purchasedCredits';
+import { teamAccess } from './teamChoice';
 
 // John (ads) and Maria (support) data. Tables are created on first use, so no migration step is needed.
 
@@ -28,13 +28,10 @@ async function ensureTables(env: Env): Promise<void> {
 
 /* ===================== access and limits ===================== */
 
-// John and Maria are open to everyone while testing. Set TROOP_REQUIRE_PLAN=true to require that agent's plan (or Pro).
+// A user opens the teammates they picked at sign-up, any running free trial and any plan they pay for.
+// Until they answer the sign-up questions everything stays open, unless TROOP_REQUIRE_PLAN=true.
 export async function canUseTroop(env: Env, userId: string, agent: 'louie' | 'jack' | 'anni'): Promise<boolean> {
-	const flag = (env as unknown as Record<string, string | undefined>).TROOP_REQUIRE_PLAN;
-	if (flag !== 'true') return true;
-	const access = await getAgentAccess(env, userId);
-	// Anni answers the chats John's ads bring in, so either plan unlocks her.
-	return agent === 'anni' ? access.louie || access.jack : access[agent];
+	return (await teamAccess(env, userId))[agent];
 }
 
 function today(): string {

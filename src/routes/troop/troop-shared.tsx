@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { apiClient, type TroopSitesData } from '@/lib/api-client';
+import { apiClient, type AgentId, type TroopSitesData } from '@/lib/api-client';
 import { GlyphMatrix } from '@/components/brand/glyph-matrix';
 import { useOutfit, type TroopPerson } from '@/lib/outfits';
 
@@ -118,13 +118,28 @@ export function SitePicker({
 	);
 }
 
+const AGENT_ID: Record<'John' | 'Maria' | 'Anni', AgentId> = { John: 'louie', Maria: 'jack', Anni: 'anni' };
+
+/** Shown when a teammate is not on the user's team yet, with a free week to try them. */
 export function LockedNotice({ agent }: { agent: 'John' | 'Maria' | 'Anni' }) {
+	const [busy, setBusy] = useState(false);
+	const tryFree = async () => {
+		setBusy(true);
+		try {
+			await apiClient.startTrial(AGENT_ID[agent]);
+			window.location.reload();
+		} catch {
+			// the API client already shows the reason
+			setBusy(false);
+		}
+	};
 	return (
 		<div className={PANEL}>
-			<div className="font-semibold text-white">{agent} is a paid helper</div>
-			<p className="mt-1 text-sm text-white/65">
-				{agent === 'Anni' ? 'Take the John or Maria plan, or Pro, to unlock Anni.' : `Subscribe to ${agent} on ${agent === 'John' ? 'his' : 'her'} own, or take Pro to get the whole team.`} Use the plans button at the top right of the screen.
-			</p>
+			<div className="font-semibold text-white">{agent} is not on your team yet</div>
+			<p className="mt-1 text-sm text-white/65">You picked your team when you joined. Try {agent} free for 7 days, then keep {agent === 'John' ? 'him' : 'her'} with a plan from the Upgrade button at the top right.</p>
+			<button type="button" disabled={busy} onClick={() => void tryFree()} className="mt-3 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black disabled:opacity-50">
+				{busy ? 'Starting…' : `Try ${agent} free for 7 days`}
+			</button>
 		</div>
 	);
 }

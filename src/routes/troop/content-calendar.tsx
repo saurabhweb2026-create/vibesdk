@@ -181,7 +181,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 			</div>
 
 			{note && <p className="mt-2 rounded-xl border border-pink-400/30 bg-pink-500/10 p-3 text-sm text-white/90"><span className="font-semibold" style={{ color: PINK }}>John: </span>{note}</p>}
-			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. John can only read a published site. If yours is still private, press Make public in your project first, or paste any public link.</p>
+			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. John reads your project directly, so it does not need to be public. Paste another link to teach him from a different page.</p>
 
 			{profile && (
 				<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white/80">

@@ -4,7 +4,7 @@ import { GRAPH, fromB64, graph, seal, sign, unseal } from './metaGraph';
 
 const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'instagram_basic', 'instagram_content_publish'];
 /** Extra permissions asked only when the owner turns on ads, so posting keeps working if Meta limits them. */
-const ADS_SCOPES = ['ads_management', 'ads_read', 'business_management'];
+const ADS_SCOPES = ['ads_management', 'ads_read', 'business_management', 'whatsapp_business_management', 'whatsapp_business_messaging'];
 const MEDIA_TTL_SECONDS = 30 * 24 * 60 * 60;
 const MAX_SCHEDULE_MS = 28 * 24 * 60 * 60 * 1000;
 
@@ -15,6 +15,8 @@ export interface MetaStatus {
 	connected: boolean;
 	pageName: string | null;
 	instagramName: string | null;
+	/** True when the owner allowed ads and WhatsApp on this sign-in. */
+	permissionsGranted: boolean;
 	/** True once the owner has allowed ads and an ad account is chosen. */
 	adsReady: boolean;
 	adAccountName: string | null;
@@ -87,15 +89,17 @@ async function ensureTables(env: Env): Promise<void> {
 
 const redirectUri = (env: Env): string => `https://${env.CUSTOM_DOMAIN}/api/meta/callback`;
 
-export async function connectUrl(env: Env, userId: string, withAds = false): Promise<string> {
+export type ConnectMode = 'post' | 'ads' | 'wa';
+
+export async function connectUrl(env: Env, userId: string, mode: ConnectMode = 'post'): Promise<string> {
 	if (!metaConfigured(env)) throw new Error('Meta is not set up on this platform yet');
-	const stamp = `${userId}.${Date.now()}.${withAds ? 'ads' : 'post'}`;
+	const stamp = `${userId}.${Date.now()}.${mode}`;
 	const state = `${stamp}.${await sign(env, stamp)}`;
 	const url = new URL('https://www.facebook.com/v21.0/dialog/oauth');
 	url.searchParams.set('client_id', config(env).META_APP_ID as string);
 	url.searchParams.set('redirect_uri', redirectUri(env));
 	url.searchParams.set('state', state);
-	url.searchParams.set('scope', (withAds ? [...SCOPES, ...ADS_SCOPES] : SCOPES).join(','));
+	url.searchParams.set('scope', (mode === 'post' ? SCOPES : [...SCOPES, ...ADS_SCOPES]).join(','));
 	return url.toString();
 }
 
@@ -104,7 +108,7 @@ interface AccountsResponse {
 }
 
 /** Finishes the sign-in: swaps the code for a long-lived token and saves the first Page (preferring one with Instagram). */
-export async function completeConnect(env: Env, code: string, state: string): Promise<void> {
+export async function completeConnect(env: Env, code: string, state: string): Promise<ConnectMode> {
 	const parts = state.split('.');
 	if (parts.length !== 4) throw new Error('Invalid sign-in state');
 	const [userId, issued, mode, signature] = parts;
@@ -140,17 +144,18 @@ export async function completeConnect(env: Env, code: string, state: string): Pr
 		.bind(userId, page.id, page.name, await seal(env, page.access_token), page.instagram_business_account?.id ?? null, page.instagram_business_account?.username ?? null, Date.now())
 		.run();
 
-	if (mode === 'ads') {
+	if (mode === 'ads' || mode === 'wa') {
 		const adAccounts = new URL(`${GRAPH}/me/adaccounts`);
 		adAccounts.searchParams.set('fields', 'id,name,account_status');
 		adAccounts.searchParams.set('access_token', user.access_token);
 		const list = (await graph<{ data: Array<{ id: string; name: string; account_status: number }> }>(adAccounts.toString())).data;
+		// Without an ad account the sign-in still serves WhatsApp, so the token is kept either way.
 		const account = list.find((a) => a.account_status === 1) ?? list[0];
-		if (!account) throw new Error('No ad account found. Create one in Meta Ads Manager and add a payment method, then connect again.');
 		await env.DB.prepare('UPDATE meta_connections SET user_token = ?2, ad_account_id = ?3, ad_account_name = ?4 WHERE user_id = ?1')
-			.bind(userId, await seal(env, user.access_token), account.id, account.name)
+			.bind(userId, await seal(env, user.access_token), account?.id ?? null, account?.name ?? null)
 			.run();
 	}
+	return mode === 'wa' ? 'wa' : mode === 'ads' ? 'ads' : 'post';
 }
 
 export async function getConnection(env: Env, userId: string): Promise<ConnectionRow | null> {
@@ -185,6 +190,7 @@ export async function getStatus(env: Env, userId: string): Promise<MetaStatus> {
 		connected: Boolean(conn),
 		pageName: conn?.page_name ?? null,
 		instagramName: conn?.ig_name ?? null,
+		permissionsGranted: Boolean(conn?.user_token),
 		adsReady: Boolean(conn?.user_token && conn.ad_account_name),
 		adAccountName: conn?.ad_account_name ?? null,
 		posts: posts.results.map(toRow),

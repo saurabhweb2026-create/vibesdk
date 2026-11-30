@@ -3,6 +3,7 @@ import { activeHostname } from '../domains/customDomains';
 import { buildSpacePreviewPath } from '../../utils/urls';
 import { createPost, type MetaPostRow, type MetaTarget } from '../meta/metaService';
 import { parseJsonObject, troopComplete } from './troopLlm';
+import { readSiteSource } from './siteSource';
 import { researchTrends } from './trends';
 import type { SiteInfo } from './troopStore';
 
@@ -82,8 +83,8 @@ const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim
 
 const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|\[.*\]|\d{1,3}(\.\d{1,3}){3})$/i;
 
-/** John's own words when the owner's site is still private and cannot be read. */
-export const PUBLISH_FIRST = "I can't read your website yet because it is still private. Please publish it (press Make public at the top of your project), then ask me to learn again. Or paste a public link, like your Instagram page, and I will learn from that.";
+/** John's own words when the project has no readable text yet. */
+export const NO_CONTENT = "I could not find any words on your website yet. Ask Jack to add your business details to the site, then ask me to learn again. Or paste a public link, like your Instagram page, and I will learn from that.";
 
 function safeUrl(raw: string): URL {
 	const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
@@ -161,10 +162,15 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	const own = await siteLink(env, userId, site.id);
 	const url = safeUrl(link.trim() || own);
 	const usesOwnSite = url.toString().replace(/\/$/, '') === new URL(own).toString().replace(/\/$/, '');
-	const page = await readPage(url).catch((error: unknown) => {
-		if (usesOwnSite) throw new Error(PUBLISH_FIRST);
-		throw error;
-	});
+	// The owner's own site is read from its project files: previews need a private token, so a web fetch cannot see them.
+	let page: { text: string; colors: string[] };
+	if (usesOwnSite) {
+		const files = await readSiteSource(env, site.id, PAGE_CHARS);
+		page = { text: files.text, colors: brandColors(files.raw) };
+		if (page.text.length < 40) throw new Error(NO_CONTENT);
+	} else {
+		page = await readPage(url);
+	}
 	const source = `${page.text}\n\nWhat the owner told the website builder: ${site.title}. ${site.description ?? ''} ${site.originalPrompt}`.slice(0, PAGE_CHARS + 1200);
 	const answer = await troopComplete(
 		env,
@@ -312,4 +318,33 @@ export async function approvePlanItem(env: Env, userId: string, id: string, inpu
 	const item = items.find((i) => i.id === id);
 	if (!item) throw new Error('Could not load the scheduled post');
 	return item;
+}
+
+export interface WrittenCaption {
+	caption: string;
+	headline: string;
+	cta: string;
+}
+
+/** John's caption for a picture or video the owner uploaded. */
+export async function writeCaption(env: Env, site: SiteInfo, brand: Brand | null, note: string): Promise<WrittenCaption> {
+	const answer = await troopComplete(
+		env,
+		[
+			{
+				role: 'system',
+				content:
+					'You are John, the social media marketer for a small Indian business. The owner uploaded their own photo or video. Write for Instagram and Facebook. Reply with JSON only: {"caption": string (2 to 4 short lines, plain and warm, at most 4 hashtags), "headline": string (at most 5 words, for text on the picture), "cta": string (2 or 3 words, such as Order now)}.',
+			},
+			{
+				role: 'user',
+				content: `Business: ${site.title}\nAbout: ${brand?.about ?? site.description ?? ''}\nTone: ${brand?.tone ?? 'friendly'}\nWhat the owner says about this upload: ${note.trim().slice(0, 400) || 'nothing, so keep it general'}`,
+			},
+		],
+		{ maxTokens: 500, temperature: 0.7 },
+	);
+	const raw = parseJsonObject(answer);
+	const caption = raw ? str(raw.caption, 1800) : '';
+	if (!caption) throw new Error('John could not write that. Please try again.');
+	return { caption, headline: str(raw?.headline, 60), cta: str(raw?.cta, 30) };
 }

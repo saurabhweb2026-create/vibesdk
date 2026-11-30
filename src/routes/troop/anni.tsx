@@ -1,17 +1,51 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { apiClient, type AnniChat, type AnniMessage, type AnniStatus } from '@/lib/api-client';
+import { apiClient, type AnniChat, type AnniMessage, type AnniStatus, type MetaStatus } from '@/lib/api-client';
 import { CopyButton, INPUT, LockedNotice, PANEL, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
 
 const GREEN = '#22c55e';
 const REFRESH_MS = 8000;
 
 function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ id: string; title: string }>; selectedId: string; onSelect: (id: string) => void; onDone: (s: AnniStatus) => void }) {
+	const [meta, setMeta] = useState<MetaStatus | null>(null);
+	const [number, setNumber] = useState('');
 	const [phoneNumberId, setPhoneNumberId] = useState('');
 	const [accessToken, setAccessToken] = useState('');
+	const [manual, setManual] = useState(false);
 	const [busy, setBusy] = useState(false);
+	const [note, setNote] = useState('');
 
-	const submit = async () => {
+	useEffect(() => {
+		apiClient.getMetaStatus().then((r) => setMeta(r.data ?? null)).catch(() => undefined);
+	}, []);
+
+	const allow = async () => {
+		setBusy(true);
+		try {
+			const res = await apiClient.getMetaConnectUrl('wa');
+			if (res.data?.url) {
+				window.location.href = res.data.url;
+				return;
+			}
+		} catch {
+			// the API client already shows the reason
+		}
+		setBusy(false);
+	};
+
+	const connectByNumber = async () => {
+		setBusy(true);
+		setNote('');
+		try {
+			const res = await apiClient.autoConnectAnni(number, selectedId);
+			if (res.data) onDone(res.data);
+		} catch (error) {
+			setNote(error instanceof Error ? error.message : 'Could not connect WhatsApp.');
+		}
+		setBusy(false);
+	};
+
+	const connectManually = async () => {
 		setBusy(true);
 		try {
 			const res = await apiClient.connectAnni({ phoneNumberId, accessToken, appId: selectedId });
@@ -25,22 +59,42 @@ function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ i
 		setBusy(false);
 	};
 
+	const ready = Boolean(meta?.permissionsGranted);
+
 	return (
 		<div className={PANEL}>
 			<div className="text-sm font-medium text-white">Connect your WhatsApp Business number</div>
-			<ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-white/60">
-				<li>In Meta for Developers, open your app, then WhatsApp, then API Setup.</li>
-				<li>Copy the Phone number ID and a permanent access token (System User token) and paste them below.</li>
-				<li>Press Connect. You will then get a webhook address and verify token to paste into WhatsApp, Configuration.</li>
-			</ol>
+			<p className="mt-1 text-xs text-white/60">Tell Anni which number your customers message. We find it in your Meta account and link it for you.</p>
 			<div className="mt-3 space-y-2">
 				<SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} />
-				<input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value.replace(/\D/g, ''))} placeholder="Phone number ID" className={INPUT} />
-				<input type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="Permanent access token" autoComplete="off" className={INPUT} />
-				<button type="button" disabled={busy || !selectedId || !phoneNumberId || accessToken.length < 20} onClick={() => void submit()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-40" style={{ background: GREEN }}>
-					{busy ? 'Checking…' : 'Connect'}
-				</button>
+				{!ready && meta?.configured !== false && (
+					<button type="button" disabled={busy} onClick={() => void allow()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-40" style={{ background: GREEN }}>
+						Allow ads and WhatsApp on Meta
+					</button>
+				)}
+				{ready && (
+					<>
+						<input value={number} onChange={(e) => setNumber(e.target.value.replace(/[^\d+ ]/g, ''))} placeholder="WhatsApp business number, e.g. 919876543210" inputMode="tel" className={INPUT} />
+						<button type="button" disabled={busy || !selectedId || number.replace(/\D/g, '').length < 10} onClick={() => void connectByNumber()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-40" style={{ background: GREEN }}>
+							{busy ? 'Linking…' : 'Link this number'}
+						</button>
+					</>
+				)}
+				{note && <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-white/90">{note}</p>}
+				<p className="text-[11px] text-white/45">The number must be on the WhatsApp Business Platform (Cloud API) in the Meta account you sign in with.</p>
 			</div>
+			<button type="button" onClick={() => setManual((m) => !m)} className="mt-3 text-xs text-white/50 underline">
+				{manual ? 'Hide manual setup' : 'Set up with a token instead'}
+			</button>
+			{manual && (
+				<div className="mt-2 space-y-2">
+					<input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value.replace(/\D/g, ''))} placeholder="Phone number ID" className={INPUT} />
+					<input type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="Permanent access token" autoComplete="off" className={INPUT} />
+					<button type="button" disabled={busy || !selectedId || !phoneNumberId || accessToken.length < 20} onClick={() => void connectManually()} className="rounded-full border border-white/25 px-5 py-2 text-sm text-white disabled:opacity-40">
+						Connect with token
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }
@@ -114,7 +168,7 @@ export default function AnniPage() {
 		if (res?.data) setStatus(res.data);
 	}, []);
 
-	const allowed = Boolean(data && (data.access.louie || data.access.jack));
+	const allowed = Boolean(data?.access.anni);
 	useEffect(() => {
 		if (!allowed) return;
 		void refresh();
@@ -156,11 +210,11 @@ export default function AnniPage() {
 								<button type="button" onClick={() => void unlink()} className="text-white/60 underline">Disconnect</button>
 							</div>
 						</div>
-						<div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-xs text-white/60">
+						<details className="mt-3 border-t border-white/10 pt-3 text-xs text-white/60"><summary className="cursor-pointer">Webhook details, only needed for a manual setup</summary><div className="mt-2 grid gap-2">
 							<div className="flex items-center justify-between gap-2"><span className="truncate">Webhook URL: {status.webhookUrl}</span><CopyButton text={status.webhookUrl} label="Webhook URL copied" /></div>
 							{status.verifyToken && <div className="flex items-center justify-between gap-2"><span className="truncate">Verify token: {status.verifyToken}</span><CopyButton text={status.verifyToken} label="Verify token copied" /></div>}
 							<div>Paste both in WhatsApp, Configuration, then subscribe to the "messages" field.</div>
-						</div>
+						</div></details>
 					</div>
 					<div className={`${PANEL} p-0`}>
 						{status.chats.length === 0 ? (

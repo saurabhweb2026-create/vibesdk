@@ -4,7 +4,7 @@ import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
 import { canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import type { MetaTarget } from '../../../services/meta/metaService';
-import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, siteLink, type Brand, type PlanItem } from '../../../services/troop/plan';
+import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
 
 export interface PlanData {
 	brand: Brand | null;
@@ -60,6 +60,15 @@ export class PlanController extends BaseController {
 			const body = (await request.json().catch(() => ({}))) as { focus?: string };
 			return { brand, items: await planMonth(env, userId, site, brand, String(body.focus ?? '').trim().slice(0, 200)), siteLink: await siteLink(env, userId, site.id) };
 		}, 'John could not plan the month');
+	}
+
+	static async caption(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<WrittenCaption>>> {
+		return this.handle(context, async (userId) => {
+			const site = await this.owned(env, userId, context.pathParams?.appId ?? '');
+			if (!(await takeUsage(env, `caption:${userId}`, 60))) throw new Error('John has written enough captions for today.');
+			const body = (await request.json().catch(() => ({}))) as { note?: string };
+			return writeCaption(env, site, await getBrand(env, userId, site.id), String(body.note ?? ''));
+		}, 'John could not write the caption');
 	}
 
 	static async edit(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {

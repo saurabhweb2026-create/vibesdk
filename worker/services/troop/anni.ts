@@ -1,6 +1,7 @@
 // Anni: the WhatsApp assistant. Customers who tap a Meta ad land here; Anni answers from the
 // site's knowledge base (shared with Maria), saves leads, and hands over to the owner when needed.
-import { GRAPH, graph, seal, unseal } from '../meta/metaGraph';
+import { GRAPH, graph, seal, sign, unseal } from '../meta/metaGraph';
+import { getConnection } from '../meta/metaService';
 import { ANNI, askJack } from './jack';
 import { getBot, getOwnedSite, getSiteById, saveLead, type ChatTurn, type JackBot } from './troopStore';
 
@@ -200,6 +201,7 @@ export async function replyAsTeam(env: Env, userId: string, chatId: string, text
 export async function verifyWebhook(env: Env, mode: string | null, token: string | null, challenge: string | null): Promise<Response> {
 	await ensureTables(env);
 	if (mode !== 'subscribe' || !token || !challenge) return new Response('Forbidden', { status: 403 });
+	if (token === (await platformVerifyToken(env))) return new Response(challenge, { status: 200 });
 	const found = await env.DB.prepare('SELECT user_id FROM wa_connections WHERE verify_token = ?1').bind(token).first();
 	return found ? new Response(challenge, { status: 200 }) : new Response('Forbidden', { status: 403 });
 }
@@ -286,4 +288,74 @@ async function handleMessage(env: Env, conn: ConnectionRow, message: WaMessage, 
 async function history(env: Env, chatId: string, excludeId: string): Promise<ChatTurn[]> {
 	const rows = await env.DB.prepare('SELECT sender, body FROM wa_messages WHERE chat_id = ?1 AND id != ?2 ORDER BY at DESC LIMIT ?3').bind(chatId, excludeId, HISTORY_LIMIT).all<{ sender: string; body: string }>();
 	return rows.results.reverse().map((r) => ({ role: r.sender === 'customer' ? 'user' : 'assistant', content: r.body }));
+}
+
+interface GraphList<T> {
+	data: T[];
+}
+
+const digits = (value: string): string => value.replace(/\D/g, '');
+
+/** The platform-wide verify token Meta checks when the WhatsApp webhook is registered. */
+export const platformVerifyToken = (env: Env): Promise<string> => sign(env, 'anni-webhook');
+
+/**
+ * Connects WhatsApp from the owner's Meta sign-in and the business number alone:
+ * finds the number among their WhatsApp Business accounts, subscribes the app to it and saves the link.
+ */
+export async function autoConnectAnni(env: Env, userId: string, input: { number: string; appId: string }): Promise<void> {
+	await ensureTables(env);
+	const wanted = digits(input.number);
+	if (wanted.length < 10) throw new Error('Enter your WhatsApp Business number with country code');
+	if (!(await getOwnedSite(env, userId, input.appId))) throw new Error('Choose one of your websites');
+	const conn = await getConnection(env, userId);
+	if (!conn?.user_token) throw new Error('Allow Meta first: press "Allow ads and WhatsApp" and sign in with the Facebook account that owns your WhatsApp Business account.');
+	const sealed = conn.user_token;
+	const token = await unseal(env, sealed);
+	const query = (path: string): string => `${GRAPH}/${path}${path.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(token)}`;
+
+	let found: { phoneId: string; display: string; wabaId: string } | null = null;
+	try {
+		const businesses = await graph<GraphList<{ id: string }>>(query('me/businesses?fields=id'));
+		for (const business of businesses.data) {
+			for (const edge of ['owned_whatsapp_business_accounts', 'client_whatsapp_business_accounts']) {
+				const wabas = await graph<GraphList<{ id: string }>>(query(`${business.id}/${edge}?fields=id`)).catch(() => ({ data: [] as Array<{ id: string }> }));
+				for (const waba of wabas.data) {
+					const numbers = await graph<GraphList<{ id: string; display_phone_number?: string }>>(query(`${waba.id}/phone_numbers?fields=id,display_phone_number`)).catch(() => ({ data: [] as Array<{ id: string; display_phone_number?: string }> }));
+					const match = numbers.data.find((n) => {
+						const d = digits(n.display_phone_number ?? '');
+						return d.length >= 10 && (d.endsWith(wanted.slice(-10)) || wanted.endsWith(d.slice(-10)));
+					});
+					if (match) found = { phoneId: match.id, display: match.display_phone_number ?? `+${wanted}`, wabaId: waba.id };
+				}
+			}
+		}
+	} catch (error) {
+		const reason = error instanceof Error ? error.message : '';
+		throw new Error(`Meta did not let us look up your WhatsApp numbers. Press "Allow ads and WhatsApp" again and tick every permission. ${reason}`.trim());
+	}
+	if (!found) throw new Error('That number is not in the WhatsApp Business account of this Facebook login. Check the number, or sign in with the account that owns it.');
+
+	// Messages for this number now reach the platform webhook; failure here is reported but does not undo the link.
+	await graph(`${GRAPH}/${found.wabaId}/subscribed_apps`, { method: 'POST', headers: { authorization: `Bearer ${token}` } }).catch(() => undefined);
+	const appId = (env as unknown as Record<string, string | undefined>).META_APP_ID;
+	const secret = (env as unknown as Record<string, string | undefined>).META_APP_SECRET;
+	if (appId && secret) {
+		const body = new URLSearchParams({
+			object: 'whatsapp_business_account',
+			callback_url: `https://${env.CUSTOM_DOMAIN}/api/anni/webhook`,
+			verify_token: await platformVerifyToken(env),
+			fields: 'messages',
+			access_token: `${appId}|${secret}`,
+		});
+		await graph(`${GRAPH}/${appId}/subscriptions`, { method: 'POST', body }).catch((error) => console.error('Anni webhook subscription failed', error instanceof Error ? error.message : error));
+	}
+
+	const existing = await env.DB.prepare('SELECT verify_token FROM wa_connections WHERE user_id = ?1').bind(userId).first<{ verify_token: string }>();
+	await env.DB.prepare(
+		`INSERT INTO wa_connections (user_id, phone_number_id, token, verify_token, display_number, app_id, auto_reply, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)
+		 ON CONFLICT(user_id) DO UPDATE SET phone_number_id = ?2, token = ?3, display_number = ?5, app_id = ?6`,
+	)
+		.bind(userId, found.phoneId, sealed, existing?.verify_token ?? randomToken(), found.display, input.appId, Date.now())
+		.run();
 }

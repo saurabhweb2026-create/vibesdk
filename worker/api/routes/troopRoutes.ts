@@ -4,6 +4,7 @@ import { TroopController } from '../controllers/troop/controller';
 import { DomainController } from '../controllers/domains/controller';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
+import { OnboardingController } from '../controllers/onboarding/controller';
 import { AnniController } from '../controllers/anni/controller';
 import { PlanController } from '../controllers/plan/controller';
 import { TeamController } from '../controllers/team/controller';
@@ -44,14 +45,15 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		const code = c.req.query('code');
 		const state = c.req.query('state');
 		let result = 'connected';
+		let mode = 'post';
 		try {
 			if (!code || !state) throw new Error('missing');
-			await completeConnect(c.env, code, state);
+			mode = await completeConnect(c.env, code, state);
 		} catch (error) {
 			console.error('Meta sign-in failed', error instanceof Error ? error.message : error);
 			result = 'error';
 		}
-		return c.redirect(`/troop/louie?meta=${result}`);
+		return c.redirect(`${mode === 'wa' ? '/anni' : '/louie'}?meta=${result}`);
 	});
 	// Instagram fetches the picture from this public address; keys are unguessable.
 	app.get('/api/meta/media/:key', setAuthLevel(AuthConfig.public), async (c) => {
@@ -59,12 +61,18 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		if (!media) return c.notFound();
 		return new Response(media.body, { headers: { 'content-type': media.type, 'cache-control': 'public, max-age=86400' } });
 	});
+	app.get('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.status));
+	app.post('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.save));
+	app.post('/api/onboarding/recommend', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.recommend));
+	app.post('/api/onboarding/trial', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.trial));
 	app.get('/api/anni/status', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.status));
 	app.post('/api/anni/connect', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.connect));
+	app.post('/api/anni/auto-connect', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.autoConnect));
 	app.delete('/api/anni/connection', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.remove));
 	app.post('/api/anni/auto-reply', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.autoReply));
 	app.get('/api/anni/chats/:id', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.messages));
 	app.post('/api/anni/chats/:id/reply', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.reply));
+	app.post('/api/plan/:appId/caption', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.caption));
 	app.get('/api/plan/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.get));
 	app.post('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.learn));
 	app.post('/api/plan/:appId/generate', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.generate));

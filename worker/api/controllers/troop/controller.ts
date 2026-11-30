@@ -57,13 +57,14 @@ export class TroopController extends BaseController {
 	static async listSites(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<SitesData>>> {
 		try {
 			const user = context.user!;
-			const [louie, jack, sites] = await Promise.all([
+			const [louie, jack, anni, sites] = await Promise.all([
 				canUseTroop(env, user.id, 'louie'),
 				canUseTroop(env, user.id, 'jack'),
+				canUseTroop(env, user.id, 'anni'),
 				listSites(env, user.id),
 			]);
 			const required = (env as unknown as Record<string, string | undefined>).TROOP_REQUIRE_PLAN === 'true';
-			return TroopController.createSuccessResponse({ access: { caesar: true, louie, jack, anni: louie || jack }, required, sites });
+			return TroopController.createSuccessResponse({ access: { caesar: true, louie, jack, anni }, required, sites });
 		} catch (error) {
 			this.logger.error('Error listing websites:', error);
 			return TroopController.createErrorResponse<SitesData>('Failed to load your websites', 500);

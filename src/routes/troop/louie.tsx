@@ -8,6 +8,7 @@ import { MarketingCouncil } from './marketing-council';
 import { ContentCalendar } from './content-calendar';
 import { QuickCampaign } from './quick-campaign';
 import { AdLauncher } from './ad-launcher';
+import { UploadStudio } from './upload-studio';
 import { INPUT, LockedNotice, PANEL, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
 
 const PINK = '#ec4899';
@@ -26,10 +27,10 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 		void refresh();
 	}, [refresh]);
 
-	const connect = async (withAds = false) => {
+	const connect = async (mode: 'post' | 'ads' = 'post') => {
 		setBusy(true);
 		try {
-			const res = await apiClient.getMetaConnectUrl(withAds);
+			const res = await apiClient.getMetaConnectUrl(mode);
 			if (res.data?.url) {
 				window.location.href = res.data.url;
 				return;
@@ -89,7 +90,7 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 				<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-white/55">
 					<span>{status.adsReady ? `Ads ready on ${status.adAccountName}` : 'Paid ads need one more permission from Meta.'}</span>
 					{!status.adsReady && (
-						<button type="button" disabled={busy} onClick={() => void connect(true)} className="rounded-full border border-white/25 px-3 py-1 text-white disabled:opacity-50">
+						<button type="button" disabled={busy} onClick={() => void connect('ads')} className="rounded-full border border-white/25 px-3 py-1 text-white disabled:opacity-50">
 							Allow ads
 						</button>
 					)}
@@ -145,6 +146,7 @@ export default function LouiePage() {
 				<>
 					<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
 					<MetaPanel status={meta} refresh={refreshMeta} />
+					{selectedId && <UploadStudio key={`up-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
 					{selectedId && <AdLauncher key={`ads-${selectedId}`} appId={selectedId} brand={brand} meta={meta} />}
 					{selectedId && <ContentCalendar key={`plan-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
 					{selectedId && (

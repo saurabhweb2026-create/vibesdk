@@ -6,6 +6,7 @@ import { canUseTroop } from '../../../services/troop/troopStore';
 import {
 	AnniMessage,
 	AnniStatus,
+	autoConnectAnni,
 	connectAnni,
 	disconnectAnni,
 	getAnniStatus,
@@ -46,6 +47,15 @@ export class AnniController extends BaseController {
 				accessToken: String(body.accessToken ?? ''),
 				appId: String(body.appId ?? ''),
 			});
+			return getAnniStatus(env, userId);
+		});
+	}
+
+	/** Links WhatsApp from the number alone, using the owner's Meta sign-in. */
+	static async autoConnect(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<AnniStatus>>> {
+		return this.handle(env, context, 'Could not connect WhatsApp', async (userId) => {
+			const body = (await request.json()) as { number?: string; appId?: string };
+			await autoConnectAnni(env, userId, { number: String(body.number ?? ''), appId: String(body.appId ?? '') });
 			return getAnniStatus(env, userId);
 		});
 	}

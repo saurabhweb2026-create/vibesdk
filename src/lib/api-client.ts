@@ -1370,8 +1370,32 @@ class ApiClient {
 		return this.request<MetaStatus>('/api/meta/status');
 	}
 
-	async getMetaConnectUrl(withAds = false): Promise<ApiResponse<{ url: string }>> {
-		return this.request<{ url: string }>(withAds ? '/api/meta/connect?ads=1' : '/api/meta/connect');
+	async getMetaConnectUrl(mode: 'post' | 'ads' | 'wa' = 'post'): Promise<ApiResponse<{ url: string }>> {
+		return this.request<{ url: string }>(mode === 'post' ? '/api/meta/connect' : `/api/meta/connect?ads=${mode === 'wa' ? 'wa' : '1'}`);
+	}
+
+	async autoConnectAnni(number: string, appId: string): Promise<ApiResponse<AnniStatus>> {
+		return this.request<AnniStatus>('/api/anni/auto-connect', { method: 'POST', body: { number, appId } });
+	}
+
+	async writeCaption(appId: string, note: string): Promise<ApiResponse<{ caption: string; headline: string; cta: string }>> {
+		return this.request<{ caption: string; headline: string; cta: string }>(`/api/plan/${encodeURIComponent(appId)}/caption`, { method: 'POST', body: { note } });
+	}
+
+	async getOnboarding(): Promise<ApiResponse<OnboardingData>> {
+		return this.request<OnboardingData>('/api/onboarding');
+	}
+
+	async recommendTeam(goals: string[]): Promise<ApiResponse<{ recommended: AgentId[] }>> {
+		return this.request<{ recommended: AgentId[] }>('/api/onboarding/recommend', { method: 'POST', body: { goals } });
+	}
+
+	async saveOnboarding(need: string, agents: AgentId[]): Promise<ApiResponse<OnboardingData>> {
+		return this.request<OnboardingData>('/api/onboarding', { method: 'POST', body: { need, agents } });
+	}
+
+	async startTrial(agent: AgentId): Promise<ApiResponse<OnboardingData>> {
+		return this.request<OnboardingData>('/api/onboarding/trial', { method: 'POST', body: { agent } });
 	}
 
 	async getMetaAds(): Promise<ApiResponse<{ ads: MetaAdRow[] }>> {
@@ -1611,7 +1635,8 @@ export type LouieAdContent = {
 export type LouiePack = { id: string; appId: string; goal: string | null; budgetInr: number | null; createdAt: number; content: LouieAdContent };
 export type MetaTarget = 'facebook' | 'instagram' | 'both';
 export type MetaPostRow = { id: string; appId: string; target: MetaTarget; message: string; hasImage: boolean; hasVideo: boolean; status: 'scheduled' | 'publishing' | 'posted' | 'failed' | 'cancelled'; scheduledAt: number | null; publishedAt: number | null; error: string | null };
-export type MetaStatus = { configured: boolean; connected: boolean; pageName: string | null; instagramName: string | null; adsReady: boolean; adAccountName: string | null; posts: MetaPostRow[] };
+export type MetaStatus = { configured: boolean; connected: boolean; pageName: string | null; instagramName: string | null; permissionsGranted: boolean; adsReady: boolean; adAccountName: string | null; posts: MetaPostRow[] };
+export type OnboardingData = { onboarded: boolean; need: string; agents: AgentId[]; trials: Partial<Record<AgentId, number>>; recommended: string[] };
 export type MetaAdRow = { id: string; appId: string; message: string; dailyBudget: number; days: number; status: 'active' | 'failed'; campaignId: string | null; error: string | null; createdAt: number };
 export type MetaAdRequest = { appId: string; message: string; image: string; dailyBudget: number; days: number; whatsappNumber: string; ageMin?: number; ageMax?: number };
 export type AnniChat = { id: string; waId: string; name: string; source: 'ad' | 'direct'; adHeadline: string | null; needsHuman: boolean; lastMessage: string; lastAt: number; unread: number };

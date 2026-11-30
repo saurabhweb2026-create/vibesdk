@@ -13,6 +13,7 @@ import {
 	disconnect,
 	getStatus,
 } from '../../../services/meta/metaService';
+import type { ConnectMode } from '../../../services/meta/metaService';
 import { AdRow, launchAd, listAds } from '../../../services/meta/metaAds';
 
 interface PostBody {
@@ -54,8 +55,9 @@ export class MetaController extends BaseController {
 	}
 
 	static async connect(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ url: string }>>> {
-		const withAds = new URL(request.url).searchParams.get('ads') === '1';
-		return this.handle(async () => ({ url: await connectUrl(env, context.user!.id, withAds) }), 'Could not start the Meta sign-in');
+		const flag = new URL(request.url).searchParams.get('ads');
+		const mode: ConnectMode = flag === 'wa' ? 'wa' : flag === '1' ? 'ads' : 'post';
+		return this.handle(async () => ({ url: await connectUrl(env, context.user!.id, mode) }), 'Could not start the Meta sign-in');
 	}
 
 	static async remove(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {
