@@ -125,7 +125,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 
 	if (collapsed) {
 		return (
-			<div className="sticky top-0 z-20">
+			<div className="z-20 sm:sticky sm:top-0">
 				<div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0c] text-white shadow-lg">
 					{header}
 					<div className="flex items-center gap-3 px-3 pb-2 pt-1">
@@ -138,7 +138,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 	}
 
 	return (
-		<div className="sticky top-0 z-20">
+		<div className="z-20 sm:sticky sm:top-0">
 			<div
 				className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0c] text-white shadow-lg"
 				style={{
@@ -149,7 +149,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 			>
 				{header}
 
-				<div className="relative grid grid-cols-2 gap-x-2 gap-y-3 px-3 pb-1 pt-2 sm:grid-cols-4">
+				<div className="relative grid grid-cols-4 gap-x-1 px-2 pb-1 pt-2 sm:gap-x-2 sm:px-3">
 					{TROOP.map((c, i) => {
 						const isCaesar = i === 0;
 						const active = isCaesar ? working || status === 'idle' || finished : finished;
@@ -157,7 +157,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 						return (
 							<div key={c.id} className="flex min-w-0 flex-col items-center">
 								<div
-									className="relative mb-2 flex h-[84px] w-full items-center justify-center rounded-xl border px-2 py-1 text-center text-[11px] leading-tight"
+									className="relative mb-2 hidden h-[84px] w-full items-center sm:flex justify-center rounded-xl border px-2 py-1 text-center text-[11px] leading-tight"
 									style={{
 										borderColor: `${c.color}${isCaesar ? '99' : '44'}`,
 										background: isCaesar ? `${c.color}22` : 'rgba(255,255,255,0.04)',
@@ -175,7 +175,7 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 								</div>
 
 								<motion.div
-									className="size-[96px]"
+									className="size-[64px] sm:size-[96px]"
 									animate={animate && (working || finished) ? { y: [0, -4, 0] } : { y: 0 }}
 									transition={{
 										duration: 2.4,
@@ -201,12 +201,12 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 								<div className="mt-0.5 flex h-5 items-center gap-1 font-sans text-xs tracking-wide">
 									<span style={{ color: c.color }}>{c.name}</span>
 									{!isCaesar && (
-										<span className="rounded-full border border-white/15 px-1.5 text-xs text-white/55">
+										<span className="hidden rounded-full border border-white/15 px-1.5 text-xs text-white/55 sm:inline">
 											{finished ? 'Ready' : 'Waiting'}
 										</span>
 									)}
 								</div>
-								<div className="mt-1 flex h-6 items-center">
+								<div className="mt-1 hidden h-6 items-center sm:flex">
 								{!isCaesar && finished && appId && (
 									<button
 										type="button"
@@ -232,6 +232,27 @@ export function TroopStage({ status, fileName, appId }: TroopStageProps) {
 									animate={{ left: [h.from, h.to], opacity: [0, 1, 1, 0], y: [0, -8, -8, 0] }}
 									transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.75 }}
 								/>
+							))}
+						</div>
+					)}
+				</div>
+
+				<div className="px-3 pb-1 sm:hidden">
+					<div className="rounded-xl border px-3 py-1.5 text-center text-xs leading-snug text-white" style={{ borderColor: `${TROOP[0].color}99`, background: `${TROOP[0].color}22` }}>
+						{lines[0]}
+					</div>
+					{finished && appId && (
+						<div className="mt-2 flex flex-wrap justify-center gap-1.5">
+							{TROOP.slice(1).map((c) => (
+								<button
+									key={c.id}
+									type="button"
+									onClick={() => navigate(`/${c.id}?site=${appId}`)}
+									className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-black"
+									style={{ background: c.color }}
+								>
+									{c.id === 'louie' ? 'Write my ads' : c.id === 'anni' ? 'Open WhatsApp' : 'Set up Maria'}
+								</button>
 							))}
 						</div>
 					)}
