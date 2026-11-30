@@ -1382,6 +1382,10 @@ class ApiClient {
 		return this.request<{ caption: string; headline: string; cta: string }>(`/api/plan/${encodeURIComponent(appId)}/caption`, { method: 'POST', body: { note } });
 	}
 
+	async suggestEdits(appId: string, facts: EditFacts): Promise<ApiResponse<EditPlan>> {
+		return this.request<EditPlan>(`/api/plan/${encodeURIComponent(appId)}/edit-options`, { method: 'POST', body: facts });
+	}
+
 	async getOnboarding(): Promise<ApiResponse<OnboardingData>> {
 		return this.request<OnboardingData>('/api/onboarding');
 	}
@@ -1636,6 +1640,10 @@ export type LouiePack = { id: string; appId: string; goal: string | null; budget
 export type MetaTarget = 'facebook' | 'instagram' | 'both';
 export type MetaPostRow = { id: string; appId: string; target: MetaTarget; message: string; hasImage: boolean; hasVideo: boolean; status: 'scheduled' | 'publishing' | 'posted' | 'failed' | 'cancelled'; scheduledAt: number | null; publishedAt: number | null; error: string | null };
 export type MetaStatus = { configured: boolean; connected: boolean; pageName: string | null; instagramName: string | null; permissionsGranted: boolean; adsReady: boolean; adAccountName: string | null; posts: MetaPostRow[] };
+export type EditMethodId = 'reshape' | 'look' | 'text' | 'trim' | 'mute' | 'caption';
+export type EditOption = { id: EditMethodId; label: string; what: string; why: string; recommended: boolean };
+export type EditPlan = { greeting: string; options: EditOption[] };
+export type EditFacts = { kind: 'image' | 'video'; note: string; width: number; height: number; seconds: number };
 export type OnboardingData = { onboarded: boolean; need: string; agents: AgentId[]; trials: Partial<Record<AgentId, number>>; recommended: string[] };
 export type MetaAdRow = { id: string; appId: string; message: string; dailyBudget: number; days: number; status: 'active' | 'failed'; campaignId: string | null; error: string | null; createdAt: number };
 export type MetaAdRequest = { appId: string; message: string; image: string; dailyBudget: number; days: number; whatsappNumber: string; ageMin?: number; ageMax?: number };

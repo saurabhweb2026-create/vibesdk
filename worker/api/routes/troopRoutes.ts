@@ -73,6 +73,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/anni/chats/:id', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.messages));
 	app.post('/api/anni/chats/:id/reply', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.reply));
 	app.post('/api/plan/:appId/caption', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.caption));
+	app.post('/api/plan/:appId/edit-options', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.editOptions));
 	app.get('/api/plan/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.get));
 	app.post('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.learn));
 	app.post('/api/plan/:appId/generate', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.generate));

@@ -4,6 +4,7 @@ import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
 import { canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import type { MetaTarget } from '../../../services/meta/metaService';
+import { suggestEdits, type EditPlan, type MediaKind } from '../../../services/troop/editSkill';
 import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
 
 export interface PlanData {
@@ -69,6 +70,17 @@ export class PlanController extends BaseController {
 			const body = (await request.json().catch(() => ({}))) as { note?: string };
 			return writeCaption(env, site, await getBrand(env, userId, site.id), String(body.note ?? ''));
 		}, 'John could not write the caption');
+	}
+
+	static async editOptions(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<EditPlan>>> {
+		return this.handle(context, async (userId) => {
+			const site = await this.owned(env, userId, context.pathParams?.appId ?? '');
+			if (!(await takeUsage(env, `edit-options:${userId}`, 60))) throw new Error('John has looked at enough uploads for today.');
+			const body = (await request.json().catch(() => ({}))) as { kind?: string; note?: string; width?: number; height?: number; seconds?: number };
+			const kind: MediaKind = body.kind === 'video' ? 'video' : 'image';
+			const dim = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+			return suggestEdits(env, site, await getBrand(env, userId, site.id), { kind, note: String(body.note ?? ''), width: dim(body.width), height: dim(body.height), seconds: dim(body.seconds) });
+		}, 'John could not look at that upload');
 	}
 
 	static async edit(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {
