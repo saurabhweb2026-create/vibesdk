@@ -48,9 +48,11 @@ export function normalizeHostname(input: string): string {
 }
 
 async function cf<T>(env: Env, path: string, init: RequestInit = {}): Promise<T> {
+	const token = (env.CLOUDFLARE_API_TOKEN ?? '').trim();
+	if (!token) throw new Error('Custom domains are not switched on for this platform yet');
 	const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
 		...init,
-		headers: { authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, 'content-type': 'application/json', ...(init.headers ?? {}) },
+		headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init.headers ?? {}) },
 	});
 	const body = (await res.json()) as CfEnvelope<T>;
 	if (!res.ok || !body.success) {
