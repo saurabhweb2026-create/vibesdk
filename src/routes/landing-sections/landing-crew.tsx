@@ -100,12 +100,12 @@ export function LandingCrew() {
 	const Visual = VISUAL[CREW[active].id];
 
 	return (
-		<div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[1fr_1.15fr]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+		<div className="mx-auto grid max-w-6xl gap-8 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
 			<div className="flex flex-col">
 				{CREW.map((m, i) => {
 					const on = i === active;
 					return (
-						<button key={m.id} type="button" onClick={() => setActive(i)} className="border-t border-white/10 py-5 text-left last:border-b">
+						<button key={m.id} type="button" onClick={() => setActive(i)} className="w-full border-0 border-t border-solid border-white/10 bg-transparent py-5 text-left outline-none last:border-b focus:outline-none focus-visible:outline-none">
 							<div className="flex items-end gap-4" aria-label={`${m.name}, ${m.role}`}>
 								<img
 									src={`/troop/${m.id}-wave.webp`}
