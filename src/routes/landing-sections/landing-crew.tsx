@@ -107,7 +107,9 @@ export function LandingCrew() {
 					return (
 						<button key={m.id} type="button" onClick={() => setActive(i)} className="w-full border-0 border-t border-solid border-white/10 bg-transparent py-5 text-left outline-none last:border-b focus:outline-none focus-visible:outline-none">
 							<div className="flex items-end gap-4" aria-label={`${m.name}, ${m.role}`}>
-								<img
+								<motion.img
+									whileHover={{ scale: 1.05, y: -4 }}
+									transition={{ type: 'spring', stiffness: 300, damping: 18 }}
 									src={`/troop/${m.id}-wave.webp`}
 									alt={m.name}
 									loading="lazy"

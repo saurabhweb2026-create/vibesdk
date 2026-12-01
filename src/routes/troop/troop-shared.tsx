@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { apiClient, type AgentId, type TroopSitesData } from '@/lib/api-client';
+import { PLAN_SPECS, formatRupees, type PaidPlanId } from 'shared/pricing';
+import { apiClient, type TroopSitesData } from '@/lib/api-client';
+import { openUpgrade } from '@/lib/upgrade';
 import { GlyphMatrix } from '@/components/brand/glyph-matrix';
 import { useOutfit, type TroopPerson } from '@/lib/outfits';
 
@@ -118,27 +120,17 @@ export function SitePicker({
 	);
 }
 
-const AGENT_ID: Record<'John' | 'Maria' | 'Anni', AgentId> = { John: 'louie', Maria: 'jack', Anni: 'anni' };
+const PLAN_FOR: Record<'John' | 'Maria' | 'Anni', PaidPlanId> = { John: 'louie', Maria: 'jack', Anni: 'anni' };
 
-/** Shown when a teammate is not on the user's team yet, with a free week to try them. */
+/** Shown when a teammate is not on the user's team yet, with a way to add them from the upgrade window. */
 export function LockedNotice({ agent }: { agent: 'John' | 'Maria' | 'Anni' }) {
-	const [busy, setBusy] = useState(false);
-	const tryFree = async () => {
-		setBusy(true);
-		try {
-			await apiClient.startTrial(AGENT_ID[agent]);
-			window.location.reload();
-		} catch {
-			// the API client already shows the reason
-			setBusy(false);
-		}
-	};
+	const plan = PLAN_FOR[agent];
 	return (
 		<div className={PANEL}>
 			<div className="font-semibold text-white">{agent} is not on your team yet</div>
-			<p className="mt-1 text-sm text-white/65">You picked your team when you joined. Add {agent} with a plan from the Upgrade button at the top right.</p>
-			<button type="button" disabled={busy} onClick={() => void tryFree()} className="mt-3 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black disabled:opacity-50">
-				{busy ? 'Starting…' : `Try ${agent} free for 7 days`}
+			<p className="mt-1 text-sm text-white/65">Add {agent} with a plan from {formatRupees(PLAN_SPECS[plan].priceInr)} a month. Your credits and website stay as they are.</p>
+			<button type="button" onClick={() => openUpgrade({ reason: 'plans', plan })} className="mt-3 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">
+				Add {agent}
 			</button>
 		</div>
 	);

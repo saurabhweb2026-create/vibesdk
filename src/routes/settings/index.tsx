@@ -279,7 +279,7 @@ export default function SettingsPage() {
 								<div className="flex items-start justify-between gap-4">
 									<div className="grid gap-1.5">
 										<h4 className="text-sm font-medium text-kumo-default">
-											VibeSDK API keys
+											AlwaysBro API keys
 										</h4>
 										<p className="text-sm text-kumo-subtle">
 											Use these keys to authenticate
@@ -354,7 +354,7 @@ export default function SettingsPage() {
 															Treat this like a
 															password. Anyone
 															with this key can
-															act as your VibeSDK
+															act as your AlwaysBro
 															account.
 														</p>
 													</div>
@@ -493,7 +493,7 @@ export default function SettingsPage() {
 												</p>
 												<p className="text-sm text-kumo-subtle">
 													Create an API key to use the
-													VibeSDK SDK from your own
+													AlwaysBro SDK from your own
 													apps.
 												</p>
 											</div>

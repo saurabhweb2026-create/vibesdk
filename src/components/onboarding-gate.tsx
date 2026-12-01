@@ -106,7 +106,7 @@ export function OnboardingGate() {
 						) : (
 							<>
 								<h2 className="text-2xl font-medium tracking-[-0.02em]">Your team</h2>
-								<p className="mt-1 text-sm text-white/60">These teammates fit what you told us. Tap to add or remove. You can try the others free for a week later.</p>
+								<p className="mt-1 text-sm text-white/60">These teammates fit what you told us. Tap to add or remove. You can add the others any time from Upgrade.</p>
 								<div className="mt-5 grid gap-2">
 									{ORDER.map((id) => {
 										const t = TEAM[id];

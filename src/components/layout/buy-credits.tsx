@@ -266,7 +266,7 @@ export function BuyCredits() {
 						</DialogHeader>
 						<div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 text-sm">
 							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">PLAN</div><div className="mt-0.5 truncate">{owned.length > 0 ? owned.join(', ') : 'Free'}</div></div>
-							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">CREDITS</div><div className="mt-0.5">{(status?.balance ?? 0).toLocaleString('en-IN')}</div></div>
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">CREDITS</div><div className="mt-0.5">{(status?.balance ?? 0) > 0 ? (status?.balance ?? 0).toLocaleString('en-IN') : `${FREE_DAILY_CREDITS} free a day`}</div></div>
 							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">THIS MONTH</div><div className="mt-0.5 truncate">{(status?.media.picturesIncluded ?? 0) + (status?.media.reelsIncluded ?? 0) > 0 ? `${status?.media.picturesLeft} pics, ${status?.media.reelsLeft} reels` : 'None included'}</div></div>
 						</div>
 					</div>

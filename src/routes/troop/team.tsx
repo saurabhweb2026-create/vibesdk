@@ -1,5 +1,6 @@
 import { WavingCharacter, type TroopPerson } from '@/components/brand/waving-character';
 import { Link } from 'react-router';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, type AgentId, type TeamData, type TeamMember } from '@/lib/api-client';
 import { syncWorn } from '@/lib/outfits';
@@ -7,6 +8,36 @@ import { INPUT, PANEL } from './troop-shared';
 
 const FACE: Record<AgentId, TroopPerson> = { caesar: 'jack', louie: 'john', jack: 'maria', anni: 'anni' };
 const COLOR: Record<AgentId, string> = { caesar: '#3b82f6', louie: '#ec4899', jack: '#14b8a6', anni: '#22c55e' };
+
+const NEXT_STEPS: Array<{ id: AgentId; title: string; text: string; to: string }> = [
+	{ id: 'caesar', title: 'Build a website', text: 'Tell Jack about your business and watch the page appear.', to: '/' },
+	{ id: 'louie', title: 'Plan this month\'s posts', text: 'John drafts pictures and reels you can approve in one tap.', to: '/john' },
+	{ id: 'jack', title: 'Put Maria on your site', text: 'A chat bubble that answers customers and saves every lead.', to: '/jack' },
+	{ id: 'anni', title: 'Connect WhatsApp', text: 'Anni replies to your ad customers in seconds.', to: '/anni' },
+];
+
+/** Dots that burst from a teammate when a bonus lands. */
+function Burst({ color, on }: { color: string; on: number }) {
+	return (
+		<AnimatePresence>
+			{on > 0 &&
+				Array.from({ length: 10 }, (_, i) => {
+					const angle = (i / 10) * Math.PI * 2;
+					return (
+						<motion.span
+							key={`${on}-${i}`}
+							aria-hidden
+							className="pointer-events-none absolute left-1/2 top-1/2 size-2 rounded-full"
+							style={{ background: color }}
+							initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+							animate={{ x: Math.cos(angle) * 90, y: Math.sin(angle) * 90, opacity: 0, scale: 0.4 }}
+							transition={{ duration: 0.9, ease: 'easeOut' }}
+						/>
+					);
+				})}
+		</AnimatePresence>
+	);
+}
 
 function Bar({ value, color }: { value: number; color: string }) {
 	return (
@@ -20,6 +51,7 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 	const [name, setName] = useState(m.name);
 	const [busy, setBusy] = useState(false);
 	const [reply, setReply] = useState('');
+	const [bursts, setBursts] = useState(0);
 	const color = COLOR[m.id];
 	const ringColor = color;
 	const xpBase = m.nextLevelXp ? m.xp / m.nextLevelXp : 1;
@@ -44,7 +76,10 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 					className="relative shrink-0 overflow-hidden rounded-2xl bg-white/[0.04] px-2"
 					style={{ boxShadow: `0 0 0 3px ${ringColor}, 0 0 24px ${ringColor}66` }}
 				>
-					<WavingCharacter person={FACE[m.id]} color={ringColor} className="h-40" />
+					<motion.div whileHover={{ scale: 1.06, rotate: -1.5 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+						<WavingCharacter person={FACE[m.id]} color={ringColor} className="h-40" />
+					</motion.div>
+					<Burst color={color} on={bursts} />
 				</div>
 				<div className="min-w-0 flex-1">
 					<div className="text-base font-semibold text-white">{m.name}</div>
@@ -82,7 +117,10 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 						onClick={() =>
 							run(async () => {
 								const res = await apiClient.giveBonus(m.id, amount);
-								if (res.data) setReply(res.data.reply);
+								if (res.data) {
+									setReply(res.data.reply);
+									setBursts((n) => n + 1);
+								}
 							})
 						}
 						className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white disabled:opacity-40"
@@ -132,13 +170,24 @@ export default function TeamPage() {
 			<h1 className="text-future text-4xl font-medium tracking-[-0.03em]">Your team</h1>
 			<Link to="/wardrobe" className="font-label mt-4 inline-block rounded-full border border-[#8bf0c4]/50 px-4 py-1.5 text-[11px] text-[#8bf0c4] hover:bg-[#8bf0c4]/10">Open wardrobe</Link>
 			<p className="mt-1 text-sm text-white/60">
-				Jack, John and Maria grow as they work for you. Reward good work with a bonus and watch their story unfold.
+				Jack, John, Maria and Anni grow as they work for you. Reward good work with a bonus and watch their story unfold.
 			</p>
 			{error && <div className={`${PANEL} mt-4`}>{error}</div>}
 			{data && (
 				<>
 					<div className="mt-4 text-sm text-white/70">Your credits: <span className="font-semibold text-white">{data.balance}</span></div>
-					<div className="mt-4 grid gap-4 md:grid-cols-3">
+					<div className="mt-6 text-xs tracking-widest text-white/45">NEXT STEPS</div>
+					<div className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+						{NEXT_STEPS.map((step) => (
+							<motion.div key={step.id} whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
+								<Link to={step.to} className="block h-full rounded-2xl border bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.07]" style={{ borderColor: `${COLOR[step.id]}55` }}>
+									<div className="text-sm font-medium text-white">{step.title}</div>
+									<p className="mt-1 text-xs leading-relaxed text-white/60">{step.text}</p>
+								</Link>
+							</motion.div>
+						))}
+					</div>
+					<div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 						{data.members.map((m) => (
 							<MemberCard key={m.id} m={m} data={data} reload={reload} />
 						))}

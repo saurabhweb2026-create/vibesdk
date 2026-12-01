@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { SpeakerHighIcon } from '@phosphor-icons/react';
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/contexts/auth-context';
 import { apiClient } from '@/lib/api-client';
 import { answerOccasion, pendingOccasion, syncWorn, useOutfit, type TroopPerson } from '@/lib/outfits';
@@ -19,6 +19,7 @@ export function OutfitAsk() {
 	const { faceSrc, answered } = useOutfit();
 	const { user, isLoading } = useAuth();
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 
 	useEffect(() => {
 		if (!user) return;
@@ -27,7 +28,7 @@ export function OutfitAsk() {
 			.then((res) => res.data && syncWorn(res.data.members, res.data.items))
 			.catch(() => undefined);
 	}, [user]);
-	const occasion = user && !isLoading && answered && pendingOccasion();
+	const occasion = user && !isLoading && answered && pathname !== '/wardrobe' && pendingOccasion();
 	const asker = ASKERS[new Date().getDate() % ASKERS.length];
 
 	return (

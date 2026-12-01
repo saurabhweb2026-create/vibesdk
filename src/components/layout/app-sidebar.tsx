@@ -157,7 +157,7 @@ function ownerFirstName(user: { displayName?: string | null; email?: string | nu
 
 export function AppSidebar() {
 	const { user } = useAuth();
-	const teamLabel = `${ownerFirstName(user)}'s team page`;
+	const teamLabel = user?.displayName?.trim() || user?.email ? `${ownerFirstName(user)}'s team page` : 'Your team page';
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const [searchQuery, setSearchQuery] = React.useState('');
