@@ -115,8 +115,11 @@ export function LandingCrew() {
 									style={on ? { filter: `drop-shadow(0 0 18px ${m.color}66)` } : undefined}
 								/>
 								<span className="flex flex-col gap-1 pb-2">
-									<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
-									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-white/80' : 'text-white/35'}`}>{m.role}</span>
+									<span className="flex items-center gap-2">
+										<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
+										<span className={`text-xl font-medium transition-colors ${on ? 'text-white' : 'text-white/45'}`}>{m.name}</span>
+									</span>
+									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-white/70' : 'text-white/35'}`}>{m.role}</span>
 								</span>
 							</div>
 							<AnimatePresence initial={false}>
