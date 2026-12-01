@@ -28,7 +28,7 @@ export function ActivityFeed() {
 			if (!alive) return;
 			const feed: FeedItem[] = [];
 			for (const app of apps?.data?.apps ?? []) {
-				if (app.createdAt) feed.push({ at: new Date(app.createdAt).getTime(), text: `Jack started the website "${app.title}"`, color: '#3b82f6' });
+				if (app.createdAt) feed.push({ at: new Date(app.createdAt).getTime(), text: `Jack started the website "${app.title.length > 40 ? `${app.title.slice(0, 38).trim()}...` : app.title}"`, color: '#3b82f6' });
 			}
 			for (const row of billing?.data?.ledger ?? []) {
 				feed.push({ at: row.at, text: `${row.reason} (${row.delta > 0 ? '+' : ''}${row.delta} credits)`, color: row.delta > 0 ? MINT : '#facc15' });

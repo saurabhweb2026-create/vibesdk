@@ -14,6 +14,9 @@ const ASKERS: Array<{ person: TroopPerson; name: string }> = [
 	{ person: 'anni', name: 'Anni' },
 ];
 
+/** Screens where the outfit question would cover the work. */
+const QUIET_PATHS = ['/wardrobe', '/chat', '/team'];
+
 /** When a festival is near, a teammate asks to change into the matching outfit. */
 export function OutfitAsk() {
 	const { faceSrc, answered } = useOutfit();
@@ -28,7 +31,7 @@ export function OutfitAsk() {
 			.then((res) => res.data && syncWorn(res.data.members, res.data.items))
 			.catch(() => undefined);
 	}, [user]);
-	const occasion = user && !isLoading && answered && pathname !== '/wardrobe' && pendingOccasion();
+	const occasion = user && !isLoading && answered && !QUIET_PATHS.some((path) => pathname.startsWith(path)) && pendingOccasion();
 	const asker = ASKERS[new Date().getDate() % ASKERS.length];
 
 	return (

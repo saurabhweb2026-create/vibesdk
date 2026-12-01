@@ -8,6 +8,8 @@ const FRESH_MS = 24 * 60 * 60 * 1000;
 const COLORS = ['#3b82f6', '#ec4899', '#14b8a6', '#22c55e', '#f59e0b', '#8bf0c4'];
 const PIECES = Array.from({ length: 36 }, (_, i) => ({ id: i, x: ((i * 37) % 100) - 50, delay: (i % 9) * 0.06, color: COLORS[i % COLORS.length] }));
 
+const shortTitle = (text: string) => (text.length > 32 ? `${text.slice(0, 30).trim()}...` : text);
+
 function seen(): boolean {
 	try {
 		return localStorage.getItem(FLAG) === '1';
@@ -68,7 +70,7 @@ export function FirstSiteCelebration() {
 						))}
 					<motion.div initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="pointer-events-auto mt-24 max-w-sm rounded-2xl border border-[#8bf0c4]/40 bg-[#0b0e12]/95 px-6 py-5 text-center text-white shadow-2xl backdrop-blur">
 						<div className="font-label text-[11px] text-[#8bf0c4]">FIRST WEBSITE</div>
-						<p className="mt-2 text-base font-medium">Jack just started "{title}". Your first one is the hardest, and it is done.</p>
+						<p className="mt-2 text-base font-medium">Jack just started "{shortTitle(title)}". Your first one is the hardest, and it is done.</p>
 						<button type="button" onClick={() => setTitle(null)} className="mt-3 text-xs text-white/60 underline">Close</button>
 					</motion.div>
 				</motion.div>
