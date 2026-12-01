@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+
+type GlyphId = 'cake' | 'scissors' | 'shirt' | 'book';
 
 interface Kind {
 	id: string;
@@ -8,40 +10,103 @@ interface Kind {
 	offers: [string, string, string];
 	cta: string;
 	color: string;
+	paper: string;
+	ink: string;
+	serif: boolean;
+	glyph: GlyphId;
+	theme: { id: string; name: string };
+	nav: [string, string, string];
 }
 
 const KINDS: Kind[] = [
-	{ id: 'bakery', label: 'Bakery', tagline: 'Fresh from the oven, every morning', offers: ['Sourdough loaves', 'Custom cakes', 'Morning pastries'], cta: 'Order now', color: '#f59e0b' },
-	{ id: 'salon', label: 'Salon', tagline: 'Look good, feel even better', offers: ['Haircuts and styling', 'Facials', 'Bridal makeup'], cta: 'Book a slot', color: '#ec4899' },
-	{ id: 'shop', label: 'Clothing shop', tagline: 'Fresh styles, delivered to your door', offers: ['New arrivals', 'Festive wear', 'Easy returns'], cta: 'Shop now', color: '#3b82f6' },
-	{ id: 'tutor', label: 'Tutor', tagline: 'Learn with someone who cares', offers: ['One-to-one classes', 'Exam preparation', 'Free demo class'], cta: 'Book a demo', color: '#22c55e' },
+	{ id: 'bakery', label: 'Bakery', tagline: 'Fresh from the oven, every morning', offers: ['Sourdough loaves', 'Custom cakes', 'Morning pastries'], cta: 'Order now', color: '#d97706', paper: '#fff7ed', ink: '#451a03', serif: true, glyph: 'cake', theme: { id: 'grayscale', name: 'Grayscale' }, nav: ['Menu', 'About', 'Visit'] },
+	{ id: 'salon', label: 'Salon', tagline: 'Look good, feel even better', offers: ['Haircuts and styling', 'Facials', 'Bridal makeup'], cta: 'Book a slot', color: '#db2777', paper: '#fdf2f8', ink: '#500724', serif: true, glyph: 'scissors', theme: { id: 'stylish-portfolio', name: 'Stylish' }, nav: ['Services', 'Gallery', 'Book'] },
+	{ id: 'shop', label: 'Clothing shop', tagline: 'Fresh styles, delivered to your door', offers: ['New arrivals', 'Festive wear', 'Easy returns'], cta: 'Shop now', color: '#2563eb', paper: '#eff6ff', ink: '#172554', serif: false, glyph: 'shirt', theme: { id: 'shop-homepage', name: 'Shop' }, nav: ['Shop', 'Offers', 'Contact'] },
+	{ id: 'tutor', label: 'Tutor', tagline: 'Learn with someone who cares', offers: ['One-to-one classes', 'Exam preparation', 'Free demo class'], cta: 'Book a demo', color: '#16a34a', paper: '#f0fdf4', ink: '#052e16', serif: false, glyph: 'book', theme: { id: 'freelancer', name: 'Freelancer' }, nav: ['Classes', 'Results', 'Demo'] },
 ];
 
 const STEPS = ['Reading your business', 'Choosing a look', 'Writing your words', 'Placing your sections', 'Ready'];
-const STEP_MS = 900;
+const STEP_MS = 1100;
 
-function Sketch({ name, kind }: { name: string; kind: Kind }) {
+/** Simple flat illustrations, drawn in the business colour. */
+function Glyph({ id, color, className }: { id: GlyphId; color: string; className?: string }) {
+	const common = { viewBox: '0 0 64 64', fill: 'none', className, 'aria-hidden': true } as const;
+	if (id === 'cake')
+		return (
+			<svg {...common}>
+				<rect x="10" y="34" width="44" height="18" rx="4" fill={color} />
+				<rect x="14" y="24" width="36" height="12" rx="4" fill={color} opacity="0.7" />
+				<path d="M14 34c4 6 8-2 12 4s8-4 12 2 8-4 12 0v-6H14z" fill="#fff" opacity="0.85" />
+				<rect x="30" y="10" width="4" height="14" rx="2" fill={color} />
+				<path d="M32 4c3 3 3 6 0 7-3-1-3-4 0-7z" fill="#f59e0b" />
+			</svg>
+		);
+	if (id === 'scissors')
+		return (
+			<svg {...common}>
+				<circle cx="18" cy="48" r="8" stroke={color} strokeWidth="4" />
+				<circle cx="46" cy="48" r="8" stroke={color} strokeWidth="4" />
+				<path d="M23 42L44 8M41 42L20 8" stroke={color} strokeWidth="4" strokeLinecap="round" />
+			</svg>
+		);
+	if (id === 'shirt')
+		return (
+			<svg {...common}>
+				<path d="M22 8l-14 10 7 10 7-4v32h24V24l7 4 7-10L42 8c-2 5-5 8-10 8s-8-3-10-8z" fill={color} />
+				<path d="M22 8c2 5 5 8 10 8s8-3 10-8" stroke="#fff" strokeWidth="2" opacity="0.6" />
+			</svg>
+		);
 	return (
-		<div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0e12]">
-			<div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-2">
-				<span className="size-2 rounded-full bg-white/20" />
-				<span className="size-2 rounded-full bg-white/20" />
-				<span className="size-2 rounded-full bg-white/20" />
-				<span className="font-label ml-3 truncate text-[10px] text-white/40">{name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourname'}.com</span>
+		<svg {...common}>
+			<path d="M32 16c-6-5-16-5-24-2v36c8-3 18-3 24 2z" fill={color} />
+			<path d="M32 16c6-5 16-5 24-2v36c-8-3-18-3-24 2z" fill={color} opacity="0.65" />
+			<path d="M32 16v36" stroke="#fff" strokeWidth="2" opacity="0.7" />
+		</svg>
+	);
+}
+
+function Sketch({ name, kind, step }: { name: string; kind: Kind; step: number }) {
+	const domain = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourname'}.com`;
+	return (
+		<div className="overflow-hidden rounded-xl border border-white/10" style={{ background: kind.paper, color: kind.ink }}>
+			<div className="flex items-center gap-1.5 border-b px-3 py-2" style={{ borderColor: `${kind.ink}1a`, background: `${kind.ink}08` }}>
+				<span className="size-2 rounded-full" style={{ background: `${kind.ink}33` }} />
+				<span className="size-2 rounded-full" style={{ background: `${kind.ink}33` }} />
+				<span className="size-2 rounded-full" style={{ background: `${kind.ink}33` }} />
+				<span className="font-label ml-3 truncate text-[10px]" style={{ color: `${kind.ink}99` }}>{domain}</span>
 			</div>
-			<motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="px-5 py-6" style={{ background: `linear-gradient(180deg, ${kind.color}22, transparent)` }}>
-				<div className="text-xl font-semibold text-white">{name}</div>
-				<p className="mt-1 text-sm text-white/65">{kind.tagline}</p>
-				<span className="mt-3 inline-block rounded-full px-4 py-1.5 text-xs font-semibold text-black" style={{ background: kind.color }}>{kind.cta}</span>
+
+			<motion.div initial={{ opacity: 0 }} animate={{ opacity: step >= 1 ? 1 : 0.2 }} className="flex items-center justify-between px-5 py-3 text-xs">
+				<span className={`text-sm font-semibold ${kind.serif ? 'font-serif' : ''}`}>{name}</span>
+				<span className="flex gap-4" style={{ color: `${kind.ink}aa` }}>{kind.nav.map((item) => <span key={item}>{item}</span>)}</span>
 			</motion.div>
-			<div className="grid grid-cols-3 gap-2 px-5 pb-5">
+
+			<motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: step >= 2 ? 1 : 0, y: step >= 2 ? 0 : 8 }} className="flex items-center gap-4 px-5 pb-6 pt-3">
+				<div className="min-w-0 flex-1">
+					<div className={`text-2xl font-semibold leading-tight ${kind.serif ? 'font-serif' : ''}`}>{name}</div>
+					<p className="mt-1.5 text-sm" style={{ color: `${kind.ink}bb` }}>{kind.tagline}</p>
+					<span className="mt-4 inline-block rounded-full px-5 py-2 text-xs font-semibold text-white" style={{ background: kind.color }}>{kind.cta}</span>
+				</div>
+				<div className="flex size-28 shrink-0 items-center justify-center rounded-3xl" style={{ background: `radial-gradient(circle at 30% 25%, ${kind.color}44, ${kind.color}14)` }}>
+					<Glyph id={kind.glyph} color={kind.color} className="size-20" />
+				</div>
+			</motion.div>
+
+			<div className="grid grid-cols-3 gap-2 px-5 pb-4">
 				{kind.offers.map((offer, i) => (
-					<motion.div key={offer} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.12 }} className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-						<div className="mb-2 h-10 rounded-md" style={{ background: `${kind.color}33` }} />
-						<div className="text-[11px] leading-snug text-white/80">{offer}</div>
+					<motion.div key={offer} initial={{ opacity: 0, y: 10 }} animate={{ opacity: step >= 3 ? 1 : 0, y: step >= 3 ? 0 : 10 }} transition={{ delay: i * 0.12 }} className="rounded-lg p-3" style={{ background: '#ffffffb3', border: `1px solid ${kind.ink}14` }}>
+						<div className="mb-2 flex h-12 items-center justify-center rounded-md" style={{ background: `${kind.color}22` }}>
+							<Glyph id={kind.glyph} color={kind.color} className="size-8" />
+						</div>
+						<div className="text-[11px] font-medium leading-snug">{offer}</div>
 					</motion.div>
 				))}
 			</div>
+
+			<motion.div initial={{ opacity: 0 }} animate={{ opacity: step >= 4 ? 1 : 0 }} className="flex items-center justify-between px-5 py-3 text-[11px] text-white" style={{ background: kind.ink }}>
+				<span>Open daily · call or message us</span>
+				<span className="rounded-full px-3 py-1 font-semibold" style={{ background: kind.color }}>{kind.cta}</span>
+			</motion.div>
 		</div>
 	);
 }
@@ -51,7 +116,7 @@ export function LandingDemo({ onBuild }: { onBuild: (prompt: string) => void }) 
 	const reduce = useReducedMotion();
 	const [name, setName] = useState('');
 	const [kindId, setKindId] = useState(KINDS[0].id);
-	const [started, setStarted] = useState<{ name: string; kind: Kind } | null>(null);
+	const [started, setStarted] = useState(false);
 	const [step, setStep] = useState(0);
 
 	useEffect(() => {
@@ -65,10 +130,12 @@ export function LandingDemo({ onBuild }: { onBuild: (prompt: string) => void }) 
 		return () => window.clearInterval(t);
 	}, [started, reduce]);
 
+	const kind = KINDS.find((k) => k.id === kindId) ?? KINDS[0];
+	const shownName = name.trim() || `My ${kind.label}`;
 	const start = (e: FormEvent) => {
 		e.preventDefault();
-		const kind = KINDS.find((k) => k.id === kindId) ?? KINDS[0];
-		setStarted({ name: name.trim() || `My ${kind.label}`, kind });
+		setStep(0);
+		setStarted(true);
 	};
 	const done = step === STEPS.length - 1;
 
@@ -105,9 +172,13 @@ export function LandingDemo({ onBuild }: { onBuild: (prompt: string) => void }) 
 								<span key={label} className="font-label rounded-full px-3 py-1 text-[10px] transition-colors" style={{ background: i <= step ? '#8bf0c426' : 'rgba(255,255,255,0.05)', color: i <= step ? '#8bf0c4' : 'rgba(255,255,255,0.35)' }}>{label}</span>
 							))}
 						</div>
-						<AnimatePresence>{step >= 3 && <Sketch name={started.name} kind={started.kind} />}</AnimatePresence>
+						<div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-2 pr-4">
+							<img src={`/themes/thumbs/${kind.theme.id}.webp`} alt="" className="h-12 w-[4.5rem] rounded-md object-cover object-top" />
+							<div className="text-xs text-white/70">{step >= 1 ? <>Jack picked the <span className="text-white">{kind.theme.name}</span> look for a {kind.label.toLowerCase()}</> : 'Looking through the looks...'}</div>
+						</div>
+						<Sketch name={shownName} kind={kind} step={step} />
 						{done && (
-							<motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} type="button" onClick={() => onBuild(`A website for ${started.name}, a ${started.kind.label.toLowerCase()}`)} className="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/85">
+							<motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} type="button" onClick={() => onBuild(`A website for ${shownName}, a ${kind.label.toLowerCase()}`)} className="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/85">
 								Build the real one with Jack
 							</motion.button>
 						)}
