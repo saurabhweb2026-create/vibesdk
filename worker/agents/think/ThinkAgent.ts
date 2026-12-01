@@ -488,7 +488,7 @@ export class ThinkAgent extends Think<Env> {
 			// Ask the user clarifying questions via a frontend popup.
 			ask_questions: createAskQuestionsTool(),
 			// Free photographs for website image slots.
-			find_images: createFindImagesTool({ env: this.env }),
+			find_images: createFindImagesTool({ env: this.env, scope: this.name }),
 			// Client-side debugging via a real headless browser.
 			get_browser_console_logs: createBrowserConsoleLogsTool({
 				env: this.env,

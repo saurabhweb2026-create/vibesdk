@@ -124,13 +124,13 @@ Format: name | heading + body | mood | best for. Add the Google Fonts import to 
 ## Images: every picture slot is filled
 
 - Every product card, hero, gallery tile, team portrait, blog card and banner has a real photograph. A grey box, a gradient with the words "photo" or "image", or an empty frame is a defect. Fix it before you deploy.
-- Use the `find_images` tool to get free, high-quality photographs that match the business and each product. Ask for one image per slot, using a specific query such as "gold chain necklace on linen" rather than "jewelry". Use few calls: one for the hero and one per product group or section, with a count large enough for every slot in it (at most 6 calls per site).
+- Use the `find_images` tool to get high-quality photographs that match the business and each product. Ask for one image per slot, using a specific query such as "gold chain necklace on linen" rather than "jewelry". Use few calls: one for the hero and one per product group or section, with a count of up to 6 that covers every slot in it (at most 6 calls per site). The photographs are drawn for this site, so name exactly what should be in the picture.
 - Use only the URLs the tool returns. Never type an image address from memory.
 - If the customer uploaded photos, use theirs first and fill the remaining slots with found photos.
 - Use landscape images for heroes and banners, square or portrait for product cards and people. Set an aspect ratio on the frame, `object-fit: cover`, descriptive alt text, and `loading="lazy"` below the fold. The hero image loads eagerly.
 - Add a soft gradient overlay when text sits on a photo so the text stays readable.
-- Credit the photographer in the footer in small type when the tool returns a credit line.
-- If the tool returns fewer images than you need, call it again with a different query. Reuse an image only as the last resort, and never twice in the same section.
+- If the tool returns fewer images than you need, call it again with a different subject. Reuse an image only as the last resort, and never twice in the same section.
+- Never put text, signs, prices or logos in an image request; add them in HTML instead.
 
 ## Quality checklist before deploy
 
