@@ -106,10 +106,18 @@ export function LandingCrew() {
 					const on = i === active;
 					return (
 						<button key={m.id} type="button" onClick={() => setActive(i)} className="border-t border-white/10 py-5 text-left last:border-b">
-							<div className="flex items-center gap-3">
-								<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
-								<span className={`text-xl font-medium transition-colors ${on ? 'text-white' : 'text-white/45'}`}>{m.name}</span>
-								<span className={`text-sm transition-colors ${on ? 'text-white/60' : 'text-white/30'}`}>{m.role}</span>
+							<div className="flex items-end gap-4" aria-label={`${m.name}, ${m.role}`}>
+								<img
+									src={`/troop/${m.id}-wave.webp`}
+									alt={m.name}
+									loading="lazy"
+									className={`w-auto shrink-0 object-contain object-bottom transition-all duration-300 ${on ? 'h-44 sm:h-52' : 'h-20 opacity-50 grayscale'}`}
+									style={on ? { filter: `drop-shadow(0 0 18px ${m.color}66)` } : undefined}
+								/>
+								<span className="flex flex-col gap-1 pb-2">
+									<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
+									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-white/80' : 'text-white/35'}`}>{m.role}</span>
+								</span>
 							</div>
 							<AnimatePresence initial={false}>
 								{on && (
