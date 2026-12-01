@@ -128,7 +128,7 @@ export function LockedNotice({ agent }: { agent: 'John' | 'Maria' | 'Anni' }) {
 	return (
 		<div className={PANEL}>
 			<div className="font-semibold text-white">{agent} is not on your team yet</div>
-			<p className="mt-1 text-sm text-white/65">Add {agent} with a plan from {formatRupees(PLAN_SPECS[plan].priceInr)} a month. Your credits and website stay as they are.</p>
+			<p className="mt-1 text-sm text-white/65">Add {agent} with a plan from {formatRupees(PLAN_SPECS.find((spec) => spec.id === plan)?.priceInr ?? 0)} a month. Your credits and website stay as they are.</p>
 			<button type="button" onClick={() => openUpgrade({ reason: 'plans', plan })} className="mt-3 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">
 				Add {agent}
 			</button>
