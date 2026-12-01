@@ -1,7 +1,7 @@
 /**
  * `find_images` - returns free, high-quality photographs for website image slots.
- * Pexels is used when PEXELS_API_KEY is set (best quality, free licence, hotlinking allowed);
- * Openverse (CC0 and public-domain works, no key) is the fallback.
+ * Unsplash is used when UNSPLASH_ACCESS_KEY is set, then Pexels when PEXELS_API_KEY is set (both: best quality,
+ * free licence, hotlinking allowed). Openverse (CC0 and public-domain works, no key) is the fallback.
  */
 import { tool, type Tool } from 'ai';
 import { z } from 'zod';
@@ -28,6 +28,14 @@ export interface FoundImage {
 
 type Orientation = 'landscape' | 'portrait' | 'square';
 
+interface UnsplashPhoto {
+	alt_description?: string | null;
+	width?: number;
+	height?: number;
+	urls?: { regular?: string };
+	user?: { name?: string };
+}
+
 interface PexelsPhoto {
 	alt?: string;
 	photographer?: string;
@@ -50,6 +58,17 @@ const getJson = async <T>(url: string, headers: Record<string, string> = {}): Pr
 	if (!res.ok) throw new Error(`Image search failed (${res.status})`);
 	return (await res.json()) as T;
 };
+
+async function searchUnsplash(key: string, query: string, count: number, orientation: Orientation): Promise<FoundImage[]> {
+	const params = new URLSearchParams({ query, per_page: String(Math.min(30, count * 2)), orientation: orientation === 'square' ? 'squarish' : orientation, content_filter: 'high' });
+	const data = await getJson<{ results?: UnsplashPhoto[] }>(`https://api.unsplash.com/search/photos?${params}`, { Authorization: `Client-ID ${key}`, 'Accept-Version': 'v1' });
+	return (data.results ?? [])
+		.flatMap((p) => {
+			const url = p.urls?.regular;
+			return url ? [{ url, alt: (p.alt_description || query).slice(0, 140), credit: `Photo by ${p.user?.name ?? 'an Unsplash photographer'} on Unsplash`, width: p.width ?? 0, height: p.height ?? 0 }] : [];
+		})
+		.slice(0, count);
+}
 
 async function searchPexels(key: string, query: string, count: number, orientation: Orientation): Promise<FoundImage[]> {
 	const params = new URLSearchParams({ query, per_page: String(Math.min(40, count * 3)), orientation, size: 'large' });
@@ -75,7 +94,9 @@ async function searchOpenverse(query: string, count: number, orientation: Orient
 
 export function createFindImagesTool(opts: { env: Env }): Tool {
 	const logger = createLogger('ThinkFindImages');
-	const key = (opts.env as unknown as Record<string, string | undefined>).PEXELS_API_KEY?.trim();
+	const secrets = opts.env as unknown as Record<string, string | undefined>;
+	const pexelsKey = secrets.PEXELS_API_KEY?.trim();
+	const unsplashKey = secrets.UNSPLASH_ACCESS_KEY?.trim();
 	return tool({
 		description: DESCRIPTION,
 		inputSchema: z.object({
@@ -87,7 +108,8 @@ export function createFindImagesTool(opts: { env: Env }): Tool {
 			const count = args.count ?? 3;
 			const orientation = args.orientation ?? 'landscape';
 			const attempts: Array<() => Promise<FoundImage[]>> = [];
-			if (key) attempts.push(() => searchPexels(key, args.query, count, orientation));
+			if (unsplashKey) attempts.push(() => searchUnsplash(unsplashKey, args.query, count, orientation));
+			if (pexelsKey) attempts.push(() => searchPexels(pexelsKey, args.query, count, orientation));
 			attempts.push(() => searchOpenverse(args.query, count, orientation));
 			for (const attempt of attempts) {
 				try {
