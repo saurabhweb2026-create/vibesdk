@@ -234,9 +234,11 @@ async function endPlanBySubscription(env: Env, subscriptionId: string): Promise<
 /* ===================== Razorpay calls ===================== */
 
 function authHeader(env: Env): { header: string; keyId: string } {
-	const v = vars(env);
-	if (!v.RAZORPAY_KEY_ID || !v.RAZORPAY_KEY_SECRET) throw new Error('Payments are not configured');
-	return { header: 'Basic ' + btoa(`${v.RAZORPAY_KEY_ID}:${v.RAZORPAY_KEY_SECRET}`), keyId: v.RAZORPAY_KEY_ID };
+	// Pasted keys often carry a stray space or newline, which Razorpay rejects as bad credentials.
+	const keyId = vars(env).RAZORPAY_KEY_ID?.trim();
+	const secret = vars(env).RAZORPAY_KEY_SECRET?.trim();
+	if (!keyId || !secret) throw new Error('Payments are not configured');
+	return { header: 'Basic ' + btoa(`${keyId}:${secret}`), keyId };
 }
 
 export async function createRazorpayOrder(env: Env, userId: string, pack: CreditPack) {
@@ -345,7 +347,7 @@ export async function confirmSubscriptionPayment(
 ): Promise<PaidPlanId> {
 	const v = vars(env);
 	if (!v.RAZORPAY_KEY_SECRET) throw new Error('Payments are not configured');
-	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET, `${input.paymentId}|${input.subscriptionId}`);
+	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET.trim(), `${input.paymentId}|${input.subscriptionId}`);
 	if (!safeEqual(expected, input.signature)) throw new Error('Payment could not be verified');
 
 	const { header } = authHeader(env);
@@ -372,7 +374,7 @@ export async function confirmPackPayment(
 ): Promise<number> {
 	const v = vars(env);
 	if (!v.RAZORPAY_KEY_SECRET) throw new Error('Payments are not configured');
-	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET, `${input.orderId}|${input.paymentId}`);
+	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET.trim(), `${input.orderId}|${input.paymentId}`);
 	if (!safeEqual(expected, input.signature)) throw new Error('Payment could not be verified');
 
 	const { header } = authHeader(env);
