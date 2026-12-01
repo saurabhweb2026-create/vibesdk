@@ -256,6 +256,20 @@ export async function createRazorpayOrder(env: Env, userId: string, pack: Credit
 	return { orderId: order.id, amount: order.amount, currency: order.currency, keyId };
 }
 
+
+// Razorpay explains refusals in the response body; keep that text so the cause is visible instead of a bare status.
+async function razorpayFailure(label: string, res: Response): Promise<Error> {
+	let detail = '';
+	try {
+		const body = (await res.json()) as { error?: { description?: string } };
+		detail = body.error?.description ?? '';
+	} catch {
+		detail = '';
+	}
+	console.error(`${label} failed`, res.status, detail);
+	return new Error(`Razorpay: ${detail || `${label} failed (${res.status})`}`);
+}
+
 // Razorpay needs a plan object for every price. The plan is created once from the price in shared/pricing.ts
 // and remembered, so the amount charged is always the amount shown.
 async function ensureRazorpayPlan(env: Env, plan: PlanInfo): Promise<string> {
@@ -274,7 +288,7 @@ async function ensureRazorpayPlan(env: Env, plan: PlanInfo): Promise<string> {
 			notes: { plan: plan.id },
 		}),
 	});
-	if (!res.ok) throw new Error(`Razorpay plan failed (${res.status})`);
+	if (!res.ok) throw await razorpayFailure('Plan creation', res);
 	const created = (await res.json()) as { id: string };
 	await env.DB.prepare('INSERT OR IGNORE INTO razorpay_plans (plan_key, razorpay_plan_id, created_at) VALUES (?1, ?2, ?3)').bind(key, created.id, Date.now()).run();
 	return created.id;
@@ -301,7 +315,7 @@ export async function createRazorpaySubscription(env: Env, userId: string, planI
 			notes: { user_id: userId, plan: plan.id },
 		}),
 	});
-	if (!res.ok) throw new Error(`Razorpay subscription failed (${res.status})`);
+	if (!res.ok) throw await razorpayFailure('Subscription creation', res);
 	const sub = (await res.json()) as { id: string };
 	return { subscriptionId: sub.id, keyId, plan: plan.id };
 }

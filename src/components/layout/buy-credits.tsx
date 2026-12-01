@@ -28,6 +28,8 @@ const REASON_TEXT: Record<UpgradeReason, { title: string; body: string }> = {
 	plans: { title: 'Pick your team', body: 'Start with one teammate or take everyone. Change any time.' },
 };
 
+const ACCENT = '#8bf0c4';
+
 const ORDER: PaidPlanId[] = ['basic', 'louie', 'jack', 'anni', 'pro'];
 
 function loadRazorpay(): Promise<boolean> {
@@ -42,7 +44,7 @@ function loadRazorpay(): Promise<boolean> {
 }
 
 const fail = (error: unknown, fallback: string) =>
-	error instanceof Error && error.message && error.message.length < 100 ? error.message : fallback;
+	error instanceof Error && error.message && error.message.length < 160 ? error.message : fallback;
 
 const when = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -145,8 +147,10 @@ export function BuyCredits() {
 				name: 'AlwaysBro',
 				description: `${name}, billed monthly`,
 				prefill: { email: user.email },
-				theme: { color: '#f97316' },
+				theme: { color: ACCENT },
+				modal: { ondismiss: () => setOpen(true) },
 				handler: async (paid: CheckoutSuccess) => {
+					setOpen(true);
 					setMessage('Payment received. Activating your plan...');
 					try {
 						await apiClient.confirmSubscription(paid.razorpay_payment_id, paid.razorpay_subscription_id ?? '', paid.razorpay_signature);
@@ -157,8 +161,10 @@ export function BuyCredits() {
 					}
 				},
 			});
+			setOpen(false);
 			checkout.open();
 		} catch (error) {
+			console.error('Subscription start failed', error);
 			setMessage(fail(error, 'Something went wrong starting the subscription. Please try again.'));
 		} finally {
 			setBusy(null);
@@ -201,8 +207,10 @@ export function BuyCredits() {
 				name: 'AlwaysBro',
 				description: `${label}: ${credits} credits`,
 				prefill: { email: user.email },
-				theme: { color: '#f97316' },
+				theme: { color: ACCENT },
+				modal: { ondismiss: () => setOpen(true) },
 				handler: async (paid: CheckoutSuccess) => {
+					setOpen(true);
 					setMessage('Payment received. Adding your credits...');
 					try {
 						await apiClient.confirmPack(paid.razorpay_payment_id, paid.razorpay_order_id ?? order.orderId, paid.razorpay_signature);
@@ -214,8 +222,10 @@ export function BuyCredits() {
 					}
 				},
 			});
+			setOpen(false);
 			checkout.open();
 		} catch (error) {
+			console.error('Payment start failed', error);
 			setMessage(fail(error, 'Something went wrong starting the payment. Please try again.'));
 		} finally {
 			setBusy(null);
@@ -247,122 +257,121 @@ export function BuyCredits() {
 			</OrangeButton>
 
 			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto rounded-3xl border border-white/10 bg-[#0b0b14]/95 p-4 text-white sm:p-6">
-					<DialogHeader>
-						<DialogTitle className="font-display text-3xl font-bold">{text.title}</DialogTitle>
-						<DialogDescription className="text-white/65">{text.body}</DialogDescription>
-					</DialogHeader>
-
-					<div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
-						<span><span className="text-white/50">Your plan </span>{owned.length > 0 ? owned.join(', ') : 'Free'}</span>
-						<span><span className="text-white/50">Credits </span>{(status?.balance ?? 0).toLocaleString('en-IN')}</span>
-						{(status?.media.picturesIncluded ?? 0) + (status?.media.reelsIncluded ?? 0) > 0 && (
-							<span><span className="text-white/50">This month </span>{status?.media.picturesLeft} pictures, {status?.media.reelsLeft} reels left</span>
-						)}
-					</div>
-
-					<div className="grid gap-3 sm:grid-cols-2">
-						{plans.map((p) => {
-							const mine = subs.find((x) => x.plan === p.id);
-							const covered = !mine && p.id !== 'pro' && subs.some((x) => x.plan === 'pro');
-							const lit = highlight === p.id || !!mine || p.id === 'pro';
-							return (
-								<div
-									key={p.id}
-									className={`relative flex flex-col rounded-2xl border bg-white/[0.04] p-4 ${p.id === 'pro' ? 'sm:col-span-2' : ''}`}
-									style={{ borderColor: highlight === p.id || mine ? p.color : 'rgba(255,255,255,0.1)', boxShadow: lit ? `0 0 26px ${p.color}33` : undefined }}
-								>
-									<div className="text-xs font-semibold uppercase tracking-wide" style={{ color: p.color }}>{p.tag}</div>
-									<div className="mt-1 flex items-baseline justify-between gap-3">
-										<div className="font-display text-xl font-bold">{p.name}</div>
-										<div><span className="text-xl font-semibold">{formatRupees(p.priceInr)}</span><span className="text-sm text-white/50"> / month</span></div>
-									</div>
-									<div className="mt-1 text-sm text-white/80">{p.headline}</div>
-									<ul className="mt-3 flex-1 space-y-1.5 text-sm text-white/65">
-										{p.includes.map((line) => (
-											<li key={line} className="flex gap-2">
-												<span className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ background: p.color }} />
-												<span>{line}</span>
-											</li>
-										))}
-									</ul>
-									<div className="mt-3">
-										{mine ? (
-											<div className="flex items-center gap-3 text-sm text-white/60">
-												<span>{mine.status === 'cancelling' && mine.periodEnd ? `Active until ${when(mine.periodEnd)}` : 'Your plan'}</span>
-												{mine.status === 'active' && (
-													<button type="button" disabled={busy !== null} onClick={() => void cancel(p.id)} className="underline">Stop renewals</button>
-												)}
-											</div>
-										) : covered ? (
-											<span className="text-sm text-white/60">Included in your All in one plan</span>
-										) : (
-											<button
-												type="button"
-												disabled={busy !== null || !p.available}
-												onClick={() => void subscribe(p.id, p.name)}
-												className="w-full rounded-xl px-3 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
-												style={{ background: `linear-gradient(135deg, ${p.color}, ${p.color}bb)` }}
-											>
-												{!p.available ? 'Coming soon' : busy === p.id ? 'Please wait...' : `Choose ${p.name} for ${formatRupees(p.priceInr)}`}
-											</button>
-										)}
-									</div>
-								</div>
-							);
-						})}
-					</div>
-
-					<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-						<div className="font-display text-lg font-semibold">What credits buy</div>
-						<p className="text-xs text-white/50">1 credit is about one rupee. Free accounts get {FREE_DAILY_CREDITS} credits every day.</p>
-						<div className="mt-2 divide-y divide-white/5 text-sm">
-							{CREDIT_COSTS.map((c) => (
-								<div key={c.id} className="flex items-center justify-between gap-3 py-1.5">
-									<span className="text-white/80">{c.label}<span className="text-white/40"> · {c.per}</span></span>
-									<span className="shrink-0 font-medium">{c.credits} {c.credits === 1 ? 'credit' : 'credits'}</span>
-								</div>
-							))}
+				<DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#06080b] p-0 text-white shadow-[0_0_80px_rgba(139,240,196,0.08)]">
+					<div className="border-b border-white/10 bg-[linear-gradient(180deg,rgba(139,240,196,0.07),transparent)] px-5 py-5 sm:px-7">
+						<DialogHeader className="space-y-1.5 text-left">
+							<div className="font-label text-[11px] tracking-[0.2em]" style={{ color: ACCENT }}>UPGRADE</div>
+							<DialogTitle className="text-2xl font-medium tracking-tight sm:text-3xl">{text.title}</DialogTitle>
+							<DialogDescription className="text-sm text-white/55">{text.body}</DialogDescription>
+						</DialogHeader>
+						<div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 text-sm">
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">PLAN</div><div className="mt-0.5 truncate">{owned.length > 0 ? owned.join(', ') : 'Free'}</div></div>
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">CREDITS</div><div className="mt-0.5">{(status?.balance ?? 0).toLocaleString('en-IN')}</div></div>
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">THIS MONTH</div><div className="mt-0.5 truncate">{(status?.media.picturesIncluded ?? 0) + (status?.media.reelsIncluded ?? 0) > 0 ? `${status?.media.picturesLeft} pics, ${status?.media.reelsLeft} reels` : 'None included'}</div></div>
 						</div>
 					</div>
 
-					{(status?.packs ?? []).length > 0 && (
-						<div>
-							<div className="mb-2 font-display text-lg font-semibold">Top up credits</div>
-							<div className="grid gap-2 sm:grid-cols-3">
-								{(status?.packs ?? []).map((pack) => (
-									<button
-										key={pack.id}
-										type="button"
-										disabled={busy !== null}
-										onClick={() => void buyPack(pack.id, pack.label, pack.credits)}
-										className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left transition hover:bg-white/10 disabled:opacity-50"
+					<div className="space-y-6 px-5 pb-6 sm:px-7">
+						{!status && <p className="text-sm text-white/50">Loading plans...</p>}
+						<div className="grid gap-3 sm:grid-cols-2">
+							{plans.map((p) => {
+								const mine = subs.find((x) => x.plan === p.id);
+								const covered = !mine && p.id !== 'pro' && subs.some((x) => x.plan === 'pro');
+								const picked = highlight === p.id;
+								return (
+									<div
+										key={p.id}
+										className={`flex flex-col rounded-xl border bg-white/[0.02] p-4 transition-colors ${p.id === 'pro' ? 'sm:col-span-2' : ''} ${picked || mine ? 'border-[#8bf0c4]/70 shadow-[0_0_24px_rgba(139,240,196,0.12)]' : 'border-white/10 hover:border-white/25'}`}
 									>
-										<div className="text-lg font-semibold">{pack.credits.toLocaleString('en-IN')} credits</div>
-										<div className="text-xs text-white/55">{pack.label}</div>
-										<div className="mt-1 text-sm">{busy === pack.id ? 'Please wait...' : `Pay ${formatRupees(pack.priceInr)}`}</div>
-									</button>
-								))}
-							</div>
+										<div className="flex items-start justify-between gap-3">
+											<div>
+												<div className="font-label text-[10px] tracking-[0.18em] text-white/40">{p.tag.toUpperCase()}</div>
+												<div className="mt-1 text-lg font-medium">{p.name}</div>
+											</div>
+											<div className="text-right"><span className="text-xl font-medium">{formatRupees(p.priceInr)}</span><span className="text-xs text-white/40"> /mo</span></div>
+										</div>
+										<div className="mt-1 text-sm text-white/60">{p.headline}</div>
+										<ul className="mt-3 flex-1 space-y-1 text-[13px] text-white/55">
+											{p.includes.map((line) => (
+												<li key={line} className="flex gap-2"><span style={{ color: ACCENT }}>+</span><span>{line}</span></li>
+											))}
+										</ul>
+										<div className="mt-4">
+											{mine ? (
+												<div className="flex items-center gap-3 text-sm text-white/60">
+													<span style={{ color: ACCENT }}>{mine.status === 'cancelling' && mine.periodEnd ? `Active until ${when(mine.periodEnd)}` : 'Active'}</span>
+													{mine.status === 'active' && (
+														<button type="button" disabled={busy !== null} onClick={() => void cancel(p.id)} className="underline">Stop renewals</button>
+													)}
+												</div>
+											) : covered ? (
+												<span className="text-sm text-white/50">Included in All in one</span>
+											) : (
+												<button
+													type="button"
+													disabled={busy !== null || !p.available}
+													onClick={() => void subscribe(p.id, p.name)}
+													className="w-full rounded-lg border border-[#8bf0c4]/60 bg-[#8bf0c4]/10 px-3 py-2 text-sm font-medium text-[#8bf0c4] transition-colors hover:bg-[#8bf0c4] hover:text-black disabled:opacity-40"
+												>
+													{!p.available ? 'Coming soon' : busy === p.id ? 'Please wait...' : `Choose ${p.name}`}
+												</button>
+											)}
+										</div>
+									</div>
+								);
+							})}
 						</div>
-					)}
 
-					{(status?.ledger ?? []).length > 0 && (
-						<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-							<div className="font-display text-lg font-semibold">Where your credits went</div>
+						<div className="rounded-xl border border-white/10 p-4">
+							<div className="font-label text-[11px] tracking-[0.18em] text-white/50">WHAT CREDITS BUY</div>
+							<p className="mt-1 text-xs text-white/40">1 credit is about one rupee. Free accounts get {FREE_DAILY_CREDITS} credits every day.</p>
 							<div className="mt-2 divide-y divide-white/5 text-sm">
-								{(status?.ledger ?? []).map((row, i) => (
-									<div key={`${row.at}-${i}`} className="flex items-center justify-between gap-3 py-1.5">
-										<span className="text-white/75">{row.reason}<span className="text-white/35"> · {when(row.at)}</span></span>
-										<span className={row.delta > 0 ? 'text-emerald-300' : 'text-white/70'}>{row.delta > 0 ? '+' : ''}{row.delta}</span>
+								{CREDIT_COSTS.map((c) => (
+									<div key={c.id} className="flex items-center justify-between gap-3 py-1.5">
+										<span className="text-white/75">{c.label}<span className="text-white/35"> · {c.per}</span></span>
+										<span className="shrink-0 tabular-nums">{c.credits}</span>
 									</div>
 								))}
 							</div>
 						</div>
-					)}
 
-					{message && <p className="text-sm">{message}</p>}
-					<p className="text-xs text-white/40">Payments are handled by Razorpay. Plans renew monthly and you can stop renewals any time.</p>
+						{(status?.packs ?? []).length > 0 && (
+							<div>
+								<div className="mb-2 font-label text-[11px] tracking-[0.18em] text-white/50">TOP UP CREDITS</div>
+								<div className="grid gap-2 sm:grid-cols-3">
+									{(status?.packs ?? []).map((pack) => (
+										<button
+											key={pack.id}
+											type="button"
+											disabled={busy !== null}
+											onClick={() => void buyPack(pack.id, pack.label, pack.credits)}
+											className="rounded-xl border border-white/10 p-3 text-left transition-colors hover:border-[#8bf0c4]/60 hover:bg-white/[0.03] disabled:opacity-40"
+										>
+											<div className="text-lg">{pack.credits.toLocaleString('en-IN')} <span className="text-sm text-white/45">credits</span></div>
+											<div className="mt-1 text-sm" style={{ color: ACCENT }}>{busy === pack.id ? 'Please wait...' : formatRupees(pack.priceInr)}</div>
+										</button>
+									))}
+								</div>
+							</div>
+						)}
+
+						{(status?.ledger ?? []).length > 0 && (
+							<div className="rounded-xl border border-white/10 p-4">
+								<div className="font-label text-[11px] tracking-[0.18em] text-white/50">WHERE YOUR CREDITS WENT</div>
+								<div className="mt-2 divide-y divide-white/5 text-sm">
+									{(status?.ledger ?? []).map((row, i) => (
+										<div key={`${row.at}-${i}`} className="flex items-center justify-between gap-3 py-1.5">
+											<span className="text-white/70">{row.reason}<span className="text-white/30"> · {when(row.at)}</span></span>
+											<span className="tabular-nums" style={{ color: row.delta > 0 ? ACCENT : undefined }}>{row.delta > 0 ? '+' : ''}{row.delta}</span>
+										</div>
+									))}
+								</div>
+							</div>
+						)}
+
+						{message && <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">{message}</p>}
+						<p className="text-xs text-white/35">Payments are handled by Razorpay. Plans renew monthly and you can stop renewals any time.</p>
+					</div>
 				</DialogContent>
 			</Dialog>
 		</>

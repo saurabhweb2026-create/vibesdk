@@ -136,7 +136,7 @@ export function LockedNotice({ agent }: { agent: 'John' | 'Maria' | 'Anni' }) {
 	return (
 		<div className={PANEL}>
 			<div className="font-semibold text-white">{agent} is not on your team yet</div>
-			<p className="mt-1 text-sm text-white/65">You picked your team when you joined. Try {agent} free for 7 days, then keep {agent === 'John' ? 'him' : 'her'} with a plan from the Upgrade button at the top right.</p>
+			<p className="mt-1 text-sm text-white/65">You picked your team when you joined. Add {agent} with a plan from the Upgrade button at the top right.</p>
 			<button type="button" disabled={busy} onClick={() => void tryFree()} className="mt-3 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black disabled:opacity-50">
 				{busy ? 'Starting…' : `Try ${agent} free for 7 days`}
 			</button>

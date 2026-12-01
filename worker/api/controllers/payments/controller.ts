@@ -66,7 +66,7 @@ export class PaymentsController extends BaseController {
         } catch (error) {
             this.logger.error('Error creating subscription:', error);
             const message = error instanceof Error ? error.message : '';
-            if (FRIENDLY_ERRORS.includes(message)) {
+            if (FRIENDLY_ERRORS.includes(message) || message.startsWith('Razorpay: ')) {
                 return PaymentsController.createErrorResponse<SubscribeData>(message, 400);
             }
             return PaymentsController.createErrorResponse<SubscribeData>('Failed to start the subscription', 500);
