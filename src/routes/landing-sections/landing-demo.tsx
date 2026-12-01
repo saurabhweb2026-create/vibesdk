@@ -19,10 +19,10 @@ interface Kind {
 }
 
 const KINDS: Kind[] = [
-	{ id: 'bakery', label: 'Bakery', tagline: 'Fresh from the oven, every morning', offers: ['Sourdough loaves', 'Custom cakes', 'Morning pastries'], cta: 'Order now', color: '#d97706', paper: '#fff7ed', ink: '#451a03', serif: true, glyph: 'cake', theme: { id: 'grayscale', name: 'Grayscale' }, nav: ['Menu', 'About', 'Visit'] },
-	{ id: 'salon', label: 'Salon', tagline: 'Look good, feel even better', offers: ['Haircuts and styling', 'Facials', 'Bridal makeup'], cta: 'Book a slot', color: '#db2777', paper: '#fdf2f8', ink: '#500724', serif: true, glyph: 'scissors', theme: { id: 'stylish-portfolio', name: 'Stylish' }, nav: ['Services', 'Gallery', 'Book'] },
-	{ id: 'shop', label: 'Clothing shop', tagline: 'Fresh styles, delivered to your door', offers: ['New arrivals', 'Festive wear', 'Easy returns'], cta: 'Shop now', color: '#2563eb', paper: '#eff6ff', ink: '#172554', serif: false, glyph: 'shirt', theme: { id: 'shop-homepage', name: 'Shop' }, nav: ['Shop', 'Offers', 'Contact'] },
-	{ id: 'tutor', label: 'Tutor', tagline: 'Learn with someone who cares', offers: ['One-to-one classes', 'Exam preparation', 'Free demo class'], cta: 'Book a demo', color: '#16a34a', paper: '#f0fdf4', ink: '#052e16', serif: false, glyph: 'book', theme: { id: 'freelancer', name: 'Freelancer' }, nav: ['Classes', 'Results', 'Demo'] },
+	{ id: 'bakery', label: 'Bakery', tagline: 'Fresh from the oven, every morning', offers: ['Sourdough loaves', 'Custom cakes', 'Morning pastries'], cta: 'Order now', color: '#d97706', paper: '#fff7ed', ink: '#451a03', serif: true, glyph: 'cake', theme: { id: 'creative', name: 'Creative' }, nav: ['Menu', 'About', 'Visit'] },
+	{ id: 'salon', label: 'Salon', tagline: 'Look good, feel even better', offers: ['Haircuts and styling', 'Facials', 'Bridal makeup'], cta: 'Book a slot', color: '#db2777', paper: '#fdf2f8', ink: '#500724', serif: true, glyph: 'scissors', theme: { id: 'one-page-wonder', name: 'One Page Wonder' }, nav: ['Services', 'Gallery', 'Book'] },
+	{ id: 'shop', label: 'Clothing shop', tagline: 'Fresh styles, delivered to your door', offers: ['New arrivals', 'Festive wear', 'Easy returns'], cta: 'Shop now', color: '#2563eb', paper: '#eff6ff', ink: '#172554', serif: false, glyph: 'shirt', theme: { id: 'agency', name: 'Agency' }, nav: ['Shop', 'Offers', 'Contact'] },
+	{ id: 'tutor', label: 'Tutor', tagline: 'Learn with someone who cares', offers: ['One-to-one classes', 'Exam preparation', 'Free demo class'], cta: 'Book a demo', color: '#16a34a', paper: '#f0fdf4', ink: '#052e16', serif: false, glyph: 'book', theme: { id: 'landing-page', name: 'Lead page' }, nav: ['Classes', 'Results', 'Demo'] },
 ];
 
 const STEPS = ['Reading your business', 'Choosing a look', 'Writing your words', 'Placing your sections', 'Ready'];
@@ -81,16 +81,22 @@ function Sketch({ name, kind, step }: { name: string; kind: Kind; step: number }
 				<span className="flex gap-4" style={{ color: `${kind.ink}aa` }}>{kind.nav.map((item) => <span key={item}>{item}</span>)}</span>
 			</motion.div>
 
-			<motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: step >= 2 ? 1 : 0, y: step >= 2 ? 0 : 8 }} className="flex items-center gap-4 px-5 pb-6 pt-3">
-				<div className="min-w-0 flex-1">
-					<div className={`text-2xl font-semibold leading-tight ${kind.serif ? 'font-serif' : ''}`}>{name}</div>
-					<p className="mt-1.5 text-sm" style={{ color: `${kind.ink}bb` }}>{kind.tagline}</p>
-					<span className="mt-4 inline-block rounded-full px-5 py-2 text-xs font-semibold text-white" style={{ background: kind.color }}>{kind.cta}</span>
-				</div>
-				<div className="flex size-28 shrink-0 items-center justify-center rounded-3xl" style={{ background: `radial-gradient(circle at 30% 25%, ${kind.color}44, ${kind.color}14)` }}>
-					<Glyph id={kind.glyph} color={kind.color} className="size-20" />
+			<motion.div initial={{ opacity: 0 }} animate={{ opacity: step >= 2 ? 1 : 0 }} className="relative mx-4 overflow-hidden rounded-xl">
+				<img src={`/themes/thumbs/${kind.theme.id}.webp`} alt="" aria-hidden className="absolute inset-0 size-full scale-125 object-cover blur-[5px]" />
+				<div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${kind.ink}f2, ${kind.ink}99)` }} />
+				<div className="relative flex items-center gap-4 px-5 py-7 text-white">
+					<div className="min-w-0 flex-1">
+						<div className={`text-2xl font-semibold leading-tight ${kind.serif ? 'font-serif' : ''}`}>{name}</div>
+						<p className="mt-1.5 text-sm text-white/80">{kind.tagline}</p>
+						<span className="mt-4 inline-block rounded-full px-5 py-2 text-xs font-semibold text-white" style={{ background: kind.color }}>{kind.cta}</span>
+					</div>
+					<div className="flex size-24 shrink-0 items-center justify-center rounded-3xl bg-white/90">
+						<Glyph id={kind.glyph} color={kind.color} className="size-16" />
+					</div>
 				</div>
 			</motion.div>
+
+			<div className="h-4" />
 
 			<div className="grid grid-cols-3 gap-2 px-5 pb-4">
 				{kind.offers.map((offer, i) => (
