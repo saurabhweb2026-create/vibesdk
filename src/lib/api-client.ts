@@ -1487,6 +1487,10 @@ class ApiClient {
 		return this.request<{ ok: boolean }>(`/api/plan/item/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 	}
 
+	async remakePlanItem(appId: string, id: string, instruction: string): Promise<ApiResponse<{ item: PlanItem }>> {
+		return this.request<{ item: PlanItem }>(`/api/plan/${encodeURIComponent(appId)}/item/${encodeURIComponent(id)}/remake`, { method: 'POST', body: { instruction } });
+	}
+
 	async approvePlanItem(id: string, body: { message: string; target: MetaTarget; image?: string; video?: string }): Promise<ApiResponse<{ item: PlanItem }>> {
 		return this.request<{ item: PlanItem }>(`/api/plan/item/${encodeURIComponent(id)}/approve`, { method: 'POST', body });
 	}
@@ -1696,7 +1700,8 @@ export type AnniChat = { id: string; waId: string; name: string; source: 'ad' | 
 export type AnniMessage = { id: string; from: 'customer' | 'anni' | 'team'; body: string; at: number };
 export type AnniStatus = { connected: boolean; displayNumber: string | null; appId: string | null; autoReply: boolean; webhookUrl: string; verifyToken: string | null; chats: AnniChat[] };
 export type PlanBrand = { url: string; about: string; tone: string; audience: string; colors: string[]; products: Array<{ name: string; price: string }> };
-export type PlanShot = { seconds: number; text: string; imagePrompt: string };
+export type ReelStyle = { mood: 'chill' | 'upbeat' | 'beat' | 'desi' | 'warm'; layout: 'bold' | 'subtitle' | 'lowerthird' | 'headline'; hook: string };
+export type PlanShot = { seconds: number; text: string; imagePrompt: string; camera?: 'push' | 'pull' | 'left' | 'right' };
 export type PlanItem = {
 	id: string;
 	appId: string;
@@ -1707,6 +1712,7 @@ export type PlanItem = {
 	imagePrompt: string;
 	overlay: string;
 	shots: PlanShot[];
+	style: ReelStyle | null;
 	cta: string;
 	status: 'draft' | 'approved' | 'posted' | 'failed' | 'skipped';
 	scheduledAt: number | null;

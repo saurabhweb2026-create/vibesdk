@@ -1,8 +1,8 @@
 import { apiClient } from '@/lib/api-client';
 import { composeCreative, dominantAccent, loadImage, type CreativeOptions } from '@/lib/creative-image';
-import { renderShortVideo, type VideoShot } from '@/lib/short-video';
+import { renderShortVideo, type ReelCamera, type ReelLayout, type ReelMood, type VideoShot } from '@/lib/short-video';
 
-const SCENE_PICTURES = 4;
+const SCENE_PICTURES = 5;
 
 export const blobToDataUrl = (blob: Blob): Promise<string> =>
 	new Promise((resolve, reject) => {
@@ -23,11 +23,18 @@ export interface ReelShot {
 	seconds: number;
 	text: string;
 	imagePrompt?: string;
+	camera?: ReelCamera;
+}
+
+export interface ReelLook {
+	mood?: ReelMood;
+	layout?: ReelLayout;
+	seed?: number;
 }
 
 /** Draws a few scene pictures and cuts them into a short video with music. */
-export async function cutReel(appId: string, reelShots: ReelShot[], cta: string, brand: string, accent: string, brandColor?: string): Promise<{ blob: Blob; isMp4: boolean }> {
-	const shots: VideoShot[] = reelShots.map((sh) => ({ seconds: sh.seconds, text: sh.text }));
+export async function cutReel(appId: string, reelShots: ReelShot[], cta: string, brand: string, accent: string, brandColor?: string, look: ReelLook = {}): Promise<{ blob: Blob; isMp4: boolean }> {
+	const shots: VideoShot[] = reelShots.map((sh) => ({ seconds: sh.seconds, text: sh.text, camera: sh.camera }));
 	const wanted = reelShots.map((sh, i) => ({ i, prompt: sh.imagePrompt ?? '' })).filter((x) => x.prompt.length > 4).slice(0, SCENE_PICTURES);
 	// One scene that fails to draw must not lose the whole video; its shot reuses a neighbouring picture.
 	const scenes = await Promise.all(
@@ -47,6 +54,6 @@ export async function cutReel(appId: string, reelShots: ReelShot[], cta: string,
 	});
 	const lead = shots.find((sh) => sh.image)?.image;
 	const color = brandColor || (lead ? dominantAccent(lead, accent) : accent);
-	const { blob } = await renderShortVideo({ shots, cta, brand, accent: color, music: true, preferMp4: true });
+	const { blob } = await renderShortVideo({ shots, cta, brand, accent: color, music: true, preferMp4: true, ...look });
 	return { blob, isMp4: blob.type.includes('mp4') };
 }

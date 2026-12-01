@@ -5,6 +5,7 @@ import { createPost, type MetaPostRow, type MetaTarget } from '../meta/metaServi
 import { parseJsonObject, troopComplete } from './troopLlm';
 import { readSiteSource } from './siteSource';
 import { researchTrends } from './trends';
+import { parseCamera, parseReelStyle, VIRAL_REEL_RULES, type ReelCamera, type ReelStyle } from './viralReels';
 import type { SiteInfo } from './troopStore';
 
 export interface Brand {
@@ -21,6 +22,7 @@ export interface PlanShot {
 	seconds: number;
 	text: string;
 	imagePrompt: string;
+	camera?: ReelCamera;
 }
 
 export type PlanStatus = 'draft' | 'approved' | 'posted' | 'failed' | 'skipped';
@@ -35,6 +37,7 @@ export interface PlanItem {
 	imagePrompt: string;
 	overlay: string;
 	shots: PlanShot[];
+	style: ReelStyle | null;
 	cta: string;
 	status: PlanStatus;
 	scheduledAt: number | null;
@@ -204,13 +207,30 @@ function toItem(r: PlanRecord): PlanItem {
 		caption: r.caption,
 		imagePrompt: r.image_prompt,
 		overlay: r.overlay,
-		shots: JSON.parse(r.shots || '[]') as PlanShot[],
+		...parseStoredShots(r.shots),
 		cta: r.cta,
 		status,
 		scheduledAt: r.scheduled_at,
 		error: r.post_error,
 	};
 }
+
+/** Shots are stored as a bare list (older rows) or as {shots, style}. */
+function parseStoredShots(stored: string): { shots: PlanShot[]; style: ReelStyle | null } {
+	const parsed = JSON.parse(stored || '[]') as PlanShot[] | { shots?: PlanShot[]; style?: ReelStyle };
+	if (Array.isArray(parsed)) return { shots: parsed, style: null };
+	return { shots: parsed.shots ?? [], style: parsed.style ?? null };
+}
+
+function cleanShots(value: unknown, max: number): PlanShot[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.filter((s): s is Record<string, unknown> => !!s && typeof s === 'object')
+		.slice(0, max)
+		.map((s, i) => ({ seconds: Math.max(2, Math.min(6, Math.round(Number(s.seconds) || 4))), text: str(s.text, 80), imagePrompt: str(s.imagePrompt, 300), camera: parseCamera(s.camera, i) }));
+}
+
+const REEL_FIELDS = '"shots": [{"seconds": 2-5, "text": string (the on-screen line, how a person talks, at most 7 words), "imagePrompt": string (one real photographable scene with a clear subject, no text in the picture), "camera": "push" | "pull" | "left" | "right"}] (4 or 5 shots, the last one is the payoff scene), "style": {"mood": "chill" | "upbeat" | "beat" | "desi" | "warm", "layout": "bold" | "subtitle" | "lowerthird" | "headline", "hook": string (the hook pattern used)}';
 
 export async function listPlan(env: Env, userId: string, appId: string): Promise<PlanItem[]> {
 	await ensureTables(env);
@@ -236,7 +256,7 @@ export async function planMonth(env: Env, userId: string, site: SiteInfo, brand:
 		[
 			{
 				role: 'system',
-				content: `You are John, the social media marketer for a small Indian business. Plan exactly ${POSTS_PER_MONTH} scroll-stopping Instagram posts for the next 27 days: about two thirds single pictures and one third short reels (15 to 20 seconds). Mix product posts, offers, behind the scenes, customer proof, tips and festive or seasonal moments. Write like the brand, plain and warm, with at most 4 hashtags in each caption. Reply with JSON only: {"posts": [{"dayOffset": number 1-27 ascending, "kind": "image" | "reel", "idea": string (one line), "caption": string, "imagePrompt": string (a vivid art-directed photo brief: one clear hero subject, a specific setting, lighting, colours and mood, premium magazine quality, no text in the picture), "overlay": string (a punchy headline of at most 5 words, for pictures), "shots": [{"seconds": 3-5, "text": string (on-screen line), "imagePrompt": string}] (3 to 4 shots, reels only, otherwise empty), "cta": string (a 2 or 3 word action such as Order now, for every post)}]}`,
+				content: `You are John, the social media marketer for a small Indian business. Plan exactly ${POSTS_PER_MONTH} scroll-stopping Instagram posts for the next 27 days: about two thirds single pictures and one third short reels (10 to 15 seconds). Mix product posts, offers, behind the scenes, customer proof, tips and festive or seasonal moments. Write like the brand, plain and warm, with at most 4 hashtags in each caption.\n\n${VIRAL_REEL_RULES}\n\nReply with JSON only: {"posts": [{"dayOffset": number 1-27 ascending, "kind": "image" | "reel", "idea": string (one line), "caption": string, "imagePrompt": string (a vivid art-directed photo brief: one clear hero subject, a specific setting, lighting, colours and mood, premium magazine quality, no text in the picture), "overlay": string (a punchy headline of at most 5 words, for pictures), ${REEL_FIELDS} (reels only; for pictures use an empty shots list and no style), "cta": string (a 2 or 3 word action such as Order now, for every post)}]}`,
 			},
 			{
 				role: 'user',
@@ -251,20 +271,16 @@ export async function planMonth(env: Env, userId: string, site: SiteInfo, brand:
 
 	const now = Date.now();
 	const statements = [env.DB.prepare("DELETE FROM troop_plan WHERE user_id = ?1 AND app_id = ?2 AND status IN ('draft', 'skipped')").bind(userId, site.id)];
-	for (const p of posts.slice(0, POSTS_PER_MONTH)) {
+	for (const [index, p] of posts.slice(0, POSTS_PER_MONTH).entries()) {
 		const kind = p.kind === 'reel' ? 'reel' : 'image';
 		const offset = Math.max(1, Math.min(27, Math.round(Number(p.dayOffset) || 1)));
-		const shots = Array.isArray(p.shots)
-			? p.shots
-					.filter((s): s is Record<string, unknown> => !!s && typeof s === 'object')
-					.slice(0, 4)
-					.map((s) => ({ seconds: Math.max(2, Math.min(6, Math.round(Number(s.seconds) || 4))), text: str(s.text, 80), imagePrompt: str(s.imagePrompt, 300) }))
-			: [];
+		const shots = cleanShots(p.shots, 5);
+		const style = parseReelStyle(p.style, index);
 		if (kind === 'reel' && shots.length === 0) continue;
 		statements.push(
 			env.DB.prepare(
 				'INSERT INTO troop_plan (id, user_id, app_id, day, kind, idea, caption, image_prompt, overlay, shots, cta, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, \'draft\', ?12)',
-			).bind(crypto.randomUUID(), userId, site.id, isoDay(now + offset * DAY_MS), kind, str(p.idea, 200), str(p.caption, 1500), str(p.imagePrompt, 400), str(p.overlay, 60), JSON.stringify(kind === 'reel' ? shots : []), str(p.cta, 60), now),
+			).bind(crypto.randomUUID(), userId, site.id, isoDay(now + offset * DAY_MS), kind, str(p.idea, 200), str(p.caption, 1500), str(p.imagePrompt, 400), str(p.overlay, 60), JSON.stringify(kind === 'reel' ? { shots, style } : []), str(p.cta, 60), now),
 		);
 	}
 	await env.DB.batch(statements);
@@ -288,6 +304,51 @@ export async function editPlanItem(env: Env, userId: string, id: string, edit: P
 	if (edit.day !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(edit.day)) {
 		await env.DB.prepare("UPDATE troop_plan SET day = ?3 WHERE id = ?1 AND user_id = ?2 AND status IN ('draft', 'skipped')").bind(id, userId, edit.day).run();
 	}
+}
+
+/** Rewrites one draft post around the owner's instruction, keeping its day and kind. */
+export async function remakePlanItem(env: Env, userId: string, site: SiteInfo, brand: Brand, id: string, instruction: string): Promise<PlanItem> {
+	await ensureTables(env);
+	const current = (await listPlan(env, userId, site.id)).find((i) => i.id === id);
+	if (!current || (current.status !== 'draft' && current.status !== 'skipped')) throw new Error('This post was already handled');
+	const note = instruction.trim().slice(0, 400);
+	if (!note) throw new Error('Tell John what to change first');
+	const reel = current.kind === 'reel';
+	const answer = await troopComplete(
+		env,
+		[
+			{
+				role: 'system',
+				content: `You are John, the social media marketer for a small Indian business. The owner wants one Instagram ${reel ? 'reel' : 'post'} remade. Follow their instruction first, keep the brand voice plain and warm, and use at most 4 hashtags in the caption.\n\n${reel ? `${VIRAL_REEL_RULES}\n\n` : ''}Reply with JSON only: {"idea": string (one line), "caption": string, "imagePrompt": string (a vivid art-directed photo brief: one clear hero subject, a specific setting, lighting, colours and mood, no text in the picture), "overlay": string (a punchy headline of at most 5 words), ${reel ? REEL_FIELDS : '"shots": []'}, "cta": string (a 2 or 3 word action)}`,
+			},
+			{
+				role: 'user',
+				content: `Business: ${site.title}\nAbout: ${brand.about}\nTone: ${brand.tone}\nAudience: ${brand.audience}\nProducts: ${brand.products.map((p) => `${p.name} ${p.price}`.trim()).join('; ') || 'not listed'}\n\nCurrent idea: ${current.idea}\nCurrent caption: ${current.caption}${reel ? `\nCurrent shots: ${current.shots.map((s) => s.text).join(' | ')}` : ''}\n\nOwner's instruction: ${note}`,
+			},
+		],
+		{ maxTokens: 2500, temperature: 0.8 },
+	);
+	const raw = parseJsonObject(answer);
+	if (!raw) throw new Error('John could not remake that. Please try again.');
+	const shots = reel ? cleanShots(raw.shots, 5) : [];
+	if (reel && shots.length === 0) throw new Error('John could not remake that. Please try again.');
+	const style = reel ? parseReelStyle(raw.style, Math.floor(Math.random() * 1000)) : null;
+	await env.DB
+		.prepare("UPDATE troop_plan SET idea = ?3, caption = ?4, image_prompt = ?5, overlay = ?6, shots = ?7, cta = ?8, status = 'draft' WHERE id = ?1 AND user_id = ?2 AND status IN ('draft', 'skipped')")
+		.bind(
+			id,
+			userId,
+			str(raw.idea, 200) || current.idea,
+			str(raw.caption, 1500) || current.caption,
+			str(raw.imagePrompt, 400) || current.imagePrompt,
+			str(raw.overlay, 60) || current.overlay,
+			JSON.stringify(reel ? { shots, style } : []),
+			str(raw.cta, 60) || current.cta,
+		)
+		.run();
+	const updated = (await listPlan(env, userId, site.id)).find((i) => i.id === id);
+	if (!updated) throw new Error('Could not load the remade post');
+	return updated;
 }
 
 export interface PlanApproval {

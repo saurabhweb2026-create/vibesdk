@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { apiClient, type MetaStatus, type MetaTarget, type PlanBrand, type PlanItem } from '@/lib/api-client';
 import { ReelPlayer } from '@/components/reel-player';
@@ -47,6 +47,9 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 	const [working, setWorking] = useState<string | null>(null);
 	const [made, setMade] = useState<Record<string, Made>>({});
 	const [problems, setProblems] = useState<Record<string, string>>({});
+	const [remakeNote, setRemakeNote] = useState<Record<string, string>>({});
+	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+	const stopBuilding = useRef(false);
 
 	const load = useCallback(async () => {
 		const res = await apiClient.getPlan(appId);
@@ -61,7 +64,9 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 		setProfile(null);
 		setItems([]);
 		setMade({});
+		setRemakeNote({});
 		setLink('');
+		stopBuilding.current = true;
 		void load().catch(() => undefined);
 	}, [load]);
 
@@ -88,7 +93,10 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 			if (res.data) {
 				setItems(res.data.items);
 				setMade({});
-				toast.success('Your month is planned. Check each post and approve.');
+				toast.success('Your month is planned. John is now making every post.');
+				setBusy('');
+				await buildAll(res.data.items.filter((i) => i.status === 'draft'));
+				return;
 			}
 		} catch {
 			// the API client already shows the reason
@@ -100,13 +108,14 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 
 	const brandColor = profile?.colors?.[0];
 
-	const make = async (item: PlanItem, fresh = false): Promise<Made> => {
+	const make = async (item: PlanItem, fresh = false, all: PlanItem[] = items): Promise<Made> => {
+		const position = all.findIndex((i) => i.id === item.id);
 		const existing = made[item.id];
 		if (!fresh && (item.kind === 'image' ? existing?.picture : existing?.videoBlob)) return existing as Made;
 		const next: Made =
 			item.kind === 'image'
-				? { picture: await drawPicture(appId, item.imagePrompt || item.idea, item.overlay, brand, PINK, { cta: item.cta, variant: items.findIndex((i) => i.id === item.id), brandColor }) }
-				: await cutReel(appId, item.shots, item.cta || 'Order now', brand, PINK, brandColor).then(({ blob, isMp4 }) => ({ videoUrl: URL.createObjectURL(blob), videoBlob: blob, videoIsMp4: isMp4 }));
+				? { picture: await drawPicture(appId, item.imagePrompt || item.idea, item.overlay, brand, PINK, { cta: item.cta, variant: position, brandColor }) }
+				: await cutReel(appId, item.shots, item.cta || 'Order now', brand, PINK, brandColor, { mood: item.style?.mood, layout: item.style?.layout, seed: position + 1 }).then(({ blob, isMp4 }) => ({ videoUrl: URL.createObjectURL(blob), videoBlob: blob, videoIsMp4: isMp4 }));
 		setMade((m) => ({ ...m, [item.id]: next }));
 		return next;
 	};
@@ -118,6 +127,48 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 			await make(item, true);
 		} catch (e) {
 			const reason = e instanceof Error ? e.message : 'John could not make this one';
+			setProblems((p) => ({ ...p, [item.id]: reason }));
+			toast.error(reason);
+		}
+		setWorking(null);
+	};
+
+	/** Makes the picture or reel for each post in turn, so the cards fill up after planning. Stops when the owner leaves or a post fails. */
+	const buildAll = async (queue: PlanItem[]) => {
+		stopBuilding.current = false;
+		let done = 0;
+		setProgress({ done, total: queue.length });
+		for (const item of queue) {
+			if (stopBuilding.current) break;
+			setWorking(item.id);
+			try {
+				await make(item, true, queue);
+			} catch (e) {
+				const reason = e instanceof Error ? e.message : 'John could not make this one';
+				setProblems((p) => ({ ...p, [item.id]: reason }));
+				setNote(`John paused after ${done} of ${queue.length}: ${reason} You can make the rest one by one with Preview.`);
+				break;
+			}
+			done += 1;
+			setProgress({ done, total: queue.length });
+		}
+		setWorking(null);
+		setProgress(null);
+	};
+
+	const remake = async (item: PlanItem) => {
+		const instruction = (remakeNote[item.id] ?? '').trim();
+		if (!instruction) return;
+		setWorking(item.id);
+		setProblems((p) => ({ ...p, [item.id]: '' }));
+		try {
+			const res = await apiClient.remakePlanItem(appId, item.id, instruction);
+			if (!res.data) throw new Error('John could not remake that');
+			patch(item.id, res.data.item);
+			setRemakeNote((n) => ({ ...n, [item.id]: '' }));
+			await make(res.data.item, true);
+		} catch (e) {
+			const reason = e instanceof Error ? e.message : 'John could not remake this one';
 			setProblems((p) => ({ ...p, [item.id]: reason }));
 			toast.error(reason);
 		}
@@ -205,6 +256,18 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 
 			{items.length > 0 && (
 				<>
+					{progress && (
+						<div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-3">
+							<div className="flex items-center justify-between gap-2 text-sm text-white">
+								<span>John is making your posts: {progress.done} of {progress.total} done</span>
+								<button type="button" onClick={() => { stopBuilding.current = true; }} className="text-xs text-white/60 underline">Stop</button>
+							</div>
+							<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+								<div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%`, background: PINK }} />
+							</div>
+							<p className="mt-2 text-xs text-white/50">Pictures and reels are drawn one after another and use your daily picture allowance. Please keep this tab open.</p>
+						</div>
+					)}
 					<div className="mt-5 flex flex-wrap items-center justify-between gap-2">
 						<p className="text-sm text-white/60">
 							{drafts} waiting for your approval. Nothing is posted until you approve it.
@@ -251,6 +314,20 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 									{isWorking && <p className="mt-2 text-xs text-white/60">{item.kind === 'reel' ? 'Drawing scenes and recording the reel. This takes about 40 seconds, please keep this tab open.' : 'Drawing the picture…'}</p>}
 									{(problems[item.id] || item.error) && <p className="mt-1 text-xs text-red-300">{problems[item.id] || item.error}</p>}
 
+									{open && item.status === 'draft' && m && (
+										<div className="mt-2 flex gap-2">
+											<input
+												value={remakeNote[item.id] ?? ''}
+												onChange={(e) => setRemakeNote((n) => ({ ...n, [item.id]: e.target.value }))}
+												onKeyDown={(e) => e.key === 'Enter' && void remake(item)}
+												placeholder="How should John remake it? e.g. show the product closer, funnier, festive"
+												className={`${INPUT} min-w-0 flex-1 !py-1.5 text-xs`}
+											/>
+											<button type="button" disabled={isWorking || !!busy || !(remakeNote[item.id] ?? '').trim()} onClick={() => void remake(item)} className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white disabled:opacity-40">
+												Remake
+											</button>
+										</div>
+									)}
 									{open && (
 										<div className="mt-2 flex flex-wrap gap-2">
 											{item.status === 'draft' ? (

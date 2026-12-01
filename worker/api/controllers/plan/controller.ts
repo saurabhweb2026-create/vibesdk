@@ -5,7 +5,7 @@ import { createLogger } from '../../../logger';
 import { canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import type { MetaTarget } from '../../../services/meta/metaService';
 import { suggestEdits, type EditPlan, type MediaKind } from '../../../services/troop/editSkill';
-import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
+import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, remakePlanItem, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
 
 export interface PlanData {
 	brand: Brand | null;
@@ -16,6 +16,7 @@ export interface PlanData {
 
 const TARGETS: MetaTarget[] = ['facebook', 'instagram', 'both'];
 const PLANS_PER_DAY = 6;
+const REMAKES_PER_DAY = 60;
 
 export class PlanController extends BaseController {
 	static logger = createLogger('PlanController');
@@ -93,6 +94,18 @@ export class PlanController extends BaseController {
 			});
 			return { ok: true };
 		}, 'Could not save the change');
+	}
+
+	static async remake(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ item: PlanItem }>>> {
+		return this.handle(context, async (userId) => {
+			const appId = String(context.pathParams?.appId ?? '');
+			const site = await this.owned(env, userId, appId);
+			const brand = await getBrand(env, userId, site.id);
+			if (!brand) throw new Error('Let John learn your business first');
+			if (!(await takeUsage(env, `remake:${userId}`, REMAKES_PER_DAY))) throw new Error('John has remade enough posts for today. Please try again tomorrow.');
+			const body = (await request.json().catch(() => ({}))) as { instruction?: string };
+			return { item: await remakePlanItem(env, userId, site, brand, context.pathParams?.id ?? '', String(body.instruction ?? '')) };
+		}, 'John could not remake the post');
 	}
 
 	static async approve(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ item: PlanItem }>>> {

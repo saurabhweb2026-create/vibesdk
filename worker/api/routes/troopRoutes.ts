@@ -80,6 +80,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.learn));
 	app.post('/api/plan/:appId/generate', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.generate));
 	app.patch('/api/plan/item/:id', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.edit));
+	app.post('/api/plan/:appId/item/:id/remake', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.remake));
 	app.post('/api/plan/item/:id/approve', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.approve));
 	app.get('/api/voice/status', setAuthLevel(AuthConfig.authenticated), (c) => c.json({ success: true, data: { studio: ttsConfigured(c.env) } }));
 	app.post('/api/voice/speak', setAuthLevel(AuthConfig.authenticated), async (c) => {
