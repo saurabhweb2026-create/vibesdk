@@ -86,50 +86,86 @@ export function PricingWheel({ onChoose }: WheelProps) {
 	return (
 		<div className="grid items-center gap-10 lg:grid-cols-[360px_1fr]">
 			<div className="mx-auto w-full max-w-[360px]">
-				<div className="relative">
-					<div className="absolute left-1/2 top-[-4px] z-10 -translate-x-1/2" aria-hidden>
-						<svg width="22" height="26" viewBox="0 0 22 26"><path d="M11 26 L1 4 L21 4 Z" fill={ACCENT} /></svg>
-					</div>
-					<svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full drop-shadow-[0_0_40px_rgba(139,240,196,0.15)]" role="img" aria-label="Pricing wheel with Jack, John, Maria, Anni and the all in one pack">
-						<circle cx={CENTER} cy={CENTER} r={RADIUS + 8} fill="none" stroke={ACCENT} strokeOpacity="0.35" strokeWidth="1" />
-						{Array.from({ length: TICKS }, (_, i) => {
-							const [x1, y1] = polar((i * 360) / TICKS, RADIUS + 8);
-							const [x2, y2] = polar((i * 360) / TICKS, RADIUS + (i % 6 === 0 ? 16 : 12));
-							return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={ACCENT} strokeOpacity={i % 6 === 0 ? 0.7 : 0.25} strokeWidth="1" />;
-						})}
-						<g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: `${CENTER}px ${CENTER}px` }}>
-							{PLAN_SPECS.map((spec, i) => {
-								const [tx, ty] = polar(i * SLICE + SLICE / 2, RADIUS * 0.66);
-								const lit = picked === i;
-								return (
-									<g key={spec.id}>
-										<path d={slicePath(i)} fill={lit ? ACCENT : '#0a0d12'} fillOpacity={lit ? 0.22 : 1} stroke={ACCENT} strokeOpacity={lit ? 0.9 : 0.4} strokeWidth="1" />
-										<text
-											x={tx}
-											y={ty}
-											fill={lit ? ACCENT : '#e6edf3'}
-											fontSize={spec.id === 'pro' ? 11 : 13}
-											letterSpacing="2"
-											fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-											textAnchor="middle"
-											dominantBaseline="middle"
-											transform={`rotate(${i * SLICE + SLICE / 2} ${tx} ${ty})`}
-										>
-											{spec.name.toUpperCase()}
-										</text>
-									</g>
-								);
+				<div className="relative" style={{ perspective: '900px' }}>
+					<div className="relative" style={{ transform: 'rotateX(32deg)', transformStyle: 'preserve-3d' }}>
+						<div className="absolute left-1/2 top-[-8px] z-10 -translate-x-1/2" aria-hidden>
+							<svg width="28" height="34" viewBox="0 0 28 34">
+								<defs>
+									<linearGradient id="pointerGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#8bf0c4" /></linearGradient>
+								</defs>
+								<path d="M14 34 L2 4 L26 4 Z" fill="url(#pointerGrad)" stroke="#06080b" strokeWidth="1.5" />
+							</svg>
+						</div>
+						<svg viewBox={`0 0 ${SIZE} ${SIZE + 24}`} className="w-full" role="img" aria-label="Pricing wheel with Jack, John, Maria, Anni and the all in one pack">
+							<defs>
+								<radialGradient id="wheelShine" cx="35%" cy="28%" r="75%">
+									<stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
+									<stop offset="0.45" stopColor="#ffffff" stopOpacity="0.06" />
+									<stop offset="1" stopColor="#000000" stopOpacity="0.35" />
+								</radialGradient>
+								<radialGradient id="hubGrad" cx="35%" cy="30%" r="80%">
+									<stop offset="0" stopColor="#2a3a34" />
+									<stop offset="1" stopColor="#06080b" />
+								</radialGradient>
+								{PLAN_SPECS.map((spec) => (
+									<radialGradient key={spec.id} id={`slice-${spec.id}`} cx="50%" cy="50%" r="55%">
+										<stop offset="0" stopColor={spec.color} stopOpacity="0.55" />
+										<stop offset="1" stopColor={spec.color} stopOpacity="1" />
+									</radialGradient>
+								))}
+								<filter id="wheelShadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#000000" floodOpacity="0.6" /></filter>
+							</defs>
+							<ellipse cx={CENTER} cy={CENTER + 40} rx={RADIUS + 10} ry={RADIUS * 0.28} fill="#8bf0c4" opacity="0.12" />
+							{[18, 15, 12, 9, 6, 3].map((d) => (
+								<circle key={d} cx={CENTER} cy={CENTER + d} r={RADIUS + 12} fill="#0a0d12" stroke={ACCENT} strokeOpacity="0.18" />
+							))}
+							<g filter="url(#wheelShadow)">
+								<circle cx={CENTER} cy={CENTER} r={RADIUS + 12} fill="#10161c" stroke={ACCENT} strokeOpacity="0.6" strokeWidth="1.5" />
+							</g>
+							{Array.from({ length: TICKS }, (_, i) => {
+								const [x1, y1] = polar((i * 360) / TICKS, RADIUS + 3);
+								const [x2, y2] = polar((i * 360) / TICKS, RADIUS + (i % 6 === 0 ? 11 : 7));
+								return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={ACCENT} strokeOpacity={i % 6 === 0 ? 0.85 : 0.35} strokeWidth="1" />;
 							})}
-						</g>
-						<circle cx={CENTER} cy={CENTER} r="44" fill="#06080b" stroke={ACCENT} strokeOpacity="0.5" strokeWidth="1" />
-					</svg>
-					<button
-						type="button"
-						onClick={spinning ? stop : spin}
-						className="font-label absolute left-1/2 top-1/2 size-[76px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#8bf0c4]/70 bg-[#8bf0c4]/10 text-xs tracking-[0.2em] text-[#8bf0c4] transition-colors hover:bg-[#8bf0c4] hover:text-black active:scale-95"
-					>
-						{spinning ? 'Stop' : 'Spin'}
-					</button>
+							<g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: `${CENTER}px ${CENTER}px` }}>
+								{PLAN_SPECS.map((spec, i) => {
+									const [tx, ty] = polar(i * SLICE + SLICE / 2, RADIUS * 0.64);
+									const lit = picked === i;
+									return (
+										<g key={spec.id}>
+											<path d={slicePath(i)} fill={`url(#slice-${spec.id})`} fillOpacity={lit || picked === null ? 1 : 0.55} stroke="#06080b" strokeOpacity="0.55" strokeWidth="2" />
+											<text
+												x={tx}
+												y={ty}
+												fill="#ffffff"
+												fontSize={spec.id === 'pro' ? 12 : 15}
+												fontWeight="700"
+												letterSpacing="2"
+												fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+												textAnchor="middle"
+												dominantBaseline="middle"
+												style={{ textShadow: '0 2px 3px rgba(0,0,0,0.6)' }}
+												transform={`rotate(${i * SLICE + SLICE / 2} ${tx} ${ty})`}
+											>
+												{spec.name.toUpperCase()}
+											</text>
+										</g>
+									);
+								})}
+							</g>
+							<circle cx={CENTER} cy={CENTER} r={RADIUS} fill="url(#wheelShine)" pointerEvents="none" />
+							<circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.5" />
+							<circle cx={CENTER} cy={CENTER} r="44" fill="url(#hubGrad)" stroke={ACCENT} strokeOpacity="0.7" strokeWidth="1.5" />
+						</svg>
+						<button
+							type="button"
+							onClick={spinning ? stop : spin}
+							style={{ top: `${(CENTER / (SIZE + 24)) * 100}%` }}
+							className="font-label absolute left-1/2 size-[76px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#8bf0c4]/70 bg-[#8bf0c4]/10 text-xs tracking-[0.2em] text-[#8bf0c4] transition-colors hover:bg-[#8bf0c4] hover:text-black active:scale-95"
+						>
+							{spinning ? 'Stop' : 'Spin'}
+						</button>
+					</div>
 				</div>
 				<p className="font-label mt-5 text-center text-[11px] tracking-[0.18em] text-white/45">{spinning ? 'PRESS STOP TO SEE THE PRICE' : 'PRESS SPIN TO TRY ANOTHER'}</p>
 			</div>
