@@ -1,6 +1,6 @@
 ---
 name: website-design-intelligence
-description: Industry-matched design direction for customer websites: which style, colour palette, font pairing, page sections and image treatment suit each kind of business, plus a pre-delivery quality checklist. Load this before designing any website for a small business, shop, salon, clinic, restaurant, studio or service.
+description: "Industry-matched design direction for customer websites: which style, colour palette, font pairing, page sections and image treatment suit each kind of business, plus a pre-delivery quality checklist. Load this before designing any website for a small business, shop, salon, clinic, restaurant, studio or service."
 license: MIT (adapted from nextlevelbuilder/ui-ux-pro-max-skill)
 ---
 
