@@ -113,7 +113,7 @@ export function LandingCrew() {
 									src={`/troop/${m.id}-wave.webp`}
 									alt={m.name}
 									loading="lazy"
-									className={`w-auto shrink-0 object-contain object-bottom transition-all duration-300 ${on ? 'h-44 sm:h-52' : 'h-20 opacity-50 grayscale'}`}
+									className={`w-auto shrink-0 object-contain object-bottom transition-[height,opacity] duration-300 ${on ? 'h-44 sm:h-52' : 'h-20 opacity-70'}`}
 									style={on ? { filter: `drop-shadow(0 0 18px ${m.color}66)` } : undefined}
 								/>
 								<span className="flex flex-col gap-1 pb-2">
