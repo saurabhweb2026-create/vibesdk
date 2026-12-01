@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, type AgentId, type TeamData, type TeamMember } from '@/lib/api-client';
 import { syncWorn } from '@/lib/outfits';
+import { ActivityFeed } from '@/components/activity-feed';
 import { INPUT, PANEL } from './troop-shared';
 
 const FACE: Record<AgentId, TroopPerson> = { caesar: 'jack', louie: 'john', jack: 'maria', anni: 'anni' };
@@ -192,6 +193,7 @@ export default function TeamPage() {
 							<MemberCard key={m.id} m={m} data={data} reload={reload} />
 						))}
 					</div>
+					<ActivityFeed />
 				</>
 			)}
 		</div>

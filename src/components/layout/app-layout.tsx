@@ -5,6 +5,7 @@ import { AppSidebar } from './app-sidebar';
 import { GlobalHeader } from './global-header';
 import { HeaderProvider } from './header-context';
 import { OutfitAsk } from '@/components/outfit-ask';
+import { FirstSiteCelebration } from '@/components/first-site-celebration';
 import { OnboardingGate } from '@/components/onboarding-gate';
 import { VoiceDock } from '@/components/voice-dock';
 
@@ -72,6 +73,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 					</div>
 				</main>
 				<OutfitAsk />
+				<FirstSiteCelebration />
 				<VoiceDock />
 				<OnboardingGate />
 			</HeaderProvider>
