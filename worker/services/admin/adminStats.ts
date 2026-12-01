@@ -1,5 +1,8 @@
 // Owner-only numbers for the admin dashboard. Everything is read-only; nothing here changes a user.
 
+import { buildSpacePreviewPath, getPreviewDomain, isSeparatePreviewDomain } from '../../utils/urls';
+import { signSpacePreviewToken } from '../../utils/spacePreviewToken';
+
 const DEFAULT_ADMINS = 'coolsaurabhjha@gmail.com';
 
 const DAY = 86_400;
@@ -204,4 +207,13 @@ export async function recentLogins(env: Env): Promise<RecentLogin[]> {
 		.prepare('SELECT s.created_at AS at, u.email AS email, u.display_name AS name, s.user_agent AS device FROM sessions s JOIN users u ON u.id = s.user_id ORDER BY s.created_at DESC LIMIT 40')
 		.all<{ at: number; email: string; name: string; device: string | null }>();
 	return results.map((r) => ({ at: r.at, email: r.email, name: r.name, device: shortDevice(r.device) }));
+}
+
+/** Short-lived link that lets an admin view any website's preview; the token expires with the standard preview lifetime. */
+export async function buildAdminPreviewUrl(env: Env, requestOrigin: string, appId: string): Promise<string | null> {
+	const row = await env.DB.prepare('SELECT id, user_id AS userId, preview_version AS previewVersion FROM apps WHERE id = ?1').bind(appId).first<{ id: string; userId: string; previewVersion: number }>();
+	if (!row) return null;
+	const origin = isSeparatePreviewDomain(env) ? `https://${getPreviewDomain(env)}` : requestOrigin;
+	const token = await signSpacePreviewToken(env, { spaceName: row.id, branch: 'main', userId: row.userId, previewVersion: row.previewVersion ?? 0 });
+	return `${origin}${buildSpacePreviewPath(row.id, 'main')}?t=${encodeURIComponent(token)}`;
 }

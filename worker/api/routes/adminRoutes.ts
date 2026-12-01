@@ -9,4 +9,5 @@ export function setupAdminRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/admin/overview', setAuthLevel(AuthConfig.authenticated), adaptController(AdminController, AdminController.overview));
 	app.get('/api/admin/users', setAuthLevel(AuthConfig.authenticated), adaptController(AdminController, AdminController.users));
 	app.get('/api/admin/users/:id', setAuthLevel(AuthConfig.authenticated), adaptController(AdminController, AdminController.user));
+	app.get('/api/admin/apps/:id/preview', setAuthLevel(AuthConfig.authenticated), adaptController(AdminController, AdminController.preview));
 }

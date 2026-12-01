@@ -75,6 +75,18 @@ export default function Admin() {
 		void loadUsers(query, next);
 	};
 
+	// The tab opens first so the browser does not treat it as a blocked popup, then points at the preview link.
+	const openSite = async (appId: string) => {
+		const tab = window.open('about:blank', '_blank');
+		try {
+			const res = await apiClient.getAdminAppPreview(appId);
+			if (res.data && tab) tab.location.href = res.data.url;
+			else tab?.close();
+		} catch {
+			tab?.close();
+		}
+	};
+
 	const open = async (id: string) => {
 		try {
 			const res = await apiClient.getAdminUser(id);
@@ -176,7 +188,10 @@ export default function Admin() {
 						<div className="mt-1 divide-y divide-white/5 text-sm">
 							{detail.apps.length === 0 && <div className="py-2 text-white/50">None yet</div>}
 							{detail.apps.map((a) => (
-								<div key={a.id} className="flex justify-between gap-3 py-1.5"><span>{a.title}</span><span className="text-white/45">{a.visibility} · {stamp(a.createdAt)}</span></div>
+								<div key={a.id} className="flex items-center justify-between gap-3 py-1.5">
+									<div className="min-w-0"><div className="truncate">{a.title}</div><div className="text-xs text-white/45">{a.visibility} · {stamp(a.createdAt)}</div></div>
+									<button type="button" onClick={() => void openSite(a.id)} className="shrink-0 rounded-lg border border-[#8bf0c4]/50 px-3 py-1 text-xs text-[#8bf0c4] hover:bg-[#8bf0c4] hover:text-black">Open</button>
+								</div>
 							))}
 						</div>
 						<h3 className="mt-5 font-semibold">Logins</h3>

@@ -2,7 +2,7 @@ import { BaseController } from '../baseController';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
-import { AdminOverview, AdminUserDetail, AdminUserRow, getOverview, getUserDetail, isAdmin, listUsers, recentLogins, RecentLogin } from '../../../services/admin/adminStats';
+import { AdminOverview, AdminUserDetail, AdminUserRow, getOverview, buildAdminPreviewUrl, getUserDetail, isAdmin, listUsers, recentLogins, RecentLogin } from '../../../services/admin/adminStats';
 
 const NOT_FOUND = 'Not found';
 
@@ -42,6 +42,20 @@ export class AdminController extends BaseController {
 				return { detail };
 			},
 			'Could not load the user',
+		);
+	}
+
+	static async preview(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ url: string }>>> {
+		const appId = context.pathParams?.id ?? '';
+		return this.guard(
+			env,
+			context,
+			async () => {
+				const url = await buildAdminPreviewUrl(env, new URL(request.url).origin, appId);
+				if (!url) throw new Error(NOT_FOUND);
+				return { url };
+			},
+			'Could not open the website',
 		);
 	}
 }
