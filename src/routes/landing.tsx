@@ -7,6 +7,7 @@ import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
 import { LandingCrew } from './landing-sections/landing-crew';
+import { LandingDemo } from './landing-sections/landing-demo';
 import { LandingShowcase } from './landing-sections/landing-showcase';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingWheel } from './landing-sections/pricing-wheel';
@@ -139,6 +140,15 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					<p className="mt-4 text-white/55">From the first idea to the first customer, four specialists hand the work to each other.</p>
 				</div>
 				<LandingCrew />
+			</section>
+
+			<section id="try" className="py-20">
+				<div className="mx-auto mb-10 max-w-3xl px-5 text-center">
+					<Label>TRY IT NOW</Label>
+					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">Watch Jack sketch your page</h2>
+					<p className="mt-4 text-white/55">Type your business name and see a first draft in seconds.</p>
+				</div>
+				<LandingDemo onBuild={(text) => { stash(PROMPT_STORAGE_KEY, text); onEnter(); }} />
 			</section>
 
 			<section id="templates" className="py-20">
