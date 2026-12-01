@@ -124,7 +124,7 @@ Format: name | heading + body | mood | best for. Add the Google Fonts import to 
 ## Images: every picture slot is filled
 
 - Every product card, hero, gallery tile, team portrait, blog card and banner has a real photograph. A grey box, a gradient with the words "photo" or "image", or an empty frame is a defect. Fix it before you deploy.
-- Use the `find_images` tool to get free, high-quality photographs that match the business and each product. Ask for one image per slot, using a specific query such as "gold chain necklace on linen" rather than "jewelry". Call it once per section so each query stays specific.
+- Use the `find_images` tool to get free, high-quality photographs that match the business and each product. Ask for one image per slot, using a specific query such as "gold chain necklace on linen" rather than "jewelry". Use few calls: one for the hero and one per product group or section, with a count large enough for every slot in it (at most 6 calls per site).
 - Use only the URLs the tool returns. Never type an image address from memory.
 - If the customer uploaded photos, use theirs first and fill the remaining slots with found photos.
 - Use landscape images for heroes and banners, square or portrait for product cards and people. Set an aspect ratio on the frame, `object-fit: cover`, descriptive alt text, and `loading="lazy"` below the fold. The hero image loads eagerly.

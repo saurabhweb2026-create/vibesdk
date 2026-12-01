@@ -10,13 +10,14 @@ import { createLogger } from '../../logger';
 const DESCRIPTION = [
 	'Find free, high-quality photographs for the image slots of a website (hero, product cards, gallery, team, blog).',
 	'',
-	'Call it once per section with a specific query that names the subject and setting, for example "gold chain necklace on linen" or "barber trimming beard warm light". Each result has a ready-to-use `url`, `alt` text and a `credit` line.',
+	'Request several images per call (count up to 12) and use as few calls as possible: one call for the hero, one per product group or section. Use a specific query that names the subject and setting, for example "gold chain necklace on linen" or "barber trimming beard warm light". Each result has a ready-to-use `url`, `alt` text and a `credit` line.',
 	'',
 	'Use only the URLs returned here and never invent image addresses. Every image slot on a customer website must be filled with a real photograph.',
 ].join('\n');
 
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_COUNT = 12;
+const CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export interface FoundImage {
 	url: string;
@@ -107,6 +108,10 @@ export function createFindImagesTool(opts: { env: Env }): Tool {
 		execute: async (args: { query: string; count?: number; orientation?: Orientation }) => {
 			const count = args.count ?? 3;
 			const orientation = args.orientation ?? 'landscape';
+			// Repeated queries (many sites need the same kinds of photo) are served from cache so the free API quota lasts.
+			const cacheKey = `findimg:${args.query.trim().toLowerCase()}:${orientation}:${count}`;
+			const cached = await opts.env.VibecoderStore.get(cacheKey).catch(() => null);
+			if (cached) return cached;
 			const attempts: Array<() => Promise<FoundImage[]>> = [];
 			if (unsplashKey) attempts.push(() => searchUnsplash(unsplashKey, args.query, count, orientation));
 			if (pexelsKey) attempts.push(() => searchPexels(pexelsKey, args.query, count, orientation));
@@ -114,7 +119,11 @@ export function createFindImagesTool(opts: { env: Env }): Tool {
 			for (const attempt of attempts) {
 				try {
 					const images = await attempt();
-					if (images.length > 0) return JSON.stringify({ images });
+					if (images.length > 0) {
+						const payload = JSON.stringify({ images });
+						await opts.env.VibecoderStore.put(cacheKey, payload, { expirationTtl: CACHE_TTL_SECONDS }).catch(() => undefined);
+						return payload;
+					}
 				} catch (error) {
 					logger.warn('Image source failed', error);
 				}
