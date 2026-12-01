@@ -17,6 +17,7 @@ import { selectSystemPrompt, PROMPT_MAX_STEPS } from './prompts';
 import { createThinkSkillSource } from './skills';
 import { createAskQuestionsTool } from './ask-questions-tool';
 import { createBrowserConsoleLogsTool } from './browser-logs-tool';
+import { createFindImagesTool } from './find-images-tool';
 import { createDeploySpaceTool } from './deploy-tool';
 import { createCommitTool } from './commit-tool';
 import { createSetTitleTool } from './set-title-tool';
@@ -486,6 +487,8 @@ export class ThinkAgent extends Think<Env> {
 			set_title: createSetTitleTool(),
 			// Ask the user clarifying questions via a frontend popup.
 			ask_questions: createAskQuestionsTool(),
+			// Free photographs for website image slots.
+			find_images: createFindImagesTool({ env: this.env }),
 			// Client-side debugging via a real headless browser.
 			get_browser_console_logs: createBrowserConsoleLogsTool({
 				env: this.env,

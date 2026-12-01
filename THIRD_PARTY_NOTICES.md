@@ -15,3 +15,9 @@ Maria's support rules (lead with the answer, state what can be done first, one c
 John's reel planning rules (hook patterns, the hook, escalation, payoff and ask structure, pacing, on-screen text and caption guidance) are adapted from the `viral-hooks`, `viral-short-form` and `viral-instagram-reels` skills in https://github.com/vyralcontent/content-skills. The rules improve the odds of a good reel; they do not guarantee reach.
 
 MIT License. Copyright (c) 2026 Vyral. The full licence text is in that repository.
+
+## nextlevelbuilder/ui-ux-pro-max-skill
+
+The `website-design-intelligence` skill condenses the product-type styles, colour palettes, font pairings, page patterns and UX priorities from https://github.com/nextlevelbuilder/ui-ux-pro-max-skill into a reference for Jack's website builds.
+
+MIT License. Copyright (c) 2024 Next Level Builder. The full licence text is in that repository.

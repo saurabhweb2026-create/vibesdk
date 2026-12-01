@@ -47,8 +47,9 @@ Every website built for a customer needs real-looking imagery and tasteful motio
 Imagery:
 - Use photographs that match the customer's actual business, products and city. A bakery shows bread and the shop, not abstract gradients.
 - Photos must look like real photography: natural light, honest framing, ordinary people and places. Avoid glossy, over-smooth, symmetrical or surreal "AI-looking" pictures, and avoid generic stock clichés.
-- Never invent or guess image URLs. Use only images the customer uploaded, images generated through the available image tool with a specific realistic prompt, or neutral placeholder blocks.
-- When the customer has not provided photos, ask once for their logo, shop or product photos and team photos. Until they arrive, leave clearly marked placeholder blocks with correct aspect ratios so swapping is trivial.
+- Never invent or guess image URLs. Use the customer's own uploaded images first, then photographs returned by the `find_images` tool.
+- Never leave a picture slot empty. A grey block, a gradient with the word "photo", or a product card without a photograph is a defect. Fill every slot with a real, high-quality photograph, one specific `find_images` query per section.
+- When the customer has not provided photos, build with found photos straight away and mention once that they can send their own photos to replace them.
 - Always set width and height or an aspect ratio, descriptive alt text, and lazy loading below the fold.
 
 Motion:

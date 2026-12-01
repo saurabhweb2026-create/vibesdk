@@ -19,6 +19,8 @@ import FRONTEND_DESIGN_SAAS from './skills/frontend-design-saas/SKILL.md?raw';
 import FRONTEND_DESIGN_LANDING_PAGE_REFERENCE from './skills/frontend-design-landing-page-reference/SKILL.md?raw';
 import FRONTEND_DESIGN_SAAS_REFERENCE from './skills/frontend-design-saas-reference/SKILL.md?raw';
 
+import WEBSITE_DESIGN_INTELLIGENCE from './skills/website-design-intelligence/SKILL.md?raw';
+
 import THEME_AGENCY from './skills/theme-agency/SKILL.md?raw';
 import THEME_FREELANCER from './skills/theme-freelancer/SKILL.md?raw';
 import THEME_SHOP_HOMEPAGE from './skills/theme-shop-homepage/SKILL.md?raw';
@@ -36,6 +38,7 @@ const RAW_SKILLS: Record<string, string> = {
 	'app-file-structure': APP_FILE_STRUCTURE,
 	'app-ai-binding': APP_AI_BINDING,
 	'frontend-design': FRONTEND_DESIGN,
+	'website-design-intelligence': WEBSITE_DESIGN_INTELLIGENCE,
 	'frontend-design-landing-page': FRONTEND_DESIGN_LANDING_PAGE,
 	'frontend-design-saas': FRONTEND_DESIGN_SAAS,
 	'frontend-design-landing-page-reference': FRONTEND_DESIGN_LANDING_PAGE_REFERENCE,

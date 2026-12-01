@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { WavingCharacter } from '@/components/brand/waving-character';
+import { useEffect, useState, type PointerEvent } from 'react';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 
 const THOUGHTS = [
 	'Reading what you asked for...',
@@ -12,22 +11,24 @@ const THOUGHTS = [
 const THOUGHT_MS = 3200;
 const COLOR = '#3b82f6';
 
-function Laptop() {
-	return (
-		<svg viewBox="0 0 120 84" aria-hidden className="w-full">
-			<rect x="14" y="4" width="92" height="60" rx="6" fill="#1f2937" stroke="#374151" strokeWidth="2" />
-			<circle cx="60" cy="34" r="9" fill={COLOR} opacity="0.9" />
-			<path d="M56 34l3 3 6-7" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-			<path d="M4 68h112l-8 12H12z" fill="#374151" />
-			<rect x="46" y="68" width="28" height="3" rx="1.5" fill="#4b5563" />
-		</svg>
-	);
-}
-
 /** Shown in the preview area while Jack builds, until the live preview is ready. */
 export function JackBuilding() {
 	const reduce = useReducedMotion();
 	const [thought, setThought] = useState(0);
+	const pointerX = useMotionValue(0);
+	const pointerY = useMotionValue(0);
+	const rotateY = useSpring(useTransform(pointerX, [-1, 1], [-14, 14]), { stiffness: 120, damping: 14 });
+	const rotateX = useSpring(useTransform(pointerY, [-1, 1], [10, -10]), { stiffness: 120, damping: 14 });
+
+	const tilt = (e: PointerEvent<HTMLDivElement>) => {
+		const box = e.currentTarget.getBoundingClientRect();
+		pointerX.set(((e.clientX - box.left) / box.width) * 2 - 1);
+		pointerY.set(((e.clientY - box.top) / box.height) * 2 - 1);
+	};
+	const settle = () => {
+		pointerX.set(0);
+		pointerY.set(0);
+	};
 
 	useEffect(() => {
 		const t = window.setInterval(() => setThought((n) => (n + 1) % THOUGHTS.length), THOUGHT_MS);
@@ -52,16 +53,19 @@ export function JackBuilding() {
 						</motion.div>
 					</AnimatePresence>
 				</div>
-				<motion.div animate={reduce ? undefined : { y: [0, -4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} className="relative mt-4">
-					<WavingCharacter person="jack" color={COLOR} className="h-72" />
+				<div onPointerMove={tilt} onPointerLeave={settle} className="relative mt-4 [perspective:900px]">
+					<div className="pointer-events-none absolute inset-x-6 bottom-0 h-8 rounded-[50%] bg-black/50 blur-xl" aria-hidden />
+					<div className="pointer-events-none absolute left-1/2 top-1/3 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: `${COLOR}33` }} aria-hidden />
+					<motion.div animate={reduce ? undefined : { rotateY: [-7, 7, -7] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }} style={{ transformStyle: 'preserve-3d' }}>
 					<motion.div
-						className="absolute bottom-[24%] left-1/2 w-[78%] -translate-x-1/2"
-						animate={reduce ? undefined : { rotate: [-1.5, 1.5, -1.5] }}
-						transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+						animate={reduce ? undefined : { y: [0, -6, 0] }}
+						transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+						style={reduce ? undefined : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
 					>
-						<Laptop />
+						<img src="/troop/jack-coding.webp" alt="Jack at his laptop, building your website" width={719} height={805} className="relative h-64 w-auto drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)] sm:h-72" draggable={false} />
 					</motion.div>
-				</motion.div>
+					</motion.div>
+				</div>
 			</div>
 			<div className="flex items-center gap-1.5" aria-hidden>
 				{[0, 1, 2].map((i) => (
