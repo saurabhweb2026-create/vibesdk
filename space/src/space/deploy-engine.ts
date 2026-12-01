@@ -320,6 +320,16 @@ function serializeModules(modules: Modules): Record<string, string | Record<stri
   return out
 }
 
+/** Chunked so large images do not overflow the call stack or burn CPU on spread arguments. */
+function bytesToBase64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000
+  let binary = ""
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK) as unknown as number[])
+  }
+  return btoa(binary)
+}
+
 function serializeAssets(
   assets: Record<string, string | ArrayBuffer>
 ): Record<string, string> {
@@ -328,7 +338,7 @@ function serializeAssets(
     // Store text as-is; encode binary as base64
     out[path] = typeof content === "string"
       ? content
-      : btoa(String.fromCharCode(...new Uint8Array(content)))
+      : bytesToBase64(new Uint8Array(content))
   }
   return out
 }

@@ -35,6 +35,10 @@ import { deployThinkBundleToPlatform, deployThinkBundleToUserAccount } from '../
 import { resolveCloudflareAccessToken } from '../../../services/rate-limit/usageChecker';
 import type { CloudflareDeploymentErrorCode } from '../../../api/websocketTypes';
 
+const CPU_LIMIT_PATTERN = /CPU time limit|exceeded CPU|exceeded resource/i;
+const MAX_AUTO_RESUMES = 2;
+const RESUME_PROMPT = 'Your last step was cut short. Check which files are already in the workspace, finish the remaining work, then call deploy_space.';
+
 /**
  * Minimal stub shape for the `ThinkAgent` DO (see `worker/agents/think/ThinkAgent.ts`).
  * Driven via DO RPC from this behavior, which runs inside `CodeGeneratorAgent`.
@@ -455,6 +459,7 @@ export class ThinkCodingBehavior
 			this.setState({ ...this.state, pendingUserInputs: [this.state.query] });
 		}
 
+		let resumes = 0;
 		while (this.state.pendingUserInputs.length > 0) {
 			const pending = this.state.pendingUserInputs.slice();
 			this.setState({ ...this.state, pendingUserInputs: [] });
@@ -464,8 +469,17 @@ export class ThinkCodingBehavior
 				await this.runPrompt(compiled);
 			} catch (e) {
 				this.logger.error('Think prompt failed', e);
+				const message = e instanceof Error ? e.message : String(e);
+				// A step that ran long is resumed instead of surfaced: the files already written stay in the workspace.
+				if (CPU_LIMIT_PATTERN.test(message) && resumes < MAX_AUTO_RESUMES) {
+					resumes += 1;
+					this.setState({ ...this.state, pendingUserInputs: [RESUME_PROMPT] });
+					continue;
+				}
 				this.broadcast(WebSocketMessageResponses.ERROR, {
-					error: e instanceof Error ? e.message : String(e),
+					error: CPU_LIMIT_PATTERN.test(message)
+						? 'That step took longer than expected. Send "continue" and Jack will pick up where he stopped.'
+						: message,
 				});
 				break;
 			}
@@ -497,6 +511,7 @@ export class ThinkCodingBehavior
 		const toolNames = new Map<string, string>();
 		const toolInputs = new Map<string, Record<string, unknown>>();
 
+		let streamError = '';
 		const forwarder = new ThinkStreamForwarder(
 			(json) => {
 				let chunk: ThinkChunk;
@@ -507,7 +522,13 @@ export class ThinkCodingBehavior
 				}
 				return this.translateChunk(chunk, conversationId, accumulated, seenWrittenFiles, toolNames, toolInputs);
 			},
-			(err) => this.broadcast(WebSocketMessageResponses.ERROR, { error: err }),
+			(err) => {
+				if (CPU_LIMIT_PATTERN.test(err)) {
+					streamError = err;
+					return;
+				}
+				this.broadcast(WebSocketMessageResponses.ERROR, { error: err });
+			},
 		);
 
 		const stub = await this.getThinkStub();
@@ -532,6 +553,7 @@ export class ThinkCodingBehavior
 				});
 			}
 		}
+		if (streamError) throw new Error(streamError);
 	}
 
 	private async translateChunk(

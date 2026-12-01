@@ -1,4 +1,5 @@
 import { type RefObject, type ReactNode, Suspense, useState, useCallback } from 'react';
+import { JackBuilding } from '@/components/jack-building';
 import { WebSocket } from 'partysocket';
 import { MonacoEditor } from '../../../components/monaco-editor/lazy-monaco-editor';
 import { motion } from 'framer-motion';
@@ -339,7 +340,7 @@ export function MainContentPanel(props: MainContentPanelProps) {
 							onFileClick={onFileClick}
 						/>
 						<div className="flex-1 flex items-center justify-center bg-kumo-base">
-							<span className="text-text-50/50 text-sm">No file selected</span>
+							{isGenerating ? <JackBuilding /> : <span className="text-text-50/50 text-sm">No file selected</span>}
 						</div>
 					</div>
 				</div>,
