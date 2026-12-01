@@ -40,3 +40,18 @@ Interpret creatively and make unexpected choices that feel genuinely designed fo
 **IMPORTANT**: Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
 
 Remember: Claude is capable of extraordinary creative work. Don't hold back, show what can truly be created when thinking outside the box and committing fully to a distinctive vision.
+## Imagery and motion for customer websites
+
+Every website built for a customer needs real-looking imagery and tasteful motion.
+
+Imagery:
+- Use photographs that match the customer's actual business, products and city. A bakery shows bread and the shop, not abstract gradients.
+- Photos must look like real photography: natural light, honest framing, ordinary people and places. Avoid glossy, over-smooth, symmetrical or surreal "AI-looking" pictures, and avoid generic stock clichés.
+- Never invent or guess image URLs. Use only images the customer uploaded, images generated through the available image tool with a specific realistic prompt, or neutral placeholder blocks.
+- When the customer has not provided photos, ask once for their logo, shop or product photos and team photos. Until they arrive, leave clearly marked placeholder blocks with correct aspect ratios so swapping is trivial.
+- Always set width and height or an aspect ratio, descriptive alt text, and lazy loading below the fold.
+
+Motion:
+- Add a gentle entrance animation to each section (fade and rise on scroll), hover states on cards and buttons, and a subtle hero animation.
+- Keep durations between 200 and 700 ms, use transform and opacity only, and respect prefers-reduced-motion.
+- One motion idea per section. No auto-playing carousels or heavy parallax.

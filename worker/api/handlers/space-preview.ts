@@ -5,6 +5,7 @@ import {
 	type SpacePreviewClaims,
 } from '../../utils/spacePreviewToken';
 import { isSeparatePreviewDomain } from '../../utils/urls';
+import { isWatermarked } from '../../services/credits/launchGate';
 import { AppService } from '../../database/services/AppService';
 import { RateLimitService } from '../../services/rate-limit/rateLimits';
 import { getGlobalConfigurableSettings } from '../../config';
@@ -58,6 +59,37 @@ function withSupportWidget(response: Response, env: Env, spaceName: string): Res
 		.transform(response);
 }
 
+// Sites built on the free plan carry an AlwaysBro watermark: a tiled mark over the page and a corner badge.
+// The script puts both back if they are removed, so a free site cannot simply be copied and republished.
+function watermarkSource(origin: string): string {
+	const tile = encodeURIComponent(
+		'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><text x="20" y="110" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#fff" fill-opacity="0.9" transform="rotate(-24 160 100)">Made with AlwaysBro (Free plan)</text></svg>',
+	);
+	return `(function(){var T="url(\\"data:image/svg+xml,${tile}\\")";
+function add(){if(!document.body||document.getElementById('ab-wm'))return;
+var w=document.createElement('div');w.id='ab-wm';
+w.setAttribute('style','position:fixed;inset:0;z-index:2147483646;pointer-events:none;opacity:.2;mix-blend-mode:difference;background-image:'+T+';background-repeat:repeat');
+var b=document.createElement('a');b.id='ab-wm-badge';b.href='${origin}';b.target='_blank';b.rel='noopener';b.textContent='Made with AlwaysBro';
+b.setAttribute('style','position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#0b0b14;color:#fff;font:600 12px/1 Arial,sans-serif;padding:8px 12px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)');
+document.body.appendChild(w);document.body.appendChild(b);}
+function guard(){if(!document.getElementById('ab-wm')||!document.getElementById('ab-wm-badge')){var o=document.getElementById('ab-wm');if(o)o.remove();var p=document.getElementById('ab-wm-badge');if(p)p.remove();add();}}
+add();new MutationObserver(guard).observe(document.documentElement,{childList:true,subtree:true});setInterval(guard,1500);})();`;
+}
+
+async function withWatermark(response: Response, env: Env, spaceName: string): Promise<Response> {
+	const type = response.headers.get('Content-Type') ?? '';
+	if (!type.includes('text/html') || !env.CUSTOM_DOMAIN || !response.body) return response;
+	if (!(await isWatermarked(env, spaceName))) return response;
+	const script = `<script>${watermarkSource(`https://${env.CUSTOM_DOMAIN}`)}</script>`;
+	return new HTMLRewriter()
+		.on('body', {
+			element(el) {
+				el.onEndTag((end) => end.before(script, { html: true }));
+			},
+		})
+		.transform(response);
+}
+
 export async function forwardToSpacePreview(
 	request: Request,
 	env: Env,
@@ -74,7 +106,7 @@ export async function forwardToSpacePreview(
 	const stub = namespace.get(namespace.idFromName(spaceName));
 	try {
 		const response = await stub.fetch(forwardedRequest);
-		return withSupportWidget(response, env, spaceName);
+		return withWatermark(withSupportWidget(response, env, spaceName), env, spaceName);
 	} catch (e) {
 		// A SpaceDO failure (e.g. no deployment yet, or a build error in the
 		// generated app) must not escape as an unhandled exception — that

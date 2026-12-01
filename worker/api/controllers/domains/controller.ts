@@ -2,6 +2,7 @@ import { BaseController } from '../baseController';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
+import { assertCanLaunch, UpgradeRequiredError } from '../../../services/credits/launchGate';
 import { connectDomain, getDomain, removeDomain, type DomainState } from '../../../services/domains/customDomains';
 
 export class DomainController extends BaseController {
@@ -12,6 +13,7 @@ export class DomainController extends BaseController {
 			return DomainController.createSuccessResponse(await run());
 		} catch (error) {
 			this.logger.error(failure, error);
+			if (error instanceof UpgradeRequiredError) return DomainController.createErrorResponse<T>(error.message, 402);
 			return DomainController.createErrorResponse<T>(error instanceof Error ? error.message : failure, 400);
 		}
 	}
@@ -24,7 +26,10 @@ export class DomainController extends BaseController {
 	static async connect(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ domain: DomainState }>>> {
 		const appId = context.pathParams?.appId ?? '';
 		const body = (await request.json()) as { hostname?: string };
-		return this.handle(async () => ({ domain: await connectDomain(env, context.user!.id, appId, String(body.hostname ?? '')) }), 'Could not connect the domain');
+		return this.handle(async () => {
+			await assertCanLaunch(env, context.user!.id, appId);
+			return { domain: await connectDomain(env, context.user!.id, appId, String(body.hostname ?? '')) };
+		}, 'Could not connect the domain');
 	}
 
 	static async remove(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {

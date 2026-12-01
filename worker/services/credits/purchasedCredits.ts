@@ -1,5 +1,6 @@
 // Credits, credit packs and subscription plans (Razorpay).
 // Tables are created on first use, so no migration step is needed.
+import { CREDIT_PACKS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
 
 type Vars = Record<string, string | undefined>;
 const vars = (env: Env) => env as unknown as Vars;
@@ -13,33 +14,27 @@ export interface CreditPack {
 	priceInr: number;
 }
 
+// The standard packs live in shared/pricing.ts. CREDIT_PACKS (JSON) in the Cloudflare variables overrides them.
 export function getPacks(env: Env): CreditPack[] {
 	try {
 		const raw = vars(env).CREDIT_PACKS;
-		if (!raw) return [];
+		if (!raw) return CREDIT_PACKS.map((p) => ({ ...p }));
 		const list = JSON.parse(raw) as Array<{ id: string; label?: string; credits: number; price_inr: number }>;
 		return list
 			.filter((p) => p.id && p.credits > 0 && p.price_inr > 0)
 			.map((p) => ({ id: p.id, label: p.label ?? p.id, credits: Math.floor(p.credits), priceInr: p.price_inr }));
 	} catch {
-		return [];
+		return CREDIT_PACKS.map((p) => ({ ...p }));
 	}
 }
 
 /* ===================== subscription plans ===================== */
 
-export type PaidPlanId = 'basic' | 'louie' | 'jack' | 'pro';
+export type { AgentId, PaidPlanId };
 export type PlanId = 'free' | PaidPlanId;
-export type AgentId = 'caesar' | 'louie' | 'jack' | 'anni';
 
-export interface PlanInfo {
-	id: PaidPlanId;
-	name: string;
-	priceInr: number; // shown to the user; the real price is the one on the Razorpay plan
-	monthlyCredits: number; // added to the user's credits every time a monthly payment succeeds
-	maxLiveSites: number;
-	agents: AgentId[]; // which of the troop this plan switches on
-	available: boolean; // true once the Razorpay plan id is set
+export interface PlanInfo extends PlanSpec {
+	available: boolean; // true once the payment keys are set
 }
 
 function num(v: string | undefined, fallback: number): number {
@@ -47,31 +42,15 @@ function num(v: string | undefined, fallback: number): number {
 	return v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
 }
 
-// Change these numbers from the Cloudflare dashboard (Variables), no code needed:
-// PLAN_PRICE_<X>, PLAN_CREDITS_<X>, PLAN_SITES_<X>, RAZORPAY_PLAN_<X> where <X> is BASIC (Jack), LOUIE, JACK or PRO (all three).
+// Prices and allowances are defined in shared/pricing.ts so the site and the charge always agree.
 export function getPaidPlans(env: Env): PlanInfo[] {
 	const v = vars(env);
-	return [
-		{ id: 'basic', name: 'Jack', priceInr: num(v.PLAN_PRICE_BASIC, 1999), monthlyCredits: num(v.PLAN_CREDITS_BASIC, 1500), maxLiveSites: num(v.PLAN_SITES_BASIC, 3), agents: ['caesar'], available: !!v.RAZORPAY_PLAN_BASIC },
-		{ id: 'louie', name: 'John', priceInr: num(v.PLAN_PRICE_LOUIE, 2999), monthlyCredits: num(v.PLAN_CREDITS_LOUIE, 0), maxLiveSites: 0, agents: ['louie'], available: !!v.RAZORPAY_PLAN_LOUIE },
-		{ id: 'jack', name: 'Maria', priceInr: num(v.PLAN_PRICE_JACK, 2499), monthlyCredits: num(v.PLAN_CREDITS_JACK, 0), maxLiveSites: 0, agents: ['jack'], available: !!v.RAZORPAY_PLAN_JACK },
-		{ id: 'pro', name: 'Pro: all three', priceInr: num(v.PLAN_PRICE_PRO, 6999), monthlyCredits: num(v.PLAN_CREDITS_PRO, 6000), maxLiveSites: num(v.PLAN_SITES_PRO, 3), agents: ['caesar', 'louie', 'jack'], available: !!v.RAZORPAY_PLAN_PRO },
-	];
+	const ready = !!v.RAZORPAY_KEY_ID && !!v.RAZORPAY_KEY_SECRET;
+	return PLAN_SPECS.map((spec) => ({ ...spec, available: ready }));
 }
 
 function planById(env: Env, id: string): PlanInfo | undefined {
 	return getPaidPlans(env).find((p) => p.id === id);
-}
-
-function razorpayPlanId(env: Env, id: PaidPlanId): string | undefined {
-	const v = vars(env);
-	const ids: Record<PaidPlanId, string | undefined> = {
-		basic: v.RAZORPAY_PLAN_BASIC,
-		louie: v.RAZORPAY_PLAN_LOUIE,
-		jack: v.RAZORPAY_PLAN_JACK,
-		pro: v.RAZORPAY_PLAN_PRO,
-	};
-	return ids[id];
 }
 
 /* ===================== storage ===================== */
@@ -84,6 +63,10 @@ async function ensureTables(env: Env): Promise<void> {
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS credit_payments (razorpay_payment_id TEXT PRIMARY KEY, razorpay_order_id TEXT NOT NULL, user_id TEXT NOT NULL, pack_id TEXT NOT NULL, credits INTEGER NOT NULL, amount_paise INTEGER NOT NULL, created_at INTEGER NOT NULL)'),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS user_plans (user_id TEXT PRIMARY KEY, plan TEXT NOT NULL, status TEXT NOT NULL, razorpay_subscription_id TEXT, current_period_end INTEGER, updated_at INTEGER NOT NULL)'),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS user_subs (user_id TEXT NOT NULL, plan TEXT NOT NULL, status TEXT NOT NULL, razorpay_subscription_id TEXT, current_period_end INTEGER, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, plan))'),
+		env.DB.prepare('CREATE TABLE IF NOT EXISTS credit_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)'),
+		env.DB.prepare('CREATE INDEX IF NOT EXISTS credit_ledger_user ON credit_ledger (user_id, created_at)'),
+		env.DB.prepare('CREATE TABLE IF NOT EXISTS razorpay_plans (plan_key TEXT PRIMARY KEY, razorpay_plan_id TEXT NOT NULL, created_at INTEGER NOT NULL)'),
+		env.DB.prepare('CREATE TABLE IF NOT EXISTS media_usage (user_id TEXT NOT NULL, period TEXT NOT NULL, pictures INTEGER NOT NULL DEFAULT 0, reels INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, period))'),
 		env.DB.prepare('INSERT OR IGNORE INTO user_subs (user_id, plan, status, razorpay_subscription_id, current_period_end, updated_at) SELECT user_id, plan, status, razorpay_subscription_id, current_period_end, updated_at FROM user_plans'),
 	]);
 	tablesReady = true;
@@ -101,18 +84,43 @@ export async function getPurchasedBalance(env: Env, userId: string): Promise<num
 }
 
 // Spends paid credits atomically. Returns true only if the full amount was available.
-export async function trySpendPurchased(env: Env, userId: string, amount: number): Promise<boolean> {
+export async function trySpendPurchased(env: Env, userId: string, amount: number, reason = 'Credits used'): Promise<boolean> {
 	try {
 		await ensureTables(env);
 		const cost = Math.ceil(amount);
+		const now = Date.now();
 		const res = await env.DB
 			.prepare('UPDATE credit_balances SET balance = balance - ?1, updated_at = ?2 WHERE user_id = ?3 AND balance >= ?1')
-			.bind(cost, Date.now(), userId)
+			.bind(cost, now, userId)
 			.run();
-		return (res.meta?.changes ?? 0) === 1;
+		const spent = (res.meta?.changes ?? 0) === 1;
+		if (spent) {
+			await env.DB.prepare('INSERT INTO credit_ledger (user_id, delta, reason, created_at) VALUES (?1, ?2, ?3, ?4)').bind(userId, -cost, reason, now).run();
+		}
+		return spent;
 	} catch (e) {
 		console.error('trySpendPurchased failed', e);
 		return false;
+	}
+}
+
+export interface LedgerEntry {
+	delta: number;
+	reason: string;
+	at: number;
+}
+
+export async function getLedger(env: Env, userId: string, limit = 20): Promise<LedgerEntry[]> {
+	try {
+		await ensureTables(env);
+		const { results } = await env.DB
+			.prepare('SELECT delta, reason, created_at AS at FROM credit_ledger WHERE user_id = ?1 ORDER BY id DESC LIMIT ?2')
+			.bind(userId, limit)
+			.all<LedgerEntry>();
+		return results;
+	} catch (e) {
+		console.error('getLedger failed', e);
+		return [];
 	}
 }
 
@@ -131,6 +139,9 @@ async function addCredits(
 			env.DB
 				.prepare('INSERT INTO credit_balances (user_id, balance, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(user_id) DO UPDATE SET balance = balance + ?2, updated_at = ?3')
 				.bind(p.userId, p.credits, now),
+			env.DB
+				.prepare('INSERT INTO credit_ledger (user_id, delta, reason, created_at) VALUES (?1, ?2, ?3, ?4)')
+				.bind(p.userId, p.credits, p.packId.startsWith('plan:') ? 'Monthly plan credits' : 'Credit top-up', now),
 		]);
 		return 'added';
 	} catch (e) {
@@ -153,7 +164,7 @@ export interface UserPlan {
 	periodEnd: number | null;
 }
 
-const PLAN_RANK: PaidPlanId[] = ['pro', 'basic', 'louie', 'jack'];
+const PLAN_RANK: PaidPlanId[] = ['pro', 'basic', 'louie', 'jack', 'anni'];
 
 // Every plan the user pays for. John and Maria can be taken on their own, so there can be several.
 export async function getUserSubs(env: Env, userId: string): Promise<UserSub[]> {
@@ -183,19 +194,13 @@ export async function getUserPlan(env: Env, userId: string): Promise<UserPlan> {
 	return { plan: top.plan, status: top.status, subscriptionId: top.subscriptionId, periodEnd: top.periodEnd };
 }
 
-/** Anni answers the chats John's ads bring in, so John or Maria unlocks her. */
-function withAnni(access: Record<AgentId, boolean>): Record<AgentId, boolean> {
-	access.anni = access.louie || access.jack;
-	return access;
-}
-
 // Which of the troop the user has paid for (Jack also works on free daily credits).
 export async function getAgentAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
 	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of await getUserSubs(env, userId)) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
 	}
-	return withAnni(access);
+	return access;
 }
 
 // How many websites this user may keep live (0 on the free plan).
@@ -251,15 +256,39 @@ export async function createRazorpayOrder(env: Env, userId: string, pack: Credit
 	return { orderId: order.id, amount: order.amount, currency: order.currency, keyId };
 }
 
+// Razorpay needs a plan object for every price. The plan is created once from the price in shared/pricing.ts
+// and remembered, so the amount charged is always the amount shown.
+async function ensureRazorpayPlan(env: Env, plan: PlanInfo): Promise<string> {
+	await ensureTables(env);
+	const key = `${plan.id}:${plan.priceInr}`;
+	const known = await env.DB.prepare('SELECT razorpay_plan_id AS id FROM razorpay_plans WHERE plan_key = ?1').bind(key).first<{ id: string }>();
+	if (known) return known.id;
+	const { header } = authHeader(env);
+	const res = await fetch('https://api.razorpay.com/v1/plans', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', Authorization: header },
+		body: JSON.stringify({
+			period: 'monthly',
+			interval: 1,
+			item: { name: `AlwaysBro ${plan.name}`, amount: Math.round(plan.priceInr * 100), currency: 'INR', description: plan.headline },
+			notes: { plan: plan.id },
+		}),
+	});
+	if (!res.ok) throw new Error(`Razorpay plan failed (${res.status})`);
+	const created = (await res.json()) as { id: string };
+	await env.DB.prepare('INSERT OR IGNORE INTO razorpay_plans (plan_key, razorpay_plan_id, created_at) VALUES (?1, ?2, ?3)').bind(key, created.id, Date.now()).run();
+	return created.id;
+}
+
 export async function createRazorpaySubscription(env: Env, userId: string, planId: string): Promise<{ subscriptionId: string; keyId: string; plan: PaidPlanId }> {
 	const plan = planById(env, planId);
 	if (!plan) throw new Error('Unknown plan');
-	const rzpPlan = razorpayPlanId(env, plan.id);
-	if (!rzpPlan) throw new Error('This plan is not available yet');
+	if (!plan.available) throw new Error('This plan is not available yet');
 	const subs = await getUserSubs(env, userId);
 	if (subs.some((x) => x.plan === plan.id)) throw new Error('You are already on this plan');
 	const covered = subs.some((x) => plan.agents.every((a) => planById(env, x.plan)?.agents.includes(a)));
 	if (covered) throw new Error('You already have this with another plan');
+	const rzpPlan = await ensureRazorpayPlan(env, plan);
 	const { header, keyId } = authHeader(env);
 	const res = await fetch('https://api.razorpay.com/v1/subscriptions', {
 		method: 'POST',
@@ -275,6 +304,72 @@ export async function createRazorpaySubscription(env: Env, userId: string, planI
 	if (!res.ok) throw new Error(`Razorpay subscription failed (${res.status})`);
 	const sub = (await res.json()) as { id: string };
 	return { subscriptionId: sub.id, keyId, plan: plan.id };
+}
+
+async function hmacHex(secret: string, text: string): Promise<string> {
+	const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+	const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+	return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function safeEqual(a: string, b: string): boolean {
+	if (a.length !== b.length) return false;
+	let diff = 0;
+	for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+	return diff === 0;
+}
+
+/**
+ * Called by the browser right after the Razorpay window reports success. The signature proves Razorpay
+ * (not the browser) vouches for the payment, and the subscription is read back from Razorpay to confirm it
+ * belongs to this user. The plan switches on at once; the webhook later repeats the same steps harmlessly.
+ */
+export async function confirmSubscriptionPayment(
+	env: Env,
+	userId: string,
+	input: { paymentId: string; subscriptionId: string; signature: string },
+): Promise<PaidPlanId> {
+	const v = vars(env);
+	if (!v.RAZORPAY_KEY_SECRET) throw new Error('Payments are not configured');
+	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET, `${input.paymentId}|${input.subscriptionId}`);
+	if (!safeEqual(expected, input.signature)) throw new Error('Payment could not be verified');
+
+	const { header } = authHeader(env);
+	const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(input.subscriptionId)}`, { headers: { Authorization: header } });
+	if (!res.ok) throw new Error('Payment could not be verified');
+	const sub = (await res.json()) as { id: string; status: string; current_end?: number; notes?: { user_id?: string; plan?: string } };
+	const plan = planById(env, String(sub.notes?.plan ?? ''));
+	if (!plan || sub.notes?.user_id !== userId) throw new Error('Payment could not be verified');
+	if (!['active', 'authenticated'].includes(sub.status)) throw new Error('Payment is still being processed');
+
+	const periodEnd = Number(sub.current_end) > 0 ? Number(sub.current_end) * 1000 : null;
+	await saveActivePlan(env, { userId, plan: plan.id, subscriptionId: sub.id, periodEnd });
+	if (plan.monthlyCredits > 0) {
+		await addCredits(env, { paymentId: input.paymentId, orderId: sub.id, userId, packId: 'plan:' + plan.id, credits: plan.monthlyCredits, amountPaise: Math.round(plan.priceInr * 100) });
+	}
+	return plan.id;
+}
+
+/** Confirms a one-time credit pack the same way: signature first, then the order is read back from Razorpay. */
+export async function confirmPackPayment(
+	env: Env,
+	userId: string,
+	input: { paymentId: string; orderId: string; signature: string },
+): Promise<number> {
+	const v = vars(env);
+	if (!v.RAZORPAY_KEY_SECRET) throw new Error('Payments are not configured');
+	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET, `${input.orderId}|${input.paymentId}`);
+	if (!safeEqual(expected, input.signature)) throw new Error('Payment could not be verified');
+
+	const { header } = authHeader(env);
+	const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(input.orderId)}`, { headers: { Authorization: header } });
+	if (!res.ok) throw new Error('Payment could not be verified');
+	const order = (await res.json()) as { id: string; status: string; amount: number; amount_paid: number; notes?: { user_id?: string; pack_id?: string; credits?: string } };
+	const pack = getPacks(env).find((p) => p.id === order.notes?.pack_id);
+	if (!pack || order.notes?.user_id !== userId) throw new Error('Payment could not be verified');
+	if (order.status !== 'paid' || order.amount_paid < Math.round(pack.priceInr * 100)) throw new Error('Payment is still being processed');
+	await addCredits(env, { paymentId: input.paymentId, orderId: order.id, userId, packId: pack.id, credits: pack.credits, amountPaise: order.amount_paid });
+	return pack.credits;
 }
 
 // Stops renewals of one plan at the end of the period the user already paid for.
@@ -302,16 +397,24 @@ export interface BillingStatus {
 	balance: number;
 	plans: PlanInfo[];
 	packs: CreditPack[];
+	media: MediaStatus;
+	ledger: LedgerEntry[];
+	canLaunch: boolean;
 }
 
 export async function getBillingStatus(env: Env, userId: string): Promise<BillingStatus> {
-	const [subs, balance] = await Promise.all([getUserSubs(env, userId), getPurchasedBalance(env, userId)]);
+	const [subs, balance, media, ledger, maxSites] = await Promise.all([
+		getUserSubs(env, userId),
+		getPurchasedBalance(env, userId),
+		getMediaStatus(env, userId),
+		getLedger(env, userId, 15),
+		getMaxLiveSites(env, userId),
+	]);
 	const top = subs[0];
 	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of subs) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
 	}
-	withAnni(access);
 	return {
 		plan: top?.plan ?? 'free',
 		status: top?.status ?? 'none',
@@ -321,7 +424,80 @@ export async function getBillingStatus(env: Env, userId: string): Promise<Billin
 		balance,
 		plans: getPaidPlans(env),
 		packs: getPacks(env),
+		media,
+		ledger,
+		canLaunch: maxSites > 0,
 	};
+}
+
+/* ===================== monthly pictures and reels, and per-action credits ===================== */
+
+export interface MediaStatus {
+	picturesLeft: number;
+	reelsLeft: number;
+	picturesIncluded: number;
+	reelsIncluded: number;
+}
+
+const currentPeriod = (): string => new Date().toISOString().slice(0, 7);
+
+async function mediaAllowance(env: Env, userId: string): Promise<{ pictures: number; reels: number }> {
+	let pictures = 0;
+	let reels = 0;
+	for (const sub of await getUserSubs(env, userId)) {
+		const spec = planById(env, sub.plan);
+		pictures = Math.max(pictures, spec?.pictures ?? 0);
+		reels = Math.max(reels, spec?.reels ?? 0);
+	}
+	return { pictures, reels };
+}
+
+export async function getMediaStatus(env: Env, userId: string): Promise<MediaStatus> {
+	await ensureTables(env);
+	const [allowed, used] = await Promise.all([
+		mediaAllowance(env, userId),
+		env.DB.prepare('SELECT pictures, reels FROM media_usage WHERE user_id = ?1 AND period = ?2').bind(userId, currentPeriod()).first<{ pictures: number; reels: number }>(),
+	]);
+	return {
+		picturesIncluded: allowed.pictures,
+		reelsIncluded: allowed.reels,
+		picturesLeft: Math.max(0, allowed.pictures - (used?.pictures ?? 0)),
+		reelsLeft: Math.max(0, allowed.reels - (used?.reels ?? 0)),
+	};
+}
+
+/** True when the month's allowance or the credit balance covers one more picture or reel. */
+export async function canAffordMedia(env: Env, userId: string, kind: 'picture' | 'reel'): Promise<boolean> {
+	const status = await getMediaStatus(env, userId);
+	if ((kind === 'picture' ? status.picturesLeft : status.reelsLeft) > 0) return true;
+	return (await getPurchasedBalance(env, userId)) >= (kind === 'picture' ? 10 : 40);
+}
+
+/**
+ * Takes one picture or reel from the month's allowance; once it is used up the credit price applies instead.
+ * Throws a message the person can read when neither is left.
+ */
+export async function chargeMedia(env: Env, userId: string, kind: 'picture' | 'reel'): Promise<'included' | 'credits'> {
+	const status = await getMediaStatus(env, userId);
+	const left = kind === 'picture' ? status.picturesLeft : status.reelsLeft;
+	if (left > 0) {
+		const column = kind === 'picture' ? 'pictures' : 'reels';
+		await env.DB
+			.prepare(`INSERT INTO media_usage (user_id, period, ${column}) VALUES (?1, ?2, 1) ON CONFLICT(user_id, period) DO UPDATE SET ${column} = ${column} + 1`)
+			.bind(userId, currentPeriod())
+			.run();
+		return 'included';
+	}
+	const cost = kind === 'picture' ? 10 : 40;
+	if (!(await trySpendPurchased(env, userId, cost, kind === 'picture' ? 'Extra picture posted' : 'Extra reel posted'))) {
+		throw new Error(`Your monthly ${kind}s are used up and you need ${cost} credits for another. Top up to continue.`);
+	}
+	return 'credits';
+}
+
+/** One credit for one customer reply. Returns false when the owner has no credits left. */
+export async function chargeReply(env: Env, ownerId: string, who: 'Maria' | 'Anni'): Promise<boolean> {
+	return trySpendPurchased(env, ownerId, 1, `${who} answered a customer`);
 }
 
 /* ===================== webhook ===================== */

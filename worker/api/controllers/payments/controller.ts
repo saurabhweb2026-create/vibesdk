@@ -5,6 +5,8 @@ import { createLogger } from '../../../logger';
 import {
     BillingStatus,
     cancelUserSubscription,
+    confirmPackPayment,
+    confirmSubscriptionPayment,
     createRazorpayOrder,
     createRazorpaySubscription,
     getBillingStatus,
@@ -31,7 +33,14 @@ interface CancelData {
 }
 
 // Messages that are safe and useful to show to the person using the app.
-const FRIENDLY_ERRORS = ['Unknown plan', 'This plan is not available yet', 'You are already on this plan', 'You already have this with another plan'];
+const FRIENDLY_ERRORS = [
+    'Unknown plan',
+    'This plan is not available yet',
+    'You are already on this plan',
+    'You already have this with another plan',
+    'Payment could not be verified',
+    'Payment is still being processed',
+];
 
 export class PaymentsController extends BaseController {
     static logger = createLogger('PaymentsController');
@@ -91,6 +100,41 @@ export class PaymentsController extends BaseController {
         } catch (error) {
             this.logger.error('Error creating payment order:', error);
             return PaymentsController.createErrorResponse<OrderData>('Failed to start payment', 500);
+        }
+    }
+
+    // Called right after the checkout window reports success: verifies the signature and switches the plan on
+    static async confirm(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ plan: PaidPlanId }>>> {
+        try {
+            const user = context.user!;
+            const body = (await request.json()) as { paymentId?: string; subscriptionId?: string; signature?: string };
+            const plan = await confirmSubscriptionPayment(env, user.id, {
+                paymentId: String(body.paymentId ?? ''),
+                subscriptionId: String(body.subscriptionId ?? ''),
+                signature: String(body.signature ?? ''),
+            });
+            return PaymentsController.createSuccessResponse({ plan });
+        } catch (error) {
+            this.logger.error('Error confirming subscription payment:', error);
+            const message = error instanceof Error ? error.message : '';
+            return PaymentsController.createErrorResponse<{ plan: PaidPlanId }>(FRIENDLY_ERRORS.includes(message) ? message : 'Could not confirm the payment', FRIENDLY_ERRORS.includes(message) ? 400 : 500);
+        }
+    }
+
+    static async confirmPack(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ credits: number }>>> {
+        try {
+            const user = context.user!;
+            const body = (await request.json()) as { paymentId?: string; orderId?: string; signature?: string };
+            const credits = await confirmPackPayment(env, user.id, {
+                paymentId: String(body.paymentId ?? ''),
+                orderId: String(body.orderId ?? ''),
+                signature: String(body.signature ?? ''),
+            });
+            return PaymentsController.createSuccessResponse({ credits });
+        } catch (error) {
+            this.logger.error('Error confirming pack payment:', error);
+            const message = error instanceof Error ? error.message : '';
+            return PaymentsController.createErrorResponse<{ credits: number }>(FRIENDLY_ERRORS.includes(message) ? message : 'Could not confirm the payment', FRIENDLY_ERRORS.includes(message) ? 400 : 500);
         }
     }
 }

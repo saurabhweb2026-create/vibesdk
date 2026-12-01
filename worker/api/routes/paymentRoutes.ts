@@ -10,5 +10,7 @@ export function setupPaymentRoutes(app: Hono<AppEnv>): void {
     app.get('/api/payments/packs', setAuthLevel(AuthConfig.authenticated), adaptController(PaymentsController, PaymentsController.listPacks));
     app.post('/api/payments/subscribe', setAuthLevel(AuthConfig.authenticated), adaptController(PaymentsController, PaymentsController.subscribe));
     app.post('/api/payments/cancel', setAuthLevel(AuthConfig.authenticated), adaptController(PaymentsController, PaymentsController.cancel));
+    app.post('/api/payments/confirm', setAuthLevel(AuthConfig.authenticated), adaptController(PaymentsController, PaymentsController.confirm));
+    app.post('/api/payments/confirm-pack', setAuthLevel(AuthConfig.authenticated), adaptController(PaymentsController, PaymentsController.confirmPack));
     app.post('/api/payments/order', setAuthLevel(AuthConfig.authenticated), adaptController(PaymentsController, PaymentsController.createOrder));
 }

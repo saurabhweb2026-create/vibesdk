@@ -1,5 +1,6 @@
 // Anni: the WhatsApp assistant. Customers who tap a Meta ad land here; Anni answers from the
 // site's knowledge base (shared with Maria), saves leads, and hands over to the owner when needed.
+import { chargeReply } from '../credits/purchasedCredits';
 import { GRAPH, graph, seal, sign, unseal } from '../meta/metaGraph';
 import { getConnection } from '../meta/metaService';
 import { ANNI, askJack } from './jack';
@@ -268,7 +269,10 @@ async function handleMessage(env: Env, conn: ConnectionRow, message: WaMessage, 
 	let reply = NON_TEXT_REPLY;
 	let needsHuman = false;
 	let contact = '';
-	if (isText) {
+	if (isText && !(await chargeReply(env, conn.user_id, 'Anni'))) {
+		reply = 'Thanks for your message. Our team will reply to you shortly.';
+		needsHuman = true;
+	} else if (isText) {
 		const site = await getSiteById(env, conn.app_id);
 		const stored = await getBot(env, conn.app_id);
 		const bot: JackBot = stored ?? { appId: conn.app_id, userId: conn.user_id, businessName: '', knowledge: '', tone: 'friendly', greeting: '', enabled: true };

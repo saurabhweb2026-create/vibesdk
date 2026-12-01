@@ -43,6 +43,7 @@ const routes = [
 			{ path: 'data-deletion', lazy: page(() => import('./routes/legal')) },
 			{ path: 'discover', lazy: page(() => import('./routes/discover')) },
 			guarded('john', () => import('./routes/troop/louie'), dark),
+			guarded('admin', () => import('./routes/admin'), dark),
 			{ path: 'louie', Component: LouieToJohn },
 			guarded('team', () => import('./routes/troop/team'), dark),
 			guarded('wardrobe', () => import('./routes/troop/wardrobe'), dark),

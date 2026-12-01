@@ -1,3 +1,4 @@
+import { chargeReply } from '../../services/credits/purchasedCredits';
 import { askJack, defaultGreeting } from '../../services/troop/jack';
 import {
 	canUseTroop,
@@ -102,6 +103,10 @@ async function handleChat(env: Env, request: Request): Promise<Response> {
 	const withinVisitor = await takeUsage(env, `jack-visitor:${visitorId}`, VISITOR_DAILY_LIMIT);
 	if (!withinApp || !withinVisitor) {
 		return json({ error: 'We have reached the chat limit for today. Please try again tomorrow.' }, 429);
+	}
+
+	if (!(await chargeReply(env, bot.userId, 'Maria'))) {
+		return json({ error: 'Maria cannot answer right now. Please leave your phone number on the website and the team will call you.' }, 503);
 	}
 
 	try {

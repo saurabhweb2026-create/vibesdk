@@ -1,3 +1,4 @@
+import { assertCanLaunch, UpgradeRequiredError } from '../../../services/credits/launchGate';
 import { AppService } from '../../../database/services/AppService';
 import type { AppSortOption, SortOrder, TimePeriod, Visibility } from '../../../database/types';
 import { formatRelativeTime } from '../../../utils/timeFormatter';
@@ -227,6 +228,17 @@ export class AppController extends BaseController {
 
             const validVisibility = visibility as Visibility;
             
+            if (validVisibility === 'public') {
+                try {
+                    await assertCanLaunch(env, user.id, appId);
+                } catch (gateError) {
+                    if (gateError instanceof UpgradeRequiredError) {
+                        return AppController.createErrorResponse<UpdateAppVisibilityData>(gateError.message, 402);
+                    }
+                    throw gateError;
+                }
+            }
+
             const appService = new AppService(env);
             const result = await appService.updateAppVisibility(appId, user.id, validVisibility);
 

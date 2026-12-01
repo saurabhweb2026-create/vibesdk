@@ -4,6 +4,7 @@
  * Features 401 response interception to trigger authentication modals
  */
 
+import type { AgentId, PaidPlanId, PlanSpec } from 'shared/pricing';
 import type{
 	ApiResponse,
 	AppsListData,
@@ -1354,6 +1355,26 @@ class ApiClient {
 		return this.request<{ result: 'cancelling' | 'nothing' }>('/api/payments/cancel', { method: 'POST', body: { plan } });
 	}
 
+	async confirmSubscription(paymentId: string, subscriptionId: string, signature: string): Promise<ApiResponse<{ plan: PaidPlanId }>> {
+		return this.request<{ plan: PaidPlanId }>('/api/payments/confirm', { method: 'POST', body: { paymentId, subscriptionId, signature } });
+	}
+
+	async confirmPack(paymentId: string, orderId: string, signature: string): Promise<ApiResponse<{ credits: number }>> {
+		return this.request<{ credits: number }>('/api/payments/confirm-pack', { method: 'POST', body: { paymentId, orderId, signature } });
+	}
+
+	async getAdminOverview(): Promise<ApiResponse<{ overview: AdminOverviewData; logins: AdminLogin[] }>> {
+		return this.request<{ overview: AdminOverviewData; logins: AdminLogin[] }>('/api/admin/overview');
+	}
+
+	async getAdminUsers(query: string, offset: number): Promise<ApiResponse<{ users: AdminUserRow[]; total: number }>> {
+		return this.request<{ users: AdminUserRow[]; total: number }>(`/api/admin/users?q=${encodeURIComponent(query)}&offset=${offset}`);
+	}
+
+	async getAdminUser(id: string): Promise<ApiResponse<{ detail: AdminUserDetail }>> {
+		return this.request<{ detail: AdminUserDetail }>(`/api/admin/users/${encodeURIComponent(id)}`);
+	}
+
 	async createCreditOrder(packId: string): Promise<ApiResponse<CreditOrderData>> {
 		return this.request<CreditOrderData>('/api/payments/order', { method: 'POST', body: { packId } });
 	}
@@ -1605,8 +1626,7 @@ export const apiClient = new ApiClient();
 export { ApiClient };
 
 
-export type PaidPlanId = 'basic' | 'louie' | 'jack' | 'pro';
-export type AgentId = 'caesar' | 'louie' | 'jack' | 'anni';
+export type { AgentId, PaidPlanId } from 'shared/pricing';
 export type BillingStatusData = {
 	plan: 'free' | PaidPlanId;
 	status: 'none' | 'active' | 'cancelling';
@@ -1614,8 +1634,29 @@ export type BillingStatusData = {
 	subscriptions: Array<{ plan: PaidPlanId; status: 'active' | 'cancelling'; subscriptionId: string | null; periodEnd: number | null }>;
 	access: Record<AgentId, boolean>;
 	balance: number;
-	plans: Array<{ id: PaidPlanId; name: string; priceInr: number; monthlyCredits: number; maxLiveSites: number; agents: AgentId[]; available: boolean }>;
+	plans: Array<PlanSpec & { available: boolean }>;
 	packs: Array<{ id: string; label: string; credits: number; priceInr: number }>;
+	media: { picturesLeft: number; reelsLeft: number; picturesIncluded: number; reelsIncluded: number };
+	ledger: Array<{ delta: number; reason: string; at: number }>;
+	canLaunch: boolean;
+};
+export type AdminOverviewData = {
+	users: { total: number; today: number; week: number; active24h: number; active7d: number };
+	plans: Array<{ plan: string; count: number }>;
+	revenue: { subscriptionsInr: number; topUpsInr: number };
+	sites: { total: number; public: number };
+	meta: { connected: number };
+	creditsUsed: number;
+};
+export type AdminLogin = { at: number; email: string; name: string; device: string };
+export type AdminUserRow = { id: string; email: string; name: string; provider: string; verified: boolean; createdAt: number; lastActiveAt: number | null; sites: number; plans: string[]; credits: number };
+export type AdminUserDetail = {
+	user: AdminUserRow;
+	apps: Array<{ id: string; title: string; visibility: string; createdAt: number }>;
+	logins: Array<{ at: number; device: string; lastSeen: number | null }>;
+	ledger: Array<{ delta: number; reason: string; at: number }>;
+	posts: number;
+	chats: number;
 };
 export type SubscribeData = { subscriptionId: string; keyId: string; plan: PaidPlanId };
 export type CreditOrderData = { orderId: string; amount: number; currency: string; keyId: string; packId: string };

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GlobeIcon } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import { apiClient, type DomainState } from '@/lib/api-client';
+import { apiClient, ApiError, type DomainState } from '@/lib/api-client';
+import { openUpgrade } from '@/lib/upgrade';
 import { maskVendorNames } from '@/routes/chat/utils/vendor-mask';
 
 /** Connect a website to the owner's own domain. Shows the DNS records to add and the live status. */
@@ -34,9 +35,29 @@ export function DomainButton({ appId }: { appId: string }) {
 			setDomain(res.data?.domain ?? null);
 			setInput('');
 		} catch (e) {
+			if (e instanceof ApiError && e.status === 402) {
+				setOpen(false);
+				openUpgrade({ reason: 'domain' });
+				setBusy(false);
+				return;
+			}
 			setError(maskVendorNames(e instanceof Error ? e.message : 'Could not connect the domain. Please try again.'));
 		}
 		setBusy(false);
+	};
+
+	// Domains are part of a paid plan: people without one see the upgrade window instead.
+	const openOrUpgrade = async () => {
+		try {
+			const res = await apiClient.getBillingStatus();
+			if (res.data && !res.data.canLaunch) {
+				openUpgrade({ reason: 'domain' });
+				return;
+			}
+		} catch {
+			// if the plan cannot be read, the server still decides when the domain is connected
+		}
+		setOpen(true);
 	};
 
 	const copy = async (value: string) => {
@@ -64,7 +85,7 @@ export function DomainButton({ appId }: { appId: string }) {
 		<>
 			<button
 				type="button"
-				onClick={() => setOpen(true)}
+				onClick={() => void openOrUpgrade()}
 				className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-sm font-medium text-white hover:bg-white/10"
 			>
 				<GlobeIcon className="size-3.5" weight="duotone" />

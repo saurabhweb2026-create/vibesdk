@@ -3,6 +3,7 @@ import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
 import { canUseTroop, getOwnedSite } from '../../../services/troop/troopStore';
+import { canAffordMedia, chargeMedia } from '../../../services/credits/purchasedCredits';
 import {
 	MetaPostRow,
 	MetaStatus,
@@ -76,6 +77,10 @@ export class MetaController extends BaseController {
 			if (!(await getOwnedSite(env, user.id, appId))) throw new Error('Website not found');
 			const target = TARGETS.find((t) => t === body.target);
 			if (!target) throw new Error('Choose where to post');
+			const kind = typeof body.video === 'string' && body.video ? 'reel' : typeof body.image === 'string' && body.image ? 'picture' : null;
+			if (kind && !(await canAffordMedia(env, user.id, kind))) {
+				throw new Error(`Your monthly ${kind}s are used up. Top up credits to post another.`);
+			}
 			const post = await createPost(env, user.id, {
 				appId,
 				message: String(body.message ?? ''),
@@ -84,6 +89,7 @@ export class MetaController extends BaseController {
 				target,
 				scheduleAt: typeof body.scheduleAt === 'number' ? body.scheduleAt : undefined,
 			});
+			if (kind) await chargeMedia(env, user.id, kind);
 			return { post };
 		}, 'Could not post to Meta');
 	}

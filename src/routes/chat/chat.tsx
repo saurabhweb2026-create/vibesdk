@@ -1,4 +1,5 @@
 import { DomainButton } from '@/components/domain-dialog';
+import { openUpgrade } from '@/lib/upgrade';
 import {
 	useCallback,
 	useEffect,
@@ -268,6 +269,10 @@ function ChatSession() {
 				variant: 'success',
 			});
 		} catch (error) {
+			if (error instanceof ApiError && error.status === 402) {
+				openUpgrade({ reason: 'launch' });
+				return;
+			}
 			console.error('Error updating app visibility:', error);
 			toast.add({
 				title:
