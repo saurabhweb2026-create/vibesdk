@@ -106,7 +106,7 @@ export function QuickCampaign({ appId, brand, request, meta, onPosted }: Props) 
 					<div className="font-label text-[11px]" style={{ color: PINK }}>Your request</div>
 					<div className="mt-1 text-lg font-medium text-white">{request}</div>
 				</div>
-				<button type="button" disabled={!!step} onClick={() => void create()} className="rounded-full px-6 py-2.5 text-sm font-semibold text-black disabled:opacity-60" style={{ background: PINK }}>
+				<button type="button" disabled={!!step} onClick={() => void create()} className="rounded-full px-6 py-2.5 text-sm font-medium text-black disabled:opacity-60" style={{ background: PINK }}>
 					{step || 'Make another'}
 				</button>
 			</div>
@@ -144,7 +144,7 @@ export function QuickCampaign({ appId, brand, request, meta, onPosted }: Props) 
 								<a href={made.videoUrl} download={`${brand}-video.${made.videoIsMp4 ? 'mp4' : 'webm'}`} className="mt-2 inline-block text-sm text-[#8bf0c4] underline">
 									Download video
 								</a>
-								{!made.videoIsMp4 && <p className="mt-1 text-xs text-amber-300">This browser saved the video as WebM, which Meta does not accept. Use Chrome on a computer to post the video.</p>}
+								{!made.videoIsMp4 && <p className="mt-1 text-[13px] text-amber-300">This browser saved the video as WebM, which Meta does not accept. Use Chrome on a computer to post the video.</p>}
 							</>
 						)}
 					</div>
@@ -157,7 +157,7 @@ export function QuickCampaign({ appId, brand, request, meta, onPosted }: Props) 
 				</div>
 			)}
 			{made && !connected && <p className="mt-3 text-sm text-amber-300">Connect Meta above to post. You can still download everything.</p>}
-			{made && connected && <p className="mt-3 text-xs text-white/45">Posts go to {target === 'both' ? 'your Facebook Page and Instagram' : 'your Facebook Page'}.</p>}
+			{made && connected && <p className="mt-3 text-[13px] text-white/45">Posts go to {target === 'both' ? 'your Facebook Page and Instagram' : 'your Facebook Page'}.</p>}
 		</div>
 	);
 }

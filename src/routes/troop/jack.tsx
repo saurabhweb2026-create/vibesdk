@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { MicButton } from '@/components/mic-button';
 import { speak } from '@/lib/voice';
 import { apiClient, type JackSetupData } from '@/lib/api-client';
-import { CopyButton, INPUT, LockedNotice, PANEL, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
+import { BTN_GHOST, BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, LockedNotice, PANEL, PanelEyebrow, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
 
 const LIME = '#14b8a6';
 const TONES = [
@@ -63,10 +63,8 @@ function TestChat({ appId, enabled, ask }: { appId: string; enabled: boolean; as
 
 	return (
 		<div className={PANEL}>
-			<div className="mb-3 font-label text-[11px]" style={{ color: LIME }}>
-				Try Maria
-			</div>
-			{!enabled && <div className="mb-3 text-sm text-white/60">Switch Maria on and press Save to try him here.</div>}
+			<PanelEyebrow color={LIME}>Try Maria</PanelEyebrow>
+			{!enabled && <div className="mb-3 text-sm text-white/60">Switch Maria on and press Save to try her here.</div>}
 			<div className="mb-3 flex h-56 flex-col gap-2 overflow-y-auto rounded-xl bg-black/30 p-3">
 				{bubbles.map((b, i) => (
 					<div
@@ -88,7 +86,7 @@ function TestChat({ appId, enabled, ask }: { appId: string; enabled: boolean; as
 			>
 				<input className={INPUT} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask a customer question" maxLength={500} />
 				<MicButton onText={(t) => void send(t)} className="self-center" />
-				<button type="submit" disabled={busy || !enabled} className="rounded-xl px-4 text-sm font-medium text-black disabled:opacity-50" style={{ background: '#fff' }}>
+				<button type="submit" disabled={busy || !enabled} className={`${BTN_PRIMARY} shrink-0`}>
 					Send
 				</button>
 			</form>
@@ -159,7 +157,7 @@ export default function JackPage() {
 	};
 
 	return (
-		<div className="mx-auto max-w-3xl px-5 py-8 text-white">
+		<div className="mx-auto max-w-4xl px-5 py-10 text-white">
 			<title>Maria - AlwaysBro</title>
 			<TroopHeader person="maria" name="Maria" color={LIME} role="Customer support" line="Teach me your business and I will answer your customers." />
 			{error && <div className={PANEL}>{error}</div>}
@@ -180,11 +178,11 @@ export default function JackPage() {
 									</label>
 								</div>
 								<label className="mb-3 block">
-									<span className="mb-1 block text-xs text-white/50">Business name</span>
+									<span className={FIELD_LABEL}>Business name</span>
 									<input className={INPUT} value={setup.businessName} onChange={(e) => patch({ businessName: e.target.value })} />
 								</label>
 								<label className="mb-3 block">
-									<span className="mb-1 block text-xs text-white/50">Add what customers ask: prices, timings, address, offers, policies</span>
+									<span className={FIELD_LABEL}>Add what customers ask: prices, timings, address, offers, policies</span>
 									<textarea
 										className={`${INPUT} min-h-40`}
 										value={setup.knowledge}
@@ -193,7 +191,7 @@ export default function JackPage() {
 									/>
 								</label>
 								<div className="mb-3">
-									<span className="mb-1 block text-xs text-white/50">How Maria talks</span>
+									<span className={FIELD_LABEL}>How Maria talks</span>
 									<div className="flex flex-wrap gap-2">
 										{TONES.map((t) => (
 											<button
@@ -212,10 +210,10 @@ export default function JackPage() {
 									</div>
 								</div>
 								<label className="mb-4 block">
-									<span className="mb-1 block text-xs text-white/50">First message customers see</span>
+									<span className={FIELD_LABEL}>First message customers see</span>
 									<input className={INPUT} value={setup.greeting} onChange={(e) => patch({ greeting: e.target.value })} maxLength={200} />
 								</label>
-								<button type="button" disabled={saving} onClick={save} className="rounded-full px-6 py-2.5 text-sm font-medium text-black disabled:opacity-60" style={{ background: '#fff' }}>
+								<button type="button" disabled={saving} onClick={save} className={BTN_PRIMARY}>
 									{saving ? 'Saving...' : 'Save'}
 								</button>
 							</div>
@@ -223,9 +221,7 @@ export default function JackPage() {
 							<TestChat appId={setup.appId} enabled={setup.enabled} ask={ask} />
 
 							<div className={PANEL}>
-								<div className="mb-2 font-label text-[11px]" style={{ color: LIME }}>
-									Your website
-								</div>
+								<PanelEyebrow color={LIME}>Your website</PanelEyebrow>
 								{setup.enabled ? (
 									<p className="text-sm text-white/85">I am connected. Visitors now see my chat bubble on your website.</p>
 								) : (
@@ -236,18 +232,17 @@ export default function JackPage() {
 												type="button"
 												disabled={saving}
 												onClick={connect}
-												className="rounded-full px-6 py-2.5 text-sm font-medium text-black disabled:opacity-60"
-												style={{ background: '#fff' }}
+												className={BTN_PRIMARY}
 											>
 												Yes, connect
 											</button>
-											<button type="button" onClick={() => toast('No problem. I will wait until you are ready.')} className="rounded-full border border-white/15 px-6 py-2.5 text-sm text-white hover:bg-white/10">
+											<button type="button" onClick={() => toast('No problem. I will wait until you are ready.')} className={BTN_GHOST}>
 												No, not now
 											</button>
 										</div>
 									</>
 								)}
-								<details className="mt-4 text-xs text-white/50">
+								<details className="mt-4 text-[13px] text-white/50">
 									<summary className="cursor-pointer">Website not built here? Show the code line</summary>
 									<div className="mt-2 flex items-start gap-3 rounded-xl bg-black/30 p-3">
 										<code className="min-w-0 flex-1 break-all text-white/85">{setup.embedSnippet}</code>
@@ -257,14 +252,12 @@ export default function JackPage() {
 							</div>
 
 							<div className={PANEL}>
-								<div className="mb-3 font-label text-[11px]" style={{ color: LIME }}>
-									Customers who left their details
-								</div>
-								{setup.leads.length === 0 && <div className="text-sm text-white/55">Nobody yet. When Maria cannot answer, he asks for a phone number or email and it shows here.</div>}
+								<PanelEyebrow color={LIME}>Customers who left their details</PanelEyebrow>
+								{setup.leads.length === 0 && <div className="text-sm text-white/55">Nobody yet. When Maria cannot answer, she asks for a phone number or email and it shows here.</div>}
 								{setup.leads.map((l, i) => (
 									<div key={i} className="border-b border-white/5 py-2 text-sm last:border-0">
 										<div className="text-white">{l.contact}</div>
-										<div className="text-xs text-white/50">
+										<div className="text-[13px] text-white/50">
 											{l.note} - {new Date(l.createdAt).toLocaleString()}
 										</div>
 									</div>
@@ -272,9 +265,7 @@ export default function JackPage() {
 							</div>
 
 							<div className={PANEL}>
-								<div className="mb-3 font-label text-[11px]" style={{ color: LIME }}>
-									Recent chats
-								</div>
+								<PanelEyebrow color={LIME}>Recent chats</PanelEyebrow>
 								{setup.conversations.length === 0 && <div className="text-sm text-white/55">No chats yet.</div>}
 								{setup.conversations.map((c) => (
 									<details key={c.visitorId} className="border-b border-white/5 py-2 last:border-0">

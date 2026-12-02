@@ -5,11 +5,24 @@ import { PLAN_SPECS, formatRupees, type PaidPlanId } from 'shared/pricing';
 import { apiClient, type TroopSitesData } from '@/lib/api-client';
 import { openUpgrade } from '@/lib/upgrade';
 import { MandalaField } from '@/components/brand/mandala-field';
-import { useOutfit, type TroopPerson } from '@/lib/outfits';
+import { WavingCharacter, type TroopPerson } from '@/components/brand/waving-character';
 
-export const PANEL = 'rounded-2xl border border-white/10 bg-white/[0.03] p-5';
+export const PANEL = 'rounded-[1.75rem] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.02] p-6 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.9)]';
 export const INPUT =
-	'w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/35 outline-none focus:border-white/40';
+	'w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-[15px] text-white placeholder:text-white/35 outline-none transition-colors focus:border-[#8bf0c4]/60';
+export const FIELD_LABEL = 'mb-1.5 block text-[13px] text-white/60';
+export const BTN_PRIMARY = 'rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:opacity-50';
+export const BTN_GHOST = 'rounded-full border border-white/20 px-5 py-2.5 text-sm text-white transition-colors hover:bg-white/10 disabled:opacity-50';
+
+/** Small mono label above a panel's heading, in the teammate's colour. */
+export function PanelEyebrow({ color, children }: { color: string; children: string }) {
+	return (
+		<div className="font-label mb-3 flex items-center gap-2 text-[11px]" style={{ color }}>
+			<span className="size-1.5 rounded-full" style={{ background: color }} />
+			{children}
+		</div>
+	);
+}
 
 export function useTroopSites() {
 	const [data, setData] = useState<TroopSitesData | null>(null);
@@ -55,7 +68,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 		<button
 			type="button"
 			onClick={() => copyText(text, label)}
-			className="shrink-0 rounded-lg border border-white/15 px-2.5 py-1 text-xs text-white/80 hover:bg-white/10"
+			className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-[13px] text-white/80 transition-colors hover:bg-white/10"
 		>
 			Copy
 		</button>
@@ -63,24 +76,21 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 }
 
 export function TroopHeader({ person, name, color, role, line }: { person: TroopPerson; name: string; color: string; role: string; line: string }) {
-	const { faceSrc } = useOutfit();
 	return (
-		<div className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-7 sm:px-8">
+		<div className="relative mb-8 overflow-hidden rounded-[2rem] border border-white/10 bg-[#0e0f12] px-6 pt-8 sm:px-10">
 			<MandalaField anchor={0.5} intensity={0.9} />
-			<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_50%,#0b0b0d_20%,transparent_80%)]" />
-			<div className="relative flex items-center gap-5">
-				<img
-					src={faceSrc(person)}
-					alt={name}
-					className="size-20 shrink-0 rounded-full bg-[#120c0a] object-cover ring-1 ring-white/20"
-					style={{ boxShadow: `0 0 40px ${color}40` }}
-					draggable={false}
-				/>
-				<div className="min-w-0">
-					<div className="font-label text-[11px]" style={{ color }}>
+			<div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at 88% 70%, ${color}38, transparent 62%)` }} />
+			<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_45%,#0b0b0d_22%,transparent_78%)]" />
+			<div className="relative flex items-end justify-between gap-6">
+				<div className="min-w-0 max-w-xl pb-8">
+					<div className="font-label inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px]" style={{ color, borderColor: `${color}55`, background: `${color}14` }}>
+						<span className="size-1.5 rounded-full" style={{ background: color }} />
 						{name} / {role}
 					</div>
-					<div className="mt-1.5 text-2xl font-medium leading-tight tracking-[-0.03em] text-white sm:text-3xl">{line}</div>
+					<h1 className="mt-4 text-3xl font-medium leading-[1.08] tracking-[-0.035em] text-white sm:text-4xl">{line}</h1>
+				</div>
+				<div className="hidden shrink-0 sm:block">
+					<WavingCharacter person={person} color={color} className="h-52" />
 				</div>
 			</div>
 		</div>
@@ -108,7 +118,7 @@ export function SitePicker({
 	}
 	return (
 		<label className="mb-5 block">
-			<span className="mb-1.5 block text-xs tracking-wide text-white/50">Website</span>
+			<span className={FIELD_LABEL}>Website</span>
 			<select value={selectedId} onChange={(e) => onSelect(e.target.value)} className={INPUT}>
 				{sites.map((s) => (
 					<option key={s.id} value={s.id} className="bg-neutral-900">
@@ -127,9 +137,9 @@ export function LockedNotice({ agent }: { agent: 'John' | 'Maria' | 'Anni' }) {
 	const plan = PLAN_FOR[agent];
 	return (
 		<div className={PANEL}>
-			<div className="font-semibold text-white">{agent} is not on your team yet</div>
-			<p className="mt-1 text-sm text-white/65">Add {agent} with a plan from {formatRupees(PLAN_SPECS.find((spec) => spec.id === plan)?.priceInr ?? 0)} a month. Your credits and website stay as they are.</p>
-			<button type="button" onClick={() => openUpgrade({ reason: 'plans', plan })} className="mt-3 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">
+			<div className="text-lg font-medium tracking-[-0.02em] text-white">{agent} is not on your team yet</div>
+			<p className="mt-1.5 text-[15px] leading-relaxed text-white/65">Add {agent} with a plan from {formatRupees(PLAN_SPECS.find((spec) => spec.id === plan)?.priceInr ?? 0)} a month. Your credits and website stay as they are.</p>
+			<button type="button" onClick={() => openUpgrade({ reason: 'plans', plan })} className={`mt-4 ${BTN_PRIMARY}`}>
 				Add {agent}
 			</button>
 		</div>

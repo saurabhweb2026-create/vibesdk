@@ -35,7 +35,7 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 		return (
 			<div className={`${PANEL} mt-4`}>
 				<div className="text-sm font-medium text-white">Run ads on Meta</div>
-				<div className="mt-1 text-xs text-white/55">Press "Allow ads" above, pick the same Facebook account, and John can launch click-to-WhatsApp ads. You need an ad account with a payment method in Meta Ads Manager.</div>
+				<div className="mt-1 text-[13px] text-white/55">Press "Allow ads" above, pick the same Facebook account, and John can launch click-to-WhatsApp ads. You need an ad account with a payment method in Meta Ads Manager.</div>
 			</div>
 		);
 	}
@@ -75,17 +75,17 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 	return (
 		<div className={`${PANEL} mt-4`}>
 			<div className="text-sm font-medium text-white">Run an ad on Facebook and Instagram</div>
-			<div className="mt-1 text-xs text-white/55">Customers who tap the ad open WhatsApp, and Anni answers them. Ad account: {meta.adAccountName}</div>
-			<button type="button" onClick={() => void write()} disabled={busy !== ''} className="mt-3 rounded-full px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50" style={{ background: PINK }}>
+			<div className="mt-1 text-[13px] text-white/55">Customers who tap the ad open WhatsApp, and Anni answers them. Ad account: {meta.adAccountName}</div>
+			<button type="button" onClick={() => void write()} disabled={busy !== ''} className="mt-3 rounded-full px-4 py-1.5 text-sm font-medium text-black disabled:opacity-50" style={{ background: PINK }}>
 				{busy === 'write' ? 'John is writing…' : text ? 'Write another' : 'Let John write the ad'}
 			</button>
 			{picture && (
 				<div className="mt-4 grid gap-4 sm:grid-cols-[180px_1fr]">
 					<img src={picture} alt="Ad preview" className="w-full rounded-xl border border-white/10" />
 					<div className="space-y-2">
-						{headline && <div className="text-xs text-white/55">Headline: {headline}</div>}
+						{headline && <div className="text-[13px] text-white/55">Headline: {headline}</div>}
 						<textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={500} className={INPUT} />
-						<div className="grid grid-cols-3 gap-2 text-xs text-white/60">
+						<div className="grid grid-cols-3 gap-2 text-[13px] text-white/60">
 							<label>
 								Per day (₹)
 								<input type="number" min={100} max={50000} value={budget} onChange={(e) => setBudget(Number(e.target.value))} className={INPUT} />
@@ -99,14 +99,14 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 								<input value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, ''))} placeholder="919876543210" className={INPUT} />
 							</label>
 						</div>
-						<button type="button" onClick={() => void launch()} disabled={busy !== '' || text.trim().length < 5 || number.length < 10} className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-black disabled:opacity-40">
+						<button type="button" onClick={() => void launch()} disabled={busy !== '' || text.trim().length < 5 || number.length < 10} className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black disabled:opacity-40">
 							{busy === 'launch' ? 'Starting…' : `Start ad (₹${budget * days} total at most)`}
 						</button>
 					</div>
 				</div>
 			)}
 			{ads.length > 0 && (
-				<div className="mt-4 space-y-1 border-t border-white/10 pt-3 text-xs text-white/60">
+				<div className="mt-4 space-y-1 border-t border-white/10 pt-3 text-[13px] text-white/60">
 					{ads.slice(0, 5).map((a) => (
 						<div key={a.id} className="flex justify-between gap-3">
 							<span className="line-clamp-1">{a.message}</span>

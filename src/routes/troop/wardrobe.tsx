@@ -148,9 +148,9 @@ export default function WardrobePage() {
 							>
 								{short ? 'Not enough credits' : label}
 							</button>
-							{!data.canCustomize && <p className="mt-2 text-xs text-white/50">Buying clothes is part of the Pro plan.</p>}
+							{!data.canCustomize && <p className="mt-2 text-[13px] text-white/50">Buying clothes is part of the Pro plan.</p>}
 							{pending.length > 0 && (
-								<button type="button" onClick={() => setTrying({})} className="mt-2 text-xs text-white/60 hover:text-white">
+								<button type="button" onClick={() => setTrying({})} className="mt-2 text-[13px] text-white/60 hover:text-white">
 									Reset
 								</button>
 							)}
@@ -197,7 +197,7 @@ export default function WardrobePage() {
 									);
 								})}
 							</div>
-							<p className="mt-4 text-xs text-white/45">A full outfit replaces tops, jeans and shoes while it is on. Hats and shades only fit the everyday and festive looks.</p>
+							<p className="mt-4 text-[13px] text-white/45">A full outfit replaces tops, jeans and shoes while it is on. Hats and shades only fit the everyday and festive looks.</p>
 						</div>
 					</div>
 				</>

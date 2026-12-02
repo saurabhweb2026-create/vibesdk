@@ -45,7 +45,7 @@ function toDataUrl(blob: Blob): Promise<string> {
 	});
 }
 
-const chip = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-white bg-white text-black' : 'border-white/20 text-white/70'}`;
+const chip = (on: boolean) => `rounded-full border px-3 py-1 text-[13px] ${on ? 'border-white bg-white text-black' : 'border-white/20 text-white/70'}`;
 
 /** The owner brings their own photo or video. John offers the edits that suit it, does the ones they pick, writes the caption and posts or schedules it. */
 export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
@@ -222,7 +222,7 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 	return (
 		<div className={`${PANEL} mt-4`}>
 			<div className="text-sm font-medium text-white">Post your own photo or video</div>
-			<div className="mt-1 text-xs text-white/55">Upload it and John will suggest how to edit it. Pick what you like, then post now or schedule.</div>
+			<div className="mt-1 text-[13px] text-white/55">Upload it and John will suggest how to edit it. Pick what you like, then post now or schedule.</div>
 			<label className="mt-3 flex cursor-pointer items-center justify-center rounded-2xl border border-dashed border-white/25 px-4 py-6 text-sm text-white/70 transition-colors hover:bg-white/5" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void choose(e.dataTransfer.files[0]); }}>
 				<input type="file" accept="image/*,video/mp4" className="sr-only" onChange={(e) => void choose(e.target.files?.[0])} />
 				{kind ? 'Choose a different file' : 'Tap to upload, or drop a picture or MP4 here'}
@@ -238,11 +238,11 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 							<div className="text-sm text-white/85">{busy === 'plan' ? 'John is looking at it…' : (plan?.greeting ?? 'Tell John what this is and he will suggest edits.')}</div>
 							<div className="mt-2 flex gap-2">
 								<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} placeholder="What is this? (optional)" className={INPUT} />
-								<button type="button" disabled={busy !== ''} onClick={() => void askJohn({ kind, width: img?.width ?? 0, height: img?.height ?? 0, seconds: duration }, note)} className="shrink-0 rounded-full border border-white/25 px-3 text-xs text-white/80 disabled:opacity-50">
+								<button type="button" disabled={busy !== ''} onClick={() => void askJohn({ kind, width: img?.width ?? 0, height: img?.height ?? 0, seconds: duration }, note)} className="shrink-0 rounded-full border border-white/25 px-3 text-[13px] text-white/80 disabled:opacity-50">
 									Ask John
 								</button>
 							</div>
-							{kind === 'video' && !videoEditable && <p className="mt-2 text-xs text-amber-300/80">This browser cannot save edited videos as MP4, so John can only write the caption. Open this page in Chrome or Safari to edit the video itself.</p>}
+							{kind === 'video' && !videoEditable && <p className="mt-2 text-[13px] text-amber-300/80">This browser cannot save edited videos as MP4, so John can only write the caption. Open this page in Chrome or Safari to edit the video itself.</p>}
 							<div className="mt-3 grid gap-2">
 								{options.map((o) => (
 									<button key={o.id} type="button" onClick={() => toggle(o.id)} className={`rounded-xl border px-3 py-2 text-left transition-colors ${picked.has(o.id) ? 'border-white/60 bg-white/10' : 'border-white/15'}`}>
@@ -250,7 +250,7 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 											<span>{o.label}</span>
 											{o.recommended && <span className="rounded-full px-2 text-[10px] font-semibold text-black" style={{ background: PINK }}>John suggests</span>}
 										</div>
-										<div className="text-xs text-white/55">{o.why}</div>
+										<div className="text-[13px] text-white/55">{o.why}</div>
 									</button>
 								))}
 							</div>
@@ -277,24 +277,24 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 							</>
 						)}
 						{kind === 'video' && picked.has('trim') && videoEditable && (
-							<div className="space-y-1 text-xs text-white/60">
+							<div className="space-y-1 text-[13px] text-white/60">
 								<label className="block">Start at {trim[0].toFixed(1)}s<input type="range" min={0} max={Math.max(0, trim[1] - 1)} step={0.1} value={trim[0]} onChange={(e) => setTrim([Number(e.target.value), trim[1]])} className="w-full" /></label>
 								<label className="block">End at {trim[1].toFixed(1)}s<input type="range" min={Math.min(duration, trim[0] + 1)} max={Math.min(duration, trim[0] + MAX_EDIT_SECONDS)} step={0.1} value={trim[1]} onChange={(e) => setTrim([trim[0], Number(e.target.value)])} className="w-full" /></label>
 							</div>
 						)}
 						{videoEdits && (
-							<button type="button" disabled={busy !== ''} onClick={() => void render()} className="rounded-full border border-white/30 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+							<button type="button" disabled={busy !== ''} onClick={() => void render()} className="rounded-full border border-white/30 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50">
 								{busy === 'render' ? `John is editing… ${Math.round(progress * 100)}%` : edited ? 'Edited. Make it again' : 'Make the edited video'}
 							</button>
 						)}
 
 						{picked.has('caption') && (
-							<button type="button" disabled={busy !== ''} onClick={() => void write()} className="rounded-full px-4 py-1.5 text-sm font-semibold text-black disabled:opacity-50" style={{ background: PINK }}>
+							<button type="button" disabled={busy !== ''} onClick={() => void write()} className="rounded-full px-4 py-1.5 text-sm font-medium text-black disabled:opacity-50" style={{ background: PINK }}>
 								{busy === 'write' ? 'John is writing…' : caption ? 'Write another caption' : 'Let John write the caption'}
 							</button>
 						)}
 						<textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={4} maxLength={2200} placeholder="Caption" className={INPUT} />
-						<div className="grid gap-2 text-xs text-white/60 sm:grid-cols-2">
+						<div className="grid gap-2 text-[13px] text-white/60 sm:grid-cols-2">
 							<label>
 								Post to
 								<select value={target} onChange={(e) => setTarget(e.target.value as MetaTarget)} className={INPUT}>
@@ -308,11 +308,11 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 								<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={INPUT} />
 							</label>
 						</div>
-						<button type="button" onClick={() => void publish()} disabled={busy !== '' || waitingForEdit || !meta?.connected || caption.trim().length < 2} className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-black disabled:opacity-40">
+						<button type="button" onClick={() => void publish()} disabled={busy !== '' || waitingForEdit || !meta?.connected || caption.trim().length < 2} className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black disabled:opacity-40">
 							{busy === 'post' ? 'Sending…' : when ? 'Schedule' : 'Post now'}
 						</button>
-						{waitingForEdit && <p className="text-xs text-white/50">Press "Make the edited video" first so John applies your edits.</p>}
-						{!meta?.connected && <p className="text-xs text-white/50">Connect your Facebook Page above to post.</p>}
+						{waitingForEdit && <p className="text-[13px] text-white/50">Press "Make the edited video" first so John applies your edits.</p>}
+						{!meta?.connected && <p className="text-[13px] text-white/50">Connect your Facebook Page above to post.</p>}
 					</div>
 				</div>
 			)}

@@ -64,18 +64,18 @@ function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ i
 	return (
 		<div className={PANEL}>
 			<div className="text-sm font-medium text-white">Connect your WhatsApp Business number</div>
-			<p className="mt-1 text-xs text-white/60">Tell Anni which number your customers message. We find it in your Meta account and link it for you.</p>
+			<p className="mt-1 text-[13px] text-white/60">Tell Anni which number your customers message. We find it in your Meta account and link it for you.</p>
 			<div className="mt-3 space-y-2">
 				<SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} />
 				{!ready && meta?.configured !== false && (
-					<button type="button" disabled={busy} onClick={() => void allow()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-40" style={{ background: GREEN }}>
+					<button type="button" disabled={busy} onClick={() => void allow()} className="rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ background: GREEN }}>
 						Allow ads and WhatsApp on Meta
 					</button>
 				)}
 				{ready && (
 					<>
 						<input value={number} onChange={(e) => setNumber(e.target.value.replace(/[^\d+ ]/g, ''))} placeholder="WhatsApp business number, e.g. 919876543210" inputMode="tel" className={INPUT} />
-						<button type="button" disabled={busy || !selectedId || number.replace(/\D/g, '').length < 10} onClick={() => void connectByNumber()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-40" style={{ background: GREEN }}>
+						<button type="button" disabled={busy || !selectedId || number.replace(/\D/g, '').length < 10} onClick={() => void connectByNumber()} className="rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ background: GREEN }}>
 							{busy ? 'Linking…' : 'Link this number'}
 						</button>
 					</>
@@ -83,7 +83,7 @@ function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ i
 				{note && <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-white/90">{note}</p>}
 				<p className="text-[11px] text-white/45">The number must be on the WhatsApp Business Platform (Cloud API) in the Meta account you sign in with.</p>
 			</div>
-			<button type="button" onClick={() => setManual((m) => !m)} className="mt-3 text-xs text-white/50 underline">
+			<button type="button" onClick={() => setManual((m) => !m)} className="mt-3 text-[13px] text-white/50 underline">
 				{manual ? 'Hide manual setup' : 'Set up with a token instead'}
 			</button>
 			{manual && (
@@ -152,7 +152,7 @@ function Thread({ chat, onSent }: { chat: AnniChat; onSent: () => void }) {
 				}}
 			>
 				<input value={text} onChange={(e) => setText(e.target.value)} placeholder="Reply yourself (Anni stays quiet for you)" maxLength={1500} className={`${INPUT} min-w-0 flex-1`} />
-				<button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black disabled:opacity-40">Send</button>
+				<button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-40">Send</button>
 			</form>
 		</div>
 	);
@@ -191,7 +191,7 @@ export default function AnniPage() {
 	const open = status?.chats.find((c) => c.id === openId) ?? null;
 
 	return (
-		<div className="mx-auto max-w-3xl px-5 py-8 text-white">
+		<div className="mx-auto max-w-4xl px-5 py-10 text-white">
 			<title>Anni - AlwaysBro</title>
 			<TroopHeader person="anni" name="Anni" color={GREEN} role="WhatsApp" line="I answer the customers who message you from your ads, day and night." />
 			{error && <div className={PANEL}>{error}</div>}
@@ -203,14 +203,14 @@ export default function AnniPage() {
 						<div className="flex flex-wrap items-center justify-between gap-3">
 							<div>
 								<div className="text-sm font-medium text-white">WhatsApp {status.displayNumber ?? 'connected'}</div>
-								<div className="text-xs text-white/55">{status.autoReply ? 'Anni replies to every customer automatically.' : 'Auto-reply is off. Customers wait for you.'}</div>
+								<div className="text-[13px] text-white/55">{status.autoReply ? 'Anni replies to every customer automatically.' : 'Auto-reply is off. Customers wait for you.'}</div>
 							</div>
 							<div className="flex items-center gap-3 text-sm">
 								<button type="button" onClick={() => void toggle()} className="rounded-full border border-white/25 px-4 py-1.5 text-white">{status.autoReply ? 'Turn off auto-reply' : 'Turn on auto-reply'}</button>
 								<button type="button" onClick={() => void unlink()} className="text-white/60 underline">Disconnect</button>
 							</div>
 						</div>
-						<details className="mt-3 border-t border-white/10 pt-3 text-xs text-white/60"><summary className="cursor-pointer">Webhook details, only needed for a manual setup</summary><div className="mt-2 grid gap-2">
+						<details className="mt-3 border-t border-white/10 pt-3 text-[13px] text-white/60"><summary className="cursor-pointer">Webhook details, only needed for a manual setup</summary><div className="mt-2 grid gap-2">
 							<div className="flex items-center justify-between gap-2"><span className="truncate">Webhook URL: {status.webhookUrl}</span><CopyButton text={status.webhookUrl} label="Webhook URL copied" /></div>
 							{status.verifyToken && <div className="flex items-center justify-between gap-2"><span className="truncate">Verify token: {status.verifyToken}</span><CopyButton text={status.verifyToken} label="Verify token copied" /></div>}
 							<div>Paste both in WhatsApp, Configuration, then subscribe to the "messages" field.</div>
@@ -228,7 +228,7 @@ export default function AnniPage() {
 												<span className="truncate">{c.name}</span>
 												{c.unread > 0 && <span className="rounded-full px-1.5 text-[10px] font-semibold text-black" style={{ background: GREEN }}>{c.unread}</span>}
 											</div>
-											<div className="truncate text-xs text-white/55">{c.lastMessage}</div>
+											<div className="truncate text-[13px] text-white/55">{c.lastMessage}</div>
 											<div className="mt-1 flex gap-2 text-[10px]">
 												{c.source === 'ad' && <span style={{ color: GREEN }}>From ad</span>}
 												{c.needsHuman && <span className="text-amber-400">Needs you</span>}

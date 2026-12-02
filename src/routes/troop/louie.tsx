@@ -70,7 +70,7 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<div className="text-sm font-medium text-white">Facebook and Instagram</div>
-					<div className="text-xs text-white/55">
+					<div className="text-[13px] text-white/55">
 						{!status.configured
 							? 'Meta posting is being set up on this platform.'
 							: status.connected
@@ -88,7 +88,7 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 					))}
 			</div>
 			{status.connected && (
-				<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-white/55">
+				<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[13px] text-white/55">
 					<span>{status.adsReady ? `Ads ready on ${status.adAccountName}` : 'Paid ads need one more permission from Meta.'}</span>
 					{!status.adsReady && (
 						<button type="button" disabled={busy} onClick={() => void connect('ads')} className="rounded-full border border-white/25 px-3 py-1 text-white disabled:opacity-50">
@@ -102,7 +102,7 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 					{queue.map((p) => (
 						<div key={p.id} className="flex items-center justify-between gap-3 text-sm">
 							<span className="line-clamp-1 text-white/80">{p.message}</span>
-							<span className="flex shrink-0 items-center gap-2 text-xs text-white/55">
+							<span className="flex shrink-0 items-center gap-2 text-[13px] text-white/55">
 								{p.status === 'scheduled' && p.scheduledAt ? `Scheduled ${new Date(p.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : p.status === 'failed' ? `Failed: ${p.error ?? 'unknown'}` : 'Posted'}
 								{p.status === 'scheduled' && <button type="button" onClick={() => void cancel(p.id)} className="underline">Cancel</button>}
 							</span>
@@ -138,7 +138,7 @@ export default function LouiePage() {
 	};
 
 	return (
-		<div className="mx-auto max-w-3xl px-5 py-8 text-white">
+		<div className="mx-auto max-w-4xl px-5 py-10 text-white">
 			<title>John - AlwaysBro</title>
 			<TroopHeader person="john" name="John" color={PINK} role="Ads" line="Tell me about your business and I will plan, make and post your content." />
 			{error && <div className={PANEL}>{error}</div>}
@@ -166,7 +166,7 @@ export default function LouiePage() {
 										{listening ? 'Listening…' : 'Speak'}
 									</button>
 								)}
-								<button type="submit" className="rounded-full px-5 py-2 text-sm font-semibold text-black" style={{ background: PINK }}>
+								<button type="submit" className="rounded-full px-5 py-2 text-sm font-medium text-black" style={{ background: PINK }}>
 									Make it
 								</button>
 							</div>

@@ -30,7 +30,7 @@ export function MarketingCouncil({ appId }: { appId: string }) {
 			<textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} placeholder="What do you want to decide?" className={`${INPUT} mt-3`} />
 			<div className="mt-2 flex flex-wrap gap-2">
 				{IDEAS.map((idea) => (
-					<button key={idea} type="button" onClick={() => setQuestion(idea)} className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70 hover:text-white">
+					<button key={idea} type="button" onClick={() => setQuestion(idea)} className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-white/70 hover:text-white">
 						{idea}
 					</button>
 				))}

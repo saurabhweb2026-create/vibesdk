@@ -232,12 +232,12 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 			</div>
 
 			{note && <p className="mt-2 rounded-xl border border-pink-400/30 bg-pink-500/10 p-3 text-sm text-white/90"><span className="font-semibold" style={{ color: PINK }}>John: </span>{note}</p>}
-			<p className="mt-1 text-xs text-white/45">Filled from the website you selected. John reads your project directly, so it does not need to be public. Paste another link to teach him from a different page.</p>
+			<p className="mt-1 text-[13px] text-white/45">Filled from the website you selected. John reads your project directly, so it does not need to be public. Paste another link to teach him from a different page.</p>
 
 			{profile && (
 				<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white/80">
 					<p>{profile.about}</p>
-					<p className="mt-1 text-xs text-white/50">
+					<p className="mt-1 text-[13px] text-white/50">
 						Voice: {profile.tone}
 						{profile.audience ? ` · For: ${profile.audience}` : ''}
 						{profile.products.length ? ` · ${profile.products.length} products noticed` : ''}
@@ -248,7 +248,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 			{profile && (
 				<div className="mt-4 flex flex-wrap gap-2">
 					<input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="Anything to focus on this month? (festival, new product, offer)" className={`${INPUT} min-w-0 flex-1`} />
-					<button type="button" disabled={!!busy} onClick={() => void plan()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-60" style={{ background: PINK }}>
+					<button type="button" disabled={!!busy} onClick={() => void plan()} className="rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-60" style={{ background: PINK }}>
 						{busy === 'plan' ? 'Planning your month…' : items.length ? 'Plan again' : 'Plan my month'}
 					</button>
 				</div>
@@ -260,12 +260,12 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 						<div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-3">
 							<div className="flex items-center justify-between gap-2 text-sm text-white">
 								<span>John is making your posts: {progress.done} of {progress.total} done</span>
-								<button type="button" onClick={() => { stopBuilding.current = true; }} className="text-xs text-white/60 underline">Stop</button>
+								<button type="button" onClick={() => { stopBuilding.current = true; }} className="text-[13px] text-white/60 underline">Stop</button>
 							</div>
 							<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
 								<div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%`, background: PINK }} />
 							</div>
-							<p className="mt-2 text-xs text-white/50">Pictures and reels are drawn one after another and use your daily picture allowance. Please keep this tab open.</p>
+							<p className="mt-2 text-[13px] text-white/50">Pictures and reels are drawn one after another and use your daily picture allowance. Please keep this tab open.</p>
 						</div>
 					)}
 					<div className="mt-5 flex flex-wrap items-center justify-between gap-2">
@@ -287,7 +287,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 							const isWorking = working === item.id;
 							return (
 								<div key={item.id} className={`rounded-2xl border border-white/10 bg-black/30 p-3 ${item.status === 'skipped' ? 'opacity-50' : ''}`}>
-									<div className="flex items-center justify-between gap-2 text-xs">
+									<div className="flex items-center justify-between gap-2 text-[13px]">
 										{open ? (
 											<input type="date" value={item.day} onChange={(e) => saveDay(item, e.target.value)} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-white" />
 										) : (
@@ -309,10 +309,10 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 										onChange={(e) => patch(item.id, { caption: e.target.value })}
 										onBlur={() => open && saveCaption(item)}
 										rows={4}
-										className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/40 p-2 text-xs text-white outline-none focus:border-white/30 disabled:opacity-70"
+										className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/40 p-2 text-[13px] text-white outline-none focus:border-white/30 disabled:opacity-70"
 									/>
-									{isWorking && <p className="mt-2 text-xs text-white/60">{item.kind === 'reel' ? 'Drawing scenes and recording the reel. This takes about 40 seconds, please keep this tab open.' : 'Drawing the picture…'}</p>}
-									{(problems[item.id] || item.error) && <p className="mt-1 text-xs text-red-300">{problems[item.id] || item.error}</p>}
+									{isWorking && <p className="mt-2 text-[13px] text-white/60">{item.kind === 'reel' ? 'Drawing scenes and recording the reel. This takes about 40 seconds, please keep this tab open.' : 'Drawing the picture…'}</p>}
+									{(problems[item.id] || item.error) && <p className="mt-1 text-[13px] text-red-300">{problems[item.id] || item.error}</p>}
 
 									{open && item.status === 'draft' && m && (
 										<div className="mt-2 flex gap-2">
@@ -321,9 +321,9 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 												onChange={(e) => setRemakeNote((n) => ({ ...n, [item.id]: e.target.value }))}
 												onKeyDown={(e) => e.key === 'Enter' && void remake(item)}
 												placeholder="How should John remake it? e.g. show the product closer, funnier, festive"
-												className={`${INPUT} min-w-0 flex-1 !py-1.5 text-xs`}
+												className={`${INPUT} min-w-0 flex-1 !py-1.5 text-[13px]`}
 											/>
-											<button type="button" disabled={isWorking || !!busy || !(remakeNote[item.id] ?? '').trim()} onClick={() => void remake(item)} className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white disabled:opacity-40">
+											<button type="button" disabled={isWorking || !!busy || !(remakeNote[item.id] ?? '').trim()} onClick={() => void remake(item)} className="rounded-full border border-white/20 px-3 py-1.5 text-[13px] text-white disabled:opacity-40">
 												Remake
 											</button>
 										</div>
@@ -332,18 +332,18 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 										<div className="mt-2 flex flex-wrap gap-2">
 											{item.status === 'draft' ? (
 												<>
-													<button type="button" disabled={isWorking || !!busy || !connected} onClick={() => void approve(item)} className="rounded-full px-4 py-1.5 text-xs font-semibold text-black disabled:opacity-50" style={{ background: PINK }}>
+													<button type="button" disabled={isWorking || !!busy || !connected} onClick={() => void approve(item)} className="rounded-full px-5 py-2 text-[13px] font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-50" style={{ background: PINK }}>
 														{isWorking ? 'Making…' : 'Approve'}
 													</button>
-													<button type="button" disabled={isWorking || !!busy} onClick={() => void preview(item)} className="rounded-full border border-white/20 px-4 py-1.5 text-xs text-white disabled:opacity-50">
+													<button type="button" disabled={isWorking || !!busy} onClick={() => void preview(item)} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white disabled:opacity-50">
 														{m ? 'Make again' : 'Preview'}
 													</button>
-													<button type="button" disabled={isWorking} onClick={() => void skip(item, true)} className="rounded-full px-3 py-1.5 text-xs text-white/60 underline">
+													<button type="button" disabled={isWorking} onClick={() => void skip(item, true)} className="rounded-full px-3 py-1.5 text-[13px] text-white/60 underline">
 														Skip
 													</button>
 												</>
 											) : (
-												<button type="button" onClick={() => void skip(item, false)} className="rounded-full border border-white/20 px-4 py-1.5 text-xs text-white">
+												<button type="button" onClick={() => void skip(item, false)} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
 													Bring it back
 												</button>
 											)}

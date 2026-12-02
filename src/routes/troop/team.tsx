@@ -85,9 +85,9 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 				<div className="min-w-0 flex-1">
 					<div className="text-base font-semibold text-white">{m.name}</div>
 					<div className="text-sm text-white/60">{m.role}</div>
-					<div className="mt-3 text-xs text-white/60">Level {m.level}</div>
+					<div className="mt-3 text-[13px] text-white/60">Level {m.level}</div>
 					<Bar value={xpBase * 100} color={color} />
-					<div className="mt-3 text-xs text-white/60">Morale {m.morale}%</div>
+					<div className="mt-3 text-[13px] text-white/60">Morale {m.morale}%</div>
 					<Bar value={m.morale} color="#facc15" />
 				</div>
 			</div>
@@ -105,10 +105,10 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 					</button>
 				</div>
 			) : (
-				<p className="mt-4 text-xs text-white/50">Renaming and outfits are part of the Pro plan.</p>
+				<p className="mt-4 text-[13px] text-white/50">Renaming and outfits are part of the Pro plan.</p>
 			)}
 
-			<div className="mt-4 text-xs text-white/60">Give a bonus for good work</div>
+			<div className="mt-4 text-[13px] text-white/60">Give a bonus for good work</div>
 			<div className="mt-2 flex flex-wrap gap-2">
 				{data.bonusAmounts.map((amount) => (
 					<button
@@ -133,11 +133,11 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 			</div>
 			{reply && <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm italic text-white/80">{m.name}: {reply}</p>}
 
-			<div className="mt-5 text-xs text-white/60">Story</div>
+			<div className="mt-5 text-[13px] text-white/60">Story</div>
 			<ol className="mt-2 space-y-2 border-l border-white/15 pl-4">
 				{m.story.map((line, i) => (
 					<li key={i} className="text-sm text-white/85">
-						<span className="mr-2 text-xs text-white/45">Chapter {i + 1}</span>
+						<span className="mr-2 text-[13px] text-white/45">Chapter {i + 1}</span>
 						{line}
 					</li>
 				))}
@@ -177,13 +177,13 @@ export default function TeamPage() {
 			{data && (
 				<>
 					<div className="mt-4 text-sm text-white/70">Your credits: <span className="font-semibold text-white">{data.balance}</span></div>
-					<div className="mt-6 text-xs tracking-widest text-white/45">NEXT STEPS</div>
+					<div className="mt-6 text-[13px] tracking-widest text-white/45">NEXT STEPS</div>
 					<div className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 						{NEXT_STEPS.map((step) => (
 							<motion.div key={step.id} whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
 								<Link to={step.to} className="block h-full rounded-2xl border bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.07]" style={{ borderColor: `${COLOR[step.id]}55` }}>
 									<div className="text-sm font-medium text-white">{step.title}</div>
-									<p className="mt-1 text-xs leading-relaxed text-white/60">{step.text}</p>
+									<p className="mt-1 text-[13px] leading-relaxed text-white/60">{step.text}</p>
 								</Link>
 							</motion.div>
 						))}
