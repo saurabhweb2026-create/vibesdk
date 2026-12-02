@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { FlowField } from './flow-field';
-import { GlyphMatrix } from './glyph-matrix';
+import { MandalaField } from './mandala-field';
 import { BrandLogo } from './brand-mark';
 import { WavingCharacter } from './waving-character';
 
@@ -71,7 +71,7 @@ export function SplashScreen() {
 					transition={{ duration: 0.5 }}
 				>
 					<FlowField />
-					<GlyphMatrix className="opacity-40" />
+					<MandalaField anchor={0.5} intensity={1.1} />
 					<motion.div
 						aria-hidden
 						className="pointer-events-none absolute left-1/2 top-1/2 size-[46rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(139,240,196,0.16),transparent_65%)]"

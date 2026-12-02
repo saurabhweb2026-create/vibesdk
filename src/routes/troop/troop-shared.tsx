@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { PLAN_SPECS, formatRupees, type PaidPlanId } from 'shared/pricing';
 import { apiClient, type TroopSitesData } from '@/lib/api-client';
 import { openUpgrade } from '@/lib/upgrade';
-import { GlyphMatrix } from '@/components/brand/glyph-matrix';
+import { MandalaField } from '@/components/brand/mandala-field';
 import { useOutfit, type TroopPerson } from '@/lib/outfits';
 
 export const PANEL = 'rounded-2xl border border-white/10 bg-white/[0.03] p-5';
@@ -66,7 +66,7 @@ export function TroopHeader({ person, name, color, role, line }: { person: Troop
 	const { faceSrc } = useOutfit();
 	return (
 		<div className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] px-6 py-7 sm:px-8">
-			<GlyphMatrix className="opacity-50" />
+			<MandalaField anchor={0.5} intensity={0.9} />
 			<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_50%,#0b0b0d_20%,transparent_80%)]" />
 			<div className="relative flex items-center gap-5">
 				<img
