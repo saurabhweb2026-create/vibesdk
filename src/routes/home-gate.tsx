@@ -13,12 +13,18 @@ function alreadyEntered(): boolean {
 	}
 }
 
+/** Opening /?landing shows the public landing page even to a signed-in visitor. */
+function wantsLanding(): boolean {
+	return new URLSearchParams(window.location.search).has('landing');
+}
+
 export default function HomeGate() {
 	const { user, isLoading } = useAuth();
 	const [entered, setEntered] = useState(alreadyEntered);
+	const [previewing, setPreviewing] = useState(wantsLanding);
 
 	if (isLoading) return null;
-	if (user || entered) return <Home />;
+	if ((user || entered) && !previewing) return <Home />;
 
 	return (
 		<Landing
@@ -28,6 +34,8 @@ export default function HomeGate() {
 				} catch {
 					/* ignore */
 				}
+				if (previewing) window.history.replaceState(null, '', window.location.pathname);
+				setPreviewing(false);
 				setEntered(true);
 			}}
 		/>
