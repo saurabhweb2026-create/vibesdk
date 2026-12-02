@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { apiClient } from '@/lib/api-client';
-import { FutureBackdrop } from './future-backdrop';
+import { MandalaField } from './mandala-field';
 import { setActiveSkin, useActiveSkin } from '@/lib/skins';
 import { useTheme } from '@/contexts/theme-context';
 
-/** Slow, drifting colour blobs behind the whole app. The palette follows the chosen look. */
+/** The slowly turning rangoli behind the whole app. The base colour follows the chosen look. */
 export function AuroraBackground() {
 	const skin = useActiveSkin();
 	const { user } = useAuth();
@@ -37,11 +37,7 @@ export function AuroraBackground() {
 
 	return (
 		<div aria-hidden className="aurora">
-			<span className="aurora__blob aurora__blob--a" />
-			<span className="aurora__blob aurora__blob--b" />
-			<span className="aurora__blob aurora__blob--c" />
-			<span className="aurora__grid" />
-			{resolvedTheme === 'dark' && <FutureBackdrop intensity={0.8} yieldToCover />}
+			{resolvedTheme === 'dark' && <MandalaField anchor={0.5} intensity={0.7} />}
 		</div>
 	);
 }

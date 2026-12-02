@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BrandLogo, BrandName } from '@/components/brand/brand-mark';
 import { MandalaField } from '@/components/brand/mandala-field';
 import { Bunting, IndianSkyline } from '@/components/brand/indian-skyline';
-import { FutureBackdrop } from '@/components/brand/future-backdrop';
 import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
@@ -92,7 +91,6 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section className="relative overflow-hidden">
 				<div className="pointer-events-none absolute inset-0">
-					<FutureBackdrop intensity={0.7} />
 					<MandalaField anchor={0.46} />
 				</div>
 				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(11,11,13,0.75)_18%,transparent_68%)]" />

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { FlowField } from './flow-field';
 import { MandalaField } from './mandala-field';
 import { BrandLogo } from './brand-mark';
 import { WavingCharacter } from './waving-character';
@@ -70,14 +69,7 @@ export function SplashScreen() {
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
 				>
-					<FlowField />
 					<MandalaField anchor={0.5} intensity={1.1} />
-					<motion.div
-						aria-hidden
-						className="pointer-events-none absolute left-1/2 top-1/2 size-[46rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(139,240,196,0.16),transparent_65%)]"
-						animate={reduceMotion ? undefined : { scale: [1, 1.18, 1], opacity: [0.6, 1, 0.6] }}
-						transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-					/>
 					<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(11,11,13,0.65)_0%,transparent_70%)]" />
 					<button type="button" onClick={finish} className="font-label absolute right-6 top-6 text-[11px] text-white/40 transition-colors hover:text-white">Skip</button>
 					<AnimatePresence mode="wait">

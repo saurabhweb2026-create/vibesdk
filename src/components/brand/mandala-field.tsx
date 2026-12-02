@@ -11,16 +11,6 @@ interface Ring {
 	dots: boolean;
 }
 
-interface Ember {
-	x: number;
-	y: number;
-	size: number;
-	rise: number;
-	sway: number;
-	phase: number;
-	hue: string;
-}
-
 const RINGS: Ring[] = [
 	{ petals: 8, inner: 0.06, outer: 0.17, width: 0.5, speed: 0.05, color: '245,176,65', dots: false },
 	{ petals: 16, inner: 0.15, outer: 0.28, width: 0.34, speed: -0.035, color: '139,240,196', dots: true },
@@ -29,11 +19,9 @@ const RINGS: Ring[] = [
 	{ petals: 48, inner: 0.57, outer: 0.78, width: 0.14, speed: 0.012, color: '139,240,196', dots: false },
 ];
 
-const EMBER_HUES = ['245,176,65', '255,214,140', '139,240,196', '255,255,255'];
-
 /**
- * A slowly turning rangoli: rings of petals and dots that breathe, with warm sparks floating up
- * from below like diya embers. Replaces the old falling letters on dark surfaces.
+ * A slowly turning rangoli: rings of petals and dots that breathe. The one background motion
+ * used on every dark surface.
  */
 export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: { className?: string; intensity?: number; anchor?: number }) {
 	const ref = useRef<HTMLCanvasElement>(null);
@@ -48,20 +36,9 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 		const frameMs = light ? 55 : 36;
 		let w = 0;
 		let h = 0;
-		let embers: Ember[] = [];
 		let raf = 0;
 		let last = 0;
 		let t = 0;
-
-		const spawn = (fromBottom: boolean): Ember => ({
-			x: Math.random() * w,
-			y: fromBottom ? h + Math.random() * 40 : Math.random() * h,
-			size: 0.8 + Math.random() * 2,
-			rise: 0.25 + Math.random() * 0.55,
-			sway: 8 + Math.random() * 22,
-			phase: Math.random() * Math.PI * 2,
-			hue: EMBER_HUES[Math.floor(Math.random() * EMBER_HUES.length)],
-		});
 
 		const resize = () => {
 			w = canvas.clientWidth;
@@ -69,8 +46,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 			canvas.width = Math.floor(w * dpr);
 			canvas.height = Math.floor(h * dpr);
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			const count = Math.min(light ? 18 : 46, Math.floor((w * h) / 22000));
-			embers = Array.from({ length: count }, () => spawn(false));
 		};
 
 		const petal = (r0: number, r1: number, half: number) => {
@@ -117,20 +92,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 			ctx.restore();
 		};
 
-		const sparks = () => {
-			for (let i = 0; i < embers.length; i += 1) {
-				const e = embers[i];
-				e.y -= e.rise;
-				const x = e.x + Math.sin(t * 0.8 + e.phase) * e.sway;
-				if (e.y < -10) embers[i] = spawn(true);
-				const fade = Math.min(1, Math.max(0, e.y / h)) * 0.8 + 0.1;
-				ctx.fillStyle = `rgba(${e.hue},${fade * 0.7 * intensity})`;
-				ctx.beginPath();
-				ctx.arc(x, e.y, e.size, 0, Math.PI * 2);
-				ctx.fill();
-			}
-		};
-
 		const frame = (now: number) => {
 			raf = requestAnimationFrame(frame);
 			if (now - last < frameMs || document.hidden) return;
@@ -138,7 +99,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 			t += reduce ? 0 : frameMs / 1000;
 			ctx.clearRect(0, 0, w, h);
 			mandala();
-			if (!reduce) sparks();
 		};
 
 		resize();
