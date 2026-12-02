@@ -1,4 +1,5 @@
 import { type RefObject, type ReactNode, Suspense, useState, useCallback } from 'react';
+import { cn } from '@cloudflare/kumo';
 import { JackBuilding } from '@/components/jack-building';
 import { WebSocket } from 'partysocket';
 import { MonacoEditor } from '../../../components/monaco-editor/lazy-monaco-editor';
@@ -17,6 +18,7 @@ import { Copy } from './copy';
 import { DatabaseViewer } from './database-viewer';
 import { ArtifactRepoViewerPanel } from './artifact-repo-viewer';
 import { featureRegistry } from '@/features';
+import { previewDeviceWidth, type PreviewDevice } from '@/components/shared/preview-device';
 import type { FileType, BlueprintType, BehaviorType, ModelConfigsInfo, TemplateDetails, ProjectType } from '@/api-types';
 import type { ContentDetectionResult } from '../utils/content-detector';
 import type { GitHubExportHook } from '@/hooks/use-github-export';
@@ -121,6 +123,8 @@ export function MainContentPanel(props: MainContentPanelProps) {
 	// Think apps surface Clone/GitHub inside the Repo tab, so hide them from the
 	// generic preview/editor header to avoid duplication.
 	const showHeaderGitActions = !(behaviorType === 'think' && repoAvailable);
+
+	const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('desktop');
 
 	// Feature-specific state management
 	const [featureState, setFeatureStateInternal] = useState<Record<string, unknown>>({});
@@ -265,18 +269,15 @@ export function MainContentPanel(props: MainContentPanelProps) {
 					showGitActions={showHeaderGitActions}
 					loadingConfigs={loadingConfigs}
 					onRequestConfigs={onRequestConfigs}
+					previewDevice={previewDevice}
+					onPreviewDeviceChange={setPreviewDevice}
 				/>
 			</Suspense>
 		) : (
 			<PreviewHeaderActions
-				modelConfigs={modelConfigs}
-				onRequestConfigs={onRequestConfigs}
-				loadingConfigs={loadingConfigs}
-				onGitCloneClick={onGitCloneClick}
-				isGitHubExportReady={isGitHubExportReady}
-				onGitHubExportClick={githubExport.openModal}
-				showGitActions={showHeaderGitActions}
 				previewRef={previewRef}
+				previewDevice={previewDevice}
+				onPreviewDeviceChange={setPreviewDevice}
 			/>
 		);
 
@@ -303,7 +304,14 @@ export function MainContentPanel(props: MainContentPanelProps) {
 			</div>,
 			<div className="flex flex-1 min-h-0 flex-col">
 				<PreviewCompatBanner previewUrl={previewUrl} />
-				<div className="relative flex flex-1 min-h-0 flex-col">{previewContent}</div>
+				<div className={cn('flex flex-1 min-h-0 justify-center', previewDevice !== 'desktop' && 'bg-bg-4/40 p-3')}>
+					<div
+						className={cn('relative flex min-h-0 flex-col', previewDevice === 'desktop' ? 'flex-1' : 'h-full w-full overflow-hidden rounded-xl border border-text-primary/10 shadow-lg')}
+						style={{ maxWidth: previewDeviceWidth(previewDevice) ?? undefined }}
+					>
+						{previewContent}
+					</div>
+				</div>
 			</div>,
 			headerActions
 		);
@@ -344,16 +352,7 @@ export function MainContentPanel(props: MainContentPanelProps) {
 						</div>
 					</div>
 				</div>,
-				<EditorHeaderActions
-					modelConfigs={modelConfigs}
-					onRequestConfigs={onRequestConfigs}
-					loadingConfigs={loadingConfigs}
-					onGitCloneClick={onGitCloneClick}
-					isGitHubExportReady={isGitHubExportReady}
-					onGitHubExportClick={githubExport.openModal}
-					showGitActions={showHeaderGitActions}
-					editorRef={editorRef}
-				/>
+				<EditorHeaderActions editorRef={editorRef} />
 			);
 		}
 
@@ -390,16 +389,7 @@ export function MainContentPanel(props: MainContentPanelProps) {
 					</div>
 				</div>
 			</div>,
-			<EditorHeaderActions
-				modelConfigs={modelConfigs}
-				onRequestConfigs={onRequestConfigs}
-				loadingConfigs={loadingConfigs}
-				onGitCloneClick={onGitCloneClick}
-				isGitHubExportReady={isGitHubExportReady}
-				onGitHubExportClick={githubExport.openModal}
-				showGitActions={showHeaderGitActions}
-				editorRef={editorRef}
-			/>
+			<EditorHeaderActions editorRef={editorRef} />
 		);
 	};
 

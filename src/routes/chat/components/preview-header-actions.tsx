@@ -1,38 +1,23 @@
 import type { RefObject } from 'react';
 import { BaseHeaderActions } from '@/components/shared/BaseHeaderActions';
-import type { ModelConfigsInfo } from '@/api-types';
+import type { PreviewDevice } from '@/components/shared/preview-device';
 
 interface PreviewHeaderActionsProps {
-	modelConfigs?: ModelConfigsInfo;
-	onRequestConfigs: () => void;
-	loadingConfigs: boolean;
-	onGitCloneClick: () => void;
-	isGitHubExportReady: boolean;
-	onGitHubExportClick: () => void;
 	previewRef: RefObject<HTMLIFrameElement | null>;
-	showGitActions?: boolean;
+	previewDevice: PreviewDevice;
+	onPreviewDeviceChange: (device: PreviewDevice) => void;
 }
 
 export function PreviewHeaderActions({
-	modelConfigs,
-	onRequestConfigs,
-	loadingConfigs,
-	onGitCloneClick,
-	isGitHubExportReady,
-	onGitHubExportClick,
 	previewRef,
-	showGitActions,
+	previewDevice,
+	onPreviewDeviceChange,
 }: PreviewHeaderActionsProps) {
 	return (
 		<BaseHeaderActions
 			containerRef={previewRef}
-			modelConfigs={modelConfigs}
-			onRequestConfigs={onRequestConfigs}
-			loadingConfigs={loadingConfigs}
-			onGitCloneClick={onGitCloneClick}
-			isGitHubExportReady={isGitHubExportReady}
-			onGitHubExportClick={onGitHubExportClick}
-			showGitActions={showGitActions}
+			previewDevice={previewDevice}
+			onPreviewDeviceChange={onPreviewDeviceChange}
 		/>
 	);
 }

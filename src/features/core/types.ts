@@ -4,6 +4,7 @@
 
 import type { ComponentType, RefObject } from 'react';
 import type { WebSocket } from 'partysocket';
+import type { PreviewDevice } from '@/components/shared/preview-device';
 import type {
 	FileType,
 	TemplateDetails,
@@ -73,6 +74,8 @@ export interface HeaderActionsProps extends FeatureContext {
 	onRequestConfigs: () => void;
 	/** Hide Clone/GitHub buttons (think apps surface them in the Repo tab). */
 	showGitActions?: boolean;
+	previewDevice?: PreviewDevice;
+	onPreviewDeviceChange?: (device: PreviewDevice) => void;
 }
 
 /**
