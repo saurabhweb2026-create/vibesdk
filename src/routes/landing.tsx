@@ -248,8 +248,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 					</div>
 				</div>
-				<IndianSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-[20rem] w-full" />
-				<p className="font-label absolute inset-x-0 bottom-1.5 z-10 text-center text-[10px] text-[#f6d9a8]/80">© 2026 AlwaysBro · made with chai in India</p>
+				<IndianSkyline className="pointer-events-none absolute inset-x-0 bottom-10 h-[20rem] w-full" />
+				<p className="font-label absolute inset-x-0 bottom-0 z-10 flex h-10 items-center justify-center bg-[#1b1410] text-xs text-[#f6d9a8]">© 2026 AlwaysBro · made with chai in India</p>
 			</footer>
 		</div>
 	);
