@@ -8,7 +8,6 @@ import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
 import { LandingCrew } from './landing-sections/landing-crew';
-import { LandingTour } from './landing-sections/landing-tour';
 import { LandingShowcase } from './landing-sections/landing-showcase';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingTeam } from './landing-sections/pricing-team';
@@ -80,7 +79,6 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					</div>
 					<nav className="hidden items-center gap-8 text-sm text-white/60 md:flex">
 						<a href="#team" className="transition-colors hover:text-white">Your team</a>
-						<a href="#tour" className="transition-colors hover:text-white">See it work</a>
 						<a href="#templates" className="transition-colors hover:text-white">Templates</a>
 						<a href="#plans" className="transition-colors hover:text-white">Pricing</a>
 						<a href="#faq" className="transition-colors hover:text-white">FAQ</a>
@@ -136,22 +134,13 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</motion.div>
 			</section>
 
-			<section id="team" className="relative bg-[#0b0b0d] py-24">
-				<div className="mx-auto mb-12 max-w-3xl px-5 text-center">
-					<Label>MEET YOUR TEAM</Label>
+			<section id="team" className="relative bg-[#f6f0e4] py-16 text-[#14110d]">
+				<div className="mx-auto mb-8 max-w-3xl px-5 text-center">
+					<Label light>MEET YOUR TEAM</Label>
 					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">What can your team do for you?</h2>
-					<p className="mt-4 text-white/55">From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live.</p>
+					<p className="mt-4 text-[#6b6459]">From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live.</p>
 				</div>
 				<LandingCrew />
-			</section>
-
-			<section id="tour" className="relative bg-[#f6f0e4] py-24 text-[#14110d]">
-				<div className="mx-auto mb-12 max-w-3xl px-5 text-center">
-					<Label light>SEE IT WORK</Label>
-					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">A quick look at the real thing</h2>
-					<p className="mt-4 text-[#6b6459]">Thirty seconds, one glimpse of each teammate, recorded from the app itself.</p>
-				</div>
-				<LandingTour />
 			</section>
 
 			<section id="templates" className="bg-[#0b0b0d] py-24">
