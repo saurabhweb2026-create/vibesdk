@@ -84,17 +84,17 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 		const mandala = () => {
 			const cx = w / 2;
 			const cy = h * anchor;
-			const base = Math.min(Math.max(w, h * 1.1), 1500) * 0.62;
+			const base = Math.min(w * 0.5, h * 0.66);
 			const breathe = 1 + Math.sin(t * 0.35) * 0.012;
 			ctx.save();
 			ctx.translate(cx, cy);
 			ctx.scale(breathe, breathe);
-			ctx.lineWidth = 1;
+			ctx.lineWidth = 1.2;
 			for (const ring of RINGS) {
 				const r0 = ring.inner * base;
 				const r1 = ring.outer * base;
 				const half = ((Math.PI * 2 * ((r0 + r1) / 2)) / ring.petals) * ring.width;
-				ctx.strokeStyle = `rgba(${ring.color},${0.2 * intensity})`;
+				ctx.strokeStyle = `rgba(${ring.color},${0.3 * intensity})`;
 				ctx.save();
 				ctx.rotate(t * ring.speed);
 				for (let i = 0; i < ring.petals; i += 1) {

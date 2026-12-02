@@ -17,7 +17,7 @@ function Faces({ plan, large }: { plan: PlanSpec; large: boolean }) {
 	const faces = FACES[plan.id];
 	const team = faces.length > 1;
 	return (
-		<div className={`pointer-events-none absolute bottom-0 right-0 flex items-end ${team ? 'w-full justify-center gap-0' : 'justify-end'}`} aria-hidden>
+		<div className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end transition-all duration-700 ${large ? 'justify-end pr-3' : 'justify-center'}`} aria-hidden>
 			{faces.map((f, i) => (
 				<img
 					key={f}
@@ -25,7 +25,7 @@ function Faces({ plan, large }: { plan: PlanSpec; large: boolean }) {
 					alt=""
 					draggable={false}
 					loading="lazy"
-					className={`w-auto object-contain object-bottom transition-all duration-700 ${team ? (large ? 'h-44' : 'h-28') : large ? 'h-72' : 'h-40'}`}
+					className={`w-auto object-contain object-bottom transition-all duration-700 ${team ? (large ? 'h-32' : 'h-28') : large ? 'h-64' : 'h-40'}`}
 					style={{ marginLeft: team && i > 0 ? '-0.9rem' : undefined, filter: 'drop-shadow(0 10px 18px rgba(20,17,13,0.25))' }}
 				/>
 			))}
@@ -101,9 +101,7 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 								</button>
 							</div>
 
-							<div className={`relative mt-auto min-h-40 flex-1 transition-opacity duration-500 ${on ? 'opacity-100' : 'opacity-90'}`}>
-								<Faces plan={plan} large={on} />
-							</div>
+							<Faces plan={plan} large={on} />
 						</div>
 					);
 				})}
