@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BrandLogo, BrandName } from '@/components/brand/brand-mark';
-import { IndianPeople } from '@/components/brand/indian-people';
+import { IndiaScene } from '@/components/brand/india-scene';
 import { SilkField } from '@/components/brand/silk-field';
-import { Bunting, IndianSkyline } from '@/components/brand/indian-skyline';
+import { Bunting } from '@/components/brand/indian-skyline';
 import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
@@ -216,9 +216,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</div>
 			</section>
 
-			<footer className="relative overflow-hidden bg-gradient-to-b from-[#f6f0e4] via-[#fbe6c2] to-[#f7c283] text-[#14110d]">
+			<footer className="relative overflow-hidden bg-[#f6f0e4] text-[#14110d]">
 				<Bunting className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full" />
-				<div className="relative mx-auto max-w-6xl px-5 pb-[24rem] pt-28 sm:pb-80">
+				<div className="relative mx-auto max-w-6xl px-5 pb-16 pt-28 sm:pb-20">
 					<div className="grid items-center gap-12 md:grid-cols-[1fr_auto_1fr]">
 						<div className="max-w-xs">
 							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium">Always<span className="text-[#0b7a5c]">Bro</span></span></div>
@@ -252,9 +252,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 					</div>
 				</div>
-				<IndianSkyline className="pointer-events-none absolute inset-x-0 bottom-10 h-[20rem] w-full" />
-				<IndianPeople className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] z-[5] h-44 w-full sm:h-60" />
-				<p className="font-label absolute inset-x-0 bottom-0 z-10 flex h-10 items-center justify-center bg-[#1b1410] text-xs text-[#f6d9a8]">© 2026 AlwaysBro · made with chai in India</p>
+				<IndiaScene />
+				<p className="font-label flex h-10 items-center justify-center bg-[#1b1410] text-xs text-[#f6d9a8]">© 2026 AlwaysBro · made with chai in India</p>
 			</footer>
 		</div>
 	);

@@ -642,3 +642,156 @@ body.voice-split #root {
 	0%, 100% { transform: scale(0.9); opacity: 0.5; }
 	50% { transform: scale(1.25); opacity: 0.95; }
 }
+
+/* India footer scene: living light over the photograph */
+@media (prefers-reduced-motion: no-preference) {
+	.ib-drift {
+		animation: ib-drift 40s ease-in-out infinite alternate;
+	}
+	.ib-cloud {
+		left: 0;
+		animation: ib-cloud linear infinite;
+	}
+	.ib-sun {
+		background: radial-gradient(circle, rgb(255 221 130 / 0.9), rgb(255 190 90 / 0.35) 40%, transparent 68%);
+		mix-blend-mode: screen;
+		animation: ib-sun 5s ease-in-out infinite;
+	}
+	.ib-rays {
+		background: linear-gradient(108deg, transparent 20%, rgb(255 226 150 / 0.22) 30%, transparent 40%, transparent 55%, rgb(255 226 150 / 0.14) 62%, transparent 72%);
+		mix-blend-mode: screen;
+		animation: ib-rays 9s ease-in-out infinite alternate;
+	}
+	.ib-bird {
+		left: 0;
+		animation: ib-fly 26s linear infinite;
+	}
+	.ib-wing {
+		transform-box: fill-box;
+		transform-origin: 50% 100%;
+		animation: ib-flap 0.55s ease-in-out infinite alternate;
+	}
+	.ib-water {
+		background:
+			repeating-linear-gradient(0deg, rgb(255 255 255 / 0.22) 0 1px, transparent 1px 9px),
+			repeating-linear-gradient(0deg, rgb(255 230 170 / 0.18) 0 2px, transparent 2px 15px);
+		background-size: 220px 100%, 340px 100%;
+		mix-blend-mode: soft-light;
+		-webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 70%, transparent);
+		mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 70%, transparent);
+		animation: ib-water 14s linear infinite;
+	}
+	.ib-glint {
+		box-shadow: 0 0 6px 2px rgb(255 240 200 / 0.9);
+		opacity: 0;
+		animation: ib-glint ease-in-out infinite;
+	}
+	.ib-petal {
+		opacity: 0;
+		animation: ib-petal linear infinite;
+	}
+}
+
+@keyframes ib-drift {
+	from {
+		transform: scale(1) translate(0, 0);
+	}
+	to {
+		transform: scale(1.06) translate(-0.8%, -0.6%);
+	}
+}
+
+@keyframes ib-cloud {
+	from {
+		transform: translateX(-40%);
+	}
+	to {
+		transform: translateX(420%);
+	}
+}
+
+@keyframes ib-sun {
+	0%,
+	100% {
+		opacity: 0.55;
+		transform: scale(0.92);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.1);
+	}
+}
+
+@keyframes ib-rays {
+	from {
+		transform: translateX(-3%);
+		opacity: 0.5;
+	}
+	to {
+		transform: translateX(3%);
+		opacity: 1;
+	}
+}
+
+@keyframes ib-fly {
+	from {
+		transform: translate(-10vw, 0);
+	}
+	50% {
+		transform: translate(50vw, -3vw);
+	}
+	to {
+		transform: translate(110vw, 1vw);
+	}
+}
+
+@keyframes ib-flap {
+	from {
+		transform: scaleY(1);
+	}
+	to {
+		transform: scaleY(-0.5);
+	}
+}
+
+@keyframes ib-water {
+	from {
+		background-position: 0 0, 0 0;
+	}
+	to {
+		background-position: 220px 0, -340px 0;
+	}
+}
+
+@keyframes ib-glint {
+	0%,
+	100% {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.2);
+	}
+}
+
+@keyframes ib-petal {
+	0% {
+		opacity: 0;
+		transform: translate(0, 0) rotate(0deg);
+	}
+	10% {
+		opacity: 0.95;
+	}
+	85% {
+		opacity: 0.9;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(var(--drift), 62cqw) rotate(540deg);
+	}
+}
+
+.ib-scene {
+	container-type: inline-size;
+}
