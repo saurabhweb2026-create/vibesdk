@@ -23,7 +23,7 @@ const RINGS: Ring[] = [
  * A slowly turning rangoli: rings of petals and dots that breathe. The one background motion
  * used on every dark surface.
  */
-export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: { className?: string; intensity?: number; anchor?: number }) {
+export function MandalaField({ className = '', intensity = 1, anchor = 0.55, maxRadius = Infinity }: { className?: string; intensity?: number; anchor?: number; maxRadius?: number }) {
 	const ref = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -59,7 +59,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 		const mandala = () => {
 			const cx = w / 2;
 			const cy = h * anchor;
-			const base = Math.min(w * 0.5, h * 0.66);
+			const base = Math.min(w * 0.5, h * 0.66, maxRadius);
 			const breathe = 1 + Math.sin(t * 0.35) * 0.012;
 			ctx.save();
 			ctx.translate(cx, cy);
@@ -102,17 +102,18 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 		};
 
 		resize();
-		window.addEventListener('resize', resize);
+		const observer = new ResizeObserver(resize);
+		observer.observe(canvas);
 		if (reduce) {
 			mandala();
 		} else {
 			raf = requestAnimationFrame(frame);
 		}
 		return () => {
-			window.removeEventListener('resize', resize);
+			observer.disconnect();
 			cancelAnimationFrame(raf);
 		};
-	}, [intensity, anchor]);
+	}, [intensity, anchor, maxRadius]);
 
 	return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }

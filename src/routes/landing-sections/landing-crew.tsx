@@ -28,7 +28,7 @@ function JackVisual() {
 	}, []);
 	const theme = THEMES[i];
 	return (
-		<div className="relative h-full w-full overflow-hidden rounded-2xl bg-black/40">
+		<div className="relative h-full w-full overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_40%,#1b1d24,#0b0b0d)]">
 			<AnimatePresence mode="wait">
 				<motion.img
 					key={theme.id}
@@ -38,7 +38,7 @@ function JackVisual() {
 					animate={{ opacity: 1, scale: 1 }}
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
-					className="h-full w-full object-cover object-top"
+					className="h-full w-full object-contain p-3"
 				/>
 			</AnimatePresence>
 			<div className="font-label absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1 text-[11px] text-white/80">{theme.name} · {theme.bestFor}</div>

@@ -37,7 +37,7 @@ export function AuroraBackground() {
 
 	return (
 		<div aria-hidden className="aurora">
-			{resolvedTheme === 'dark' && <MandalaField anchor={0.5} intensity={0.7} />}
+			{resolvedTheme === 'dark' && <MandalaField anchor={0.5} intensity={0.55} maxRadius={230} />}
 		</div>
 	);
 }
