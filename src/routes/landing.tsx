@@ -41,9 +41,9 @@ function Ornament() {
 
 function SectionHead({ label, before, accent, after = '', text }: { label: string; before: string; accent: string; after?: string; text: string }) {
 	return (
-		<div className="mx-auto mb-14 max-w-3xl px-5 text-center">
+		<div className="mx-auto mb-14 max-w-4xl px-5 text-center">
 			<Label light>{label}</Label>
-			<h2 className="font-serif-display text-[2.1rem] font-medium leading-[1.12] tracking-[-0.015em] sm:text-[3.1rem]">
+			<h2 className="font-serif-display [text-wrap:balance] text-[2.1rem] font-medium leading-[1.12] tracking-[-0.015em] sm:text-[3.1rem]">
 				{before} <em className="font-normal italic text-[#9a5b0f]">{accent}</em>{after}
 			</h2>
 			<p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[#5a5347] sm:text-base">{text}</p>

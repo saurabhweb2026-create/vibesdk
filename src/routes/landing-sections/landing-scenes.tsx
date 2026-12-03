@@ -225,11 +225,11 @@ export function JohnScene({ onInteract }: SceneProps) {
 			<div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101114]">
 				<div className="flex items-center gap-2.5 px-3.5 py-3">
 					<div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#fbbf24] to-[#ec4899] text-xs font-medium text-black">S</div>
-					<div className="min-w-0 leading-tight">
-						<div className="text-[13px] font-medium text-white">sharmasweets.jaipur</div>
+					<div className="min-w-0 flex-1 leading-tight">
+						<div className="truncate text-[13px] font-medium text-white">sharmasweets.jaipur</div>
 						<div className="text-[11px] text-white/45">{isApproved ? `Scheduled ${post.time}` : 'Waiting for you'}</div>
 					</div>
-					<span className="font-label ml-auto rounded-full border border-white/15 px-2 py-0.5 text-[9px] text-white/60">{post.kind}</span>
+					<span className="font-label shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[9px] text-white/60">{post.kind}</span>
 				</div>
 				<div className="relative mx-auto aspect-[4/3] w-full">
 					<AnimatePresence mode="wait">
