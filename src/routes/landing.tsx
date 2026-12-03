@@ -168,9 +168,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			</section>
 
 			<section id="templates" className="bg-[#0b0b0d] py-24">
-				<div className="mx-auto mb-10 max-w-3xl px-5 text-center">
+				<div className="mx-auto mb-10 max-w-4xl px-5 text-center">
 					<Label>TEMPLATES</Label>
-					<h2 className="font-poster text-[2.6rem] leading-none sm:text-[4.2rem]">Start from a look you like</h2>
+					<h2 className="font-poster text-[2.6rem] leading-none [text-wrap:balance] sm:text-[4.2rem]">Start from a look you like</h2>
 					<p className="mt-4 text-white/55">Pick one and Jack builds your site on it, with your words and pictures.</p>
 				</div>
 				<LandingShowcase onPick={pickTheme} />
@@ -205,7 +205,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="mx-auto max-w-3xl">
 					<div className="mb-10">
 						<Label>FREQUENTLY ASKED QUESTIONS</Label>
-						<h2 className="font-poster text-[2.4rem] leading-none sm:text-[3.6rem]">Curious about AlwaysBro? We got you.</h2>
+						<h2 className="font-poster text-[2.4rem] leading-none [text-wrap:balance] sm:text-[3.6rem]">Curious about AlwaysBro? We got you.</h2>
 					</div>
 					{FAQ.map((f, i) => (
 						<div key={f.q} className="border-t border-white/10 last:border-b">
