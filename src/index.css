@@ -644,7 +644,20 @@ body.voice-split #root {
 }
 
 /* India footer scene: living light over the photograph */
+.ib-wash {
+	opacity: 0.8;
+	-webkit-mask-image: linear-gradient(100deg, #000 0%, #000 38%, rgb(0 0 0 / 0.12) 62%, rgb(0 0 0 / 0.12) 100%);
+	mask-image: linear-gradient(100deg, #000 0%, #000 38%, rgb(0 0 0 / 0.12) 62%, rgb(0 0 0 / 0.12) 100%);
+	-webkit-mask-size: 260% 100%;
+	mask-size: 260% 100%;
+	-webkit-mask-position: 0 0;
+	mask-position: 0 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+	.ib-wash {
+		animation: ib-wash 16s ease-in-out infinite alternate;
+	}
 	.ib-drift {
 		animation: ib-drift 40s ease-in-out infinite alternate;
 	}
@@ -689,6 +702,17 @@ body.voice-split #root {
 	.ib-petal {
 		opacity: 0;
 		animation: ib-petal linear infinite;
+	}
+}
+
+@keyframes ib-wash {
+	from {
+		-webkit-mask-position: 100% 0;
+		mask-position: 100% 0;
+	}
+	to {
+		-webkit-mask-position: 0 0;
+		mask-position: 0 0;
 	}
 }
 

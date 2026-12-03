@@ -44,19 +44,30 @@ const BIRDS = [
 /** The festival-of-India picture with living light: breathing sun, drifting clouds, a flock crossing, shimmering water and falling petals. */
 export function IndiaScene({ className = '' }: { className?: string }) {
 	return (
-		<div className={`ib-scene relative w-full overflow-hidden bg-[#f2c58a] h-[clamp(16rem,34vw,38rem)] ${className}`}>
+		<div className={`ib-scene relative w-full overflow-hidden bg-[#f1e8d4] h-[clamp(16rem,34vw,38rem)] ${className}`}>
 			<div
 				className="ib-drift absolute left-1/2 aspect-[16/9] -translate-x-1/2 -translate-y-1/2"
 				style={{ width: 'max(100cqw, 177.78cqh)', top: 'calc(50% - min(4cqh, (max(56.25cqw, 100cqh) - 100cqh) / 2))' }}
 			>
+				<div className="ib-wash absolute inset-0">
+					<img
+						src="/media/india-footer.jpg"
+						srcSet="/media/india-footer-sm.jpg 900w, /media/india-footer.jpg 1672w"
+						sizes="100vw"
+						alt=""
+						loading="lazy"
+						decoding="async"
+						className="absolute inset-0 size-full scale-105 select-none object-cover [filter:blur(7px)_saturate(1.2)]"
+					/>
+				</div>
 				<img
-					src="/media/india-footer.jpg"
-					srcSet="/media/india-footer-sm.jpg 900w, /media/india-footer.jpg 1672w"
+					src="/media/india-footer-sketch.jpg"
+					srcSet="/media/india-footer-sketch-sm.jpg 900w, /media/india-footer-sketch.jpg 1672w"
 					sizes="100vw"
-					alt="India in golden light: India Gate, the Taj Mahal, a Chola temple, the Himalayas and a classical dancer with a decorated elephant"
+					alt="Pen sketch of India: India Gate, the Taj Mahal, a Chola temple, the Himalayas and a classical dancer with a decorated elephant, washed with colour"
 					loading="lazy"
 					decoding="async"
-					className="absolute inset-0 size-full select-none object-cover"
+					className="absolute inset-0 size-full select-none object-cover mix-blend-multiply"
 				/>
 
 				{CLOUDS.map((c) => (
