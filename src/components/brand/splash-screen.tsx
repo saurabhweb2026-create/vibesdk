@@ -69,7 +69,7 @@ export function SplashScreen() {
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
 				>
-					<MandalaField intensity={1.2} anchor={0.5} />
+					<MandalaField anchor={0.5} intensity={1.1} />
 					<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(11,11,13,0.65)_0%,transparent_70%)]" />
 					<button type="button" onClick={finish} className="font-label absolute right-6 top-6 text-[11px] text-white/40 transition-colors hover:text-white">Skip</button>
 					<AnimatePresence mode="wait">

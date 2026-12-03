@@ -19,29 +19,8 @@ const RINGS: Ring[] = [
 	{ petals: 48, inner: 0.57, outer: 0.78, width: 0.14, speed: 0.012, color: '139,240,196', dots: false },
 ];
 
-interface Spark {
-	angle: number;
-	radius: number;
-	size: number;
-	rate: number;
-	offset: number;
-	drift: number;
-}
-
-const SPARK_COUNT = 70;
-
-const makeSparks = (): Spark[] =>
-	Array.from({ length: SPARK_COUNT }, () => ({
-		angle: Math.random() * Math.PI * 2,
-		radius: 0.05 + Math.random() * 0.85,
-		size: 0.8 + Math.random() * 1.8,
-		rate: 0.6 + Math.random() * 1.8,
-		offset: Math.random() * Math.PI * 2,
-		drift: (Math.random() - 0.5) * 0.04,
-	}));
-
-/** A slowly turning rangoli of petals and dots with twinkling glitter. Used on the splash screen only. */
-export function MandalaField({ className = '', intensity = 1, anchor = 0.55, maxRadius = Infinity }: { className?: string; intensity?: number; anchor?: number; maxRadius?: number }) {
+/** A slowly turning rangoli of petals and dots that breathes. Used on the splash screen only. */
+export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: { className?: string; intensity?: number; anchor?: number }) {
 	const ref = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -57,7 +36,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, max
 		let raf = 0;
 		let last = 0;
 		let t = 0;
-		const sparks = makeSparks();
 
 		const resize = () => {
 			w = canvas.clientWidth;
@@ -78,17 +56,17 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, max
 		const mandala = () => {
 			const cx = w / 2;
 			const cy = h * anchor;
-			const base = Math.min(w * 0.5, h * 0.66, maxRadius);
+			const base = Math.min(Math.max(w, h * 1.1), 1500) * 0.62;
 			const breathe = 1 + Math.sin(t * 0.35) * 0.012;
 			ctx.save();
 			ctx.translate(cx, cy);
 			ctx.scale(breathe, breathe);
-			ctx.lineWidth = 1.2;
+			ctx.lineWidth = 1;
 			for (const ring of RINGS) {
 				const r0 = ring.inner * base;
 				const r1 = ring.outer * base;
 				const half = ((Math.PI * 2 * ((r0 + r1) / 2)) / ring.petals) * ring.width;
-				ctx.strokeStyle = `rgba(${ring.color},${0.3 * intensity})`;
+				ctx.strokeStyle = `rgba(${ring.color},${0.2 * intensity})`;
 				ctx.save();
 				ctx.rotate(t * ring.speed);
 				for (let i = 0; i < ring.petals; i += 1) {
@@ -111,34 +89,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, max
 			ctx.restore();
 		};
 
-		const glitter = () => {
-			const cx = w / 2;
-			const cy = h * anchor;
-			const base = Math.min(w * 0.5, h * 0.66, maxRadius);
-			for (const spark of sparks) {
-				const twinkle = Math.max(0, Math.sin(t * spark.rate + spark.offset));
-				if (twinkle < 0.05) continue;
-				const a = spark.angle + t * spark.drift;
-				const x = cx + Math.cos(a) * spark.radius * base * 1.25;
-				const y = cy + Math.sin(a) * spark.radius * base * 1.25;
-				const r = spark.size * (0.6 + twinkle);
-				ctx.fillStyle = `rgba(255,236,190,${0.85 * twinkle * intensity})`;
-				ctx.beginPath();
-				ctx.arc(x, y, r, 0, Math.PI * 2);
-				ctx.fill();
-				if (twinkle > 0.8) {
-					ctx.strokeStyle = `rgba(255,236,190,${0.5 * intensity})`;
-					ctx.lineWidth = 0.8;
-					ctx.beginPath();
-					ctx.moveTo(x - r * 3, y);
-					ctx.lineTo(x + r * 3, y);
-					ctx.moveTo(x, y - r * 3);
-					ctx.lineTo(x, y + r * 3);
-					ctx.stroke();
-				}
-			}
-		};
-
 		const frame = (now: number) => {
 			raf = requestAnimationFrame(frame);
 			if (now - last < frameMs || document.hidden) return;
@@ -146,7 +96,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, max
 			t += reduce ? 0 : frameMs / 1000;
 			ctx.clearRect(0, 0, w, h);
 			mandala();
-			glitter();
 		};
 
 		resize();
@@ -154,7 +103,6 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, max
 		observer.observe(canvas);
 		if (reduce) {
 			mandala();
-			glitter();
 		} else {
 			raf = requestAnimationFrame(frame);
 		}
@@ -162,7 +110,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, max
 			observer.disconnect();
 			cancelAnimationFrame(raf);
 		};
-	}, [intensity, anchor, maxRadius]);
+	}, [intensity, anchor]);
 
 	return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }
