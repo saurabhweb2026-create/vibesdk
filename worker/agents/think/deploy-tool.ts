@@ -20,6 +20,23 @@ const DESCRIPTION = [
 	"Defaults to the 'main' branch.",
 ].join('\n');
 
+const HOMEPAGE_WARNING =
+	"The deploy built, but the preview home page ('/') does not load for visitors. Make sure the project has an index page (for a Vite/React app: index.html at the project root plus the entry file it loads, and wrangler assets pointing at the build output; for a server-rendered app: a route for '/'), then call deploy_space again. Do not tell the user the site is ready until '/' returns 200.";
+
+async function checkHomepage(
+	getStub: () => SpaceWorkspaceStub,
+	branch: string,
+): Promise<Record<string, unknown> | undefined> {
+	try {
+		const check = await withDurableObjectResetRetry(getStub, (stub) => stub.checkHomepage(branch));
+		if (check.status < 400) return { homepage_check: { status: check.status } };
+		return { homepage_check: check, warning: HOMEPAGE_WARNING };
+	} catch {
+		// The workspace restarts right after a deploy; an unreachable probe must not raise a false alarm.
+		return undefined;
+	}
+}
+
 export function createDeploySpaceTool(opts: { getStub: () => SpaceWorkspaceStub }): Tool {
 	const { getStub } = opts;
 	return tool({
@@ -40,8 +57,9 @@ export function createDeploySpaceTool(opts: { getStub: () => SpaceWorkspaceStub 
 				// No changes to commit (clean tree) — proceed to deploy the existing HEAD.
 			}
 			try {
-				const result = await withDurableObjectResetRetry(getStub, (stub) => stub.deploy(branch));
-				return JSON.stringify({ branch, ...(result as Record<string, unknown>) }, null, 2);
+				const result = (await withDurableObjectResetRetry(getStub, (stub) => stub.deploy(branch))) as Record<string, unknown>;
+				const probe = result.error ? undefined : await checkHomepage(getStub, branch);
+				return JSON.stringify({ branch, ...result, ...probe }, null, 2);
 			} catch (e) {
 				if (isDeployRestartError(e)) {
 					return JSON.stringify({

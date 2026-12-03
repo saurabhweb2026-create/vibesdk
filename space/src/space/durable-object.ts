@@ -835,6 +835,21 @@ export class SpaceDO extends DurableObject<Env> {
     return { ok: true }
   }
 
+  /**
+   * Smoke test used by the agent's deploy tool: request the preview home page
+   * and report what a visitor would get, so a deploy that builds but serves
+   * "Not found" at "/" is caught before the build is called finished.
+   */
+  async checkHomepage(branch: string): Promise<{ status: number; contentType: string | null; snippet: string }> {
+    const response = await this.servePreview(branch, new Request("https://preview.internal/"))
+    const body = await response.text()
+    return {
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+      snippet: body.slice(0, 200),
+    }
+  }
+
   // ── HTTP handler: preview serving + internal deploy commands ────
 
   async fetch(request: Request): Promise<Response> {

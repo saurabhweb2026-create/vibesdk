@@ -25,6 +25,7 @@ export interface SpaceWorkspaceStub extends DurableObjectStub {
 	): Promise<{ sha: string; message: string }>;
 	gitStatus(): Promise<unknown>;
 	deploy(branch: string): Promise<unknown>;
+	checkHomepage(branch: string): Promise<{ status: number; contentType: string | null; snippet: string }>;
 	rollbackToCommit(branch: string, commitHash: string): Promise<unknown>;
 }
 
