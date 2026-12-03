@@ -114,7 +114,7 @@ export function SplashScreen() {
 									<BrandLogo className="size-32" />
 								</motion.span>
 								<span className="text-5xl font-medium tracking-[-0.025em] sm:text-7xl">
-									Always<span className="text-[#8bf0c4]">Bro</span>
+									always<span className="text-[#5b8dff]">bro</span>
 								</span>
 								<div className="mt-2 flex items-end gap-4 sm:gap-8">
 									<WavingCharacter person="jack" color="#3b82f6" className="h-40 sm:h-56" />

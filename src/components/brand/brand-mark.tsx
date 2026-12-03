@@ -55,7 +55,7 @@ export function BrandName({ className }: { className?: string }) {
 				className,
 			)}
 		>
-			Always<span className="text-[#8bf0c4]">Bro</span>
+			always<span className="text-[#5b8dff]">bro</span>
 		</span>
 	);
 }

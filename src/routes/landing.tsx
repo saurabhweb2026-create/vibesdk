@@ -221,7 +221,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="relative mx-auto max-w-6xl px-5 pb-10 pt-28 sm:pb-12">
 					<div className="grid items-center gap-12 md:grid-cols-[1fr_auto_1fr]">
 						<div className="max-w-xs">
-							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium">Always<span className="text-[#0b7a5c]">Bro</span></span></div>
+							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium">always<span className="text-[#2f6bff]">bro</span></span></div>
 							<p className="mt-3 text-sm text-[#5b5447]">Your AI team for building, promoting and growing your business.</p>
 						</div>
 						<div className="order-first text-center md:order-none">
