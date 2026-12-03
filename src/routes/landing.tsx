@@ -85,10 +85,10 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	return (
 		<div data-mode="dark" className="fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[#0b0b0d] text-white">
 			<header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#0b0b0d]/80 backdrop-blur-xl">
-				<div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
+				<div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
 					<div className="flex items-center gap-2.5">
-						<BrandLogo className="size-9" />
-						<BrandName className="text-lg" />
+						<BrandLogo className="size-8 sm:size-9" />
+						<BrandName className="text-base sm:text-lg" />
 					</div>
 					<nav className="hidden items-center gap-8 text-sm text-white/60 md:flex">
 						<a href="#team" className="transition-colors hover:text-white">Your team</a>
@@ -97,8 +97,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						<a href="#faq" className="transition-colors hover:text-white">FAQ</a>
 					</nav>
 					<div className="flex items-center gap-2">
-						<button type="button" onClick={signIn} className="rounded-full px-4 py-2 text-sm text-white/70 transition-colors hover:text-white">Sign in</button>
-						<button type="button" onClick={onEnter} className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85">Get started</button>
+						<button type="button" onClick={signIn} className="rounded-full px-2.5 py-2 text-sm text-white/70 sm:px-4 transition-colors hover:text-white">Sign in</button>
+						<button type="button" onClick={onEnter} className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85 sm:px-5">Get started</button>
 					</div>
 				</div>
 			</header>
@@ -112,7 +112,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					initial={reduce ? false : { opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.6 }}
-					className="relative mx-auto max-w-3xl px-5 pb-24 pt-24 text-center sm:pt-32"
+					className="relative mx-auto max-w-3xl px-4 pb-20 pt-16 text-center sm:px-5 sm:pb-24 sm:pt-32"
 				>
 					<h1 className="text-future text-[clamp(2.4rem,6.5vw,4.6rem)] font-medium leading-[1.05] tracking-[-0.02em]">
 						Describe your idea.
@@ -236,7 +236,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								</span>
 							</p>
 						</div>
-						<div className="flex gap-16 text-sm md:justify-self-end">
+						<div className="flex gap-12 text-sm sm:gap-16 md:justify-self-end">
 							<div className="flex flex-col gap-2.5 text-[#4a443a]">
 								<span className="font-label text-xs text-[#8a5a12]">PRODUCT</span>
 								<a href="#team" className="hover:text-black">Your team</a>

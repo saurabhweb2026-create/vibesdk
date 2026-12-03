@@ -63,7 +63,7 @@ export function LandingCrew() {
 	const Visual = VISUAL[CREW[active].id];
 
 	return (
-		<div className="mx-auto grid max-w-5xl gap-6 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+		<div className="mx-auto grid max-w-5xl gap-6 px-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
 			<div className="flex flex-col">
 				{CREW.map((m, i) => {
 					const on = i === active;
@@ -106,7 +106,7 @@ export function LandingCrew() {
 					);
 				})}
 			</div>
-			<div className="h-[30rem] w-full rounded-2xl bg-[#0b0b0d] p-1.5">
+			<div className="h-[30rem] w-full min-w-0 overflow-hidden rounded-2xl bg-[#0b0b0d] p-1.5">
 				<AnimatePresence mode="wait">
 					<motion.div key={CREW[active].id} className="h-full w-full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
 						<Visual onInteract={() => setTaken(true)} />

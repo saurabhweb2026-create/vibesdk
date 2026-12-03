@@ -25,7 +25,7 @@ function Faces({ plan, large }: { plan: PlanSpec; large: boolean }) {
 					alt=""
 					draggable={false}
 					loading="lazy"
-					className={`w-auto object-contain object-bottom transition-all duration-700 ${team ? (large ? 'h-32' : 'h-28') : large ? 'h-64' : 'h-40'}`}
+					className={`w-auto object-contain object-bottom transition-all duration-700 max-lg:!h-28 ${team ? (large ? 'h-32' : 'h-28') : large ? 'h-64' : 'h-40'}`}
 					style={{ marginLeft: team && i > 0 ? '-0.9rem' : undefined, filter: 'drop-shadow(0 10px 18px rgba(20,17,13,0.25))' }}
 				/>
 			))}
@@ -61,7 +61,7 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 									setOpen(i);
 								}
 							}}
-							className={`group relative flex min-h-[26rem] cursor-pointer flex-col overflow-hidden rounded-2xl p-6 outline-none transition-[flex-grow,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#14110d] lg:min-h-0 lg:flex-1 lg:basis-0 ${on ? 'lg:flex-[3.1] ring-1 ring-black' : 'lg:flex-[1] hover:bg-[#f0f0f0]'}`}
+							className={`group relative flex min-h-[26rem] cursor-pointer flex-col overflow-hidden rounded-2xl p-5 max-lg:pb-36 sm:p-6 sm:max-lg:pb-36 outline-none transition-[flex-grow,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#14110d] lg:min-h-0 lg:flex-1 lg:basis-0 ${on ? 'lg:flex-[3.1] ring-1 ring-black' : 'lg:flex-[1] hover:bg-[#f0f0f0]'}`}
 							style={{
 								background: on ? `linear-gradient(165deg, ${plan.color}22, #f7f7f7 60%)` : '#f7f7f7',
 							}}
