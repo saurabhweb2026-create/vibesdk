@@ -85,7 +85,7 @@ export function LandingCrew() {
 								<span className="flex flex-col gap-1 pb-2">
 									<span className="flex items-center gap-2">
 										<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
-										<span className={`text-xl font-medium transition-colors ${on ? 'text-[#14110d]' : 'text-[#14110d]/45'}`}>{m.name}</span>
+										<span className={`font-poster text-[1.9rem] leading-none transition-colors ${on ? 'text-[#14110d]' : 'text-[#14110d]/45'}`}>{m.name}</span>
 									</span>
 									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-[#14110d]/70' : 'text-[#14110d]/40'}`}>{m.role}</span>
 								</span>
@@ -106,7 +106,7 @@ export function LandingCrew() {
 					);
 				})}
 			</div>
-			<div className="h-[30rem] w-full rounded-3xl border border-[#14110d]/10 bg-[#0b0b0d] p-1.5 shadow-[0_30px_70px_-30px_rgba(20,17,13,0.55)]">
+			<div className="h-[30rem] w-full rounded-2xl border-2 border-[#14110d] bg-[#0b0b0d] p-1.5 shadow-[9px_9px_0_#14110d]">
 				<AnimatePresence mode="wait">
 					<motion.div key={CREW[active].id} className="h-full w-full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
 						<Visual onInteract={() => setTaken(true)} />

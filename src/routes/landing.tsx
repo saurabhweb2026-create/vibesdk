@@ -29,12 +29,17 @@ const FAQ = [
 	{ q: 'Who owns my website?', a: 'You do. Your content and your domain are yours.' },
 ];
 
-function Ornament() {
+const TORAN = ['#e11d48', '#f59e0b', '#0d9488', '#4f46e5'];
+
+/** A short string of paper flags, the same bunting that crosses the footer. */
+function Toran({ dark = false }: { dark?: boolean }) {
 	return (
-		<div className="mx-auto mt-7 flex items-center justify-center gap-3" aria-hidden>
-			<span className="h-px w-14 bg-[#14110d]/20" />
-			<span className="size-1.5 rotate-45 bg-[#b45309]" />
-			<span className="h-px w-14 bg-[#14110d]/20" />
+		<div className="mx-auto mt-8 flex items-start justify-center gap-1.5" aria-hidden>
+			<span className={`mt-1.5 h-px w-12 ${dark ? 'bg-white/25' : 'bg-[#14110d]/30'}`} />
+			{Array.from({ length: 9 }, (_, i) => (
+				<span key={i} className="block size-0 border-x-[7px] border-t-[12px] border-x-transparent" style={{ borderTopColor: TORAN[i % TORAN.length] }} />
+			))}
+			<span className={`mt-1.5 h-px w-12 ${dark ? 'bg-white/25' : 'bg-[#14110d]/30'}`} />
 		</div>
 	);
 }
@@ -42,12 +47,14 @@ function Ornament() {
 function SectionHead({ label, before, accent, after = '', text }: { label: string; before: string; accent: string; after?: string; text: string }) {
 	return (
 		<div className="mx-auto mb-14 max-w-4xl px-5 text-center">
-			<Label light>{label}</Label>
-			<h2 className="font-serif-display [text-wrap:balance] text-[2.1rem] font-medium leading-[1.12] tracking-[-0.015em] sm:text-[3.1rem]">
-				{before} <em className="font-normal italic text-[#9a5b0f]">{accent}</em>{after}
+			<span className="font-label mb-6 inline-block -rotate-2 bg-[#14110d] px-3.5 py-1.5 text-[11px] text-[#fbbf24] shadow-[3px_3px_0_#f59e0b]">{label}</span>
+			<h2 className="font-poster text-[2.6rem] leading-[1] [text-wrap:balance] sm:text-[4.6rem]">
+				{before}{' '}
+				<span className="relative inline-block -rotate-1 bg-[#f59e0b] px-3 pb-0.5 text-[#14110d] shadow-[4px_4px_0_#14110d]">{accent}</span>
+				{after}
 			</h2>
-			<p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[#5a5347] sm:text-base">{text}</p>
-			<Ornament />
+			<p className="mx-auto mt-7 max-w-xl text-[15px] leading-relaxed text-[#5a5347] sm:text-base">{text}</p>
+			<Toran />
 		</div>
 	);
 }
@@ -163,7 +170,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			<section id="templates" className="bg-[#0b0b0d] py-24">
 				<div className="mx-auto mb-10 max-w-3xl px-5 text-center">
 					<Label>TEMPLATES</Label>
-					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">Start from a look you like</h2>
+					<h2 className="font-poster text-[2.6rem] leading-none sm:text-[4.2rem]">Start from a look you like</h2>
 					<p className="mt-4 text-white/55">Pick one and Jack builds your site on it, with your words and pictures.</p>
 				</div>
 				<LandingShowcase onPick={pickTheme} />
@@ -172,16 +179,18 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			<section className="bg-[#fbf8f2] py-24 text-[#14110d]">
 				<div className="mx-auto max-w-6xl px-5">
 					<SectionHead label="HOW IT WORKS" before="From idea to customers in" accent="three steps" text="No setup calls and no jargon. You talk, your team does the work." />
-					<div className="grid border-t border-[#14110d]/15 md:grid-cols-3">
+					<div className="grid gap-7 md:grid-cols-3">
 						{STEPS.map((s, i) => (
-							<div key={s.n} className={`px-2 py-10 md:px-9 ${i > 0 ? 'border-t border-[#14110d]/15 md:border-l md:border-t-0' : ''}`}>
-								<div className="font-label text-xs text-[#9a5b0f]">Step {s.n}</div>
-								<h3 className="font-serif-display mt-5 text-[1.7rem] font-medium leading-tight tracking-[-0.01em]">{s.title}</h3>
-								<p className="mt-3 text-[15px] leading-relaxed text-[#5a5347]">{s.text}</p>
+							<div
+								key={s.n}
+								className={`group relative rounded-2xl border-2 border-[#14110d] p-7 shadow-[7px_7px_0_#14110d] transition-all duration-300 hover:-translate-y-1 hover:rotate-0 hover:shadow-[10px_10px_0_#14110d] ${['-rotate-1 bg-[#fde8b4]', 'rotate-0 bg-[#c9efdc]', 'rotate-1 bg-[#fbd0dc]'][i]}`}
+							>
+								<div className="font-poster text-[5.5rem] leading-[0.85] text-[#14110d]">{s.n}</div>
+								<h3 className="font-poster mt-6 text-[1.75rem] leading-none">{s.title}</h3>
+								<p className="mt-3 text-[15px] leading-relaxed text-[#2f2a22]">{s.text}</p>
 							</div>
 						))}
 					</div>
-					<div className="border-t border-[#14110d]/15" />
 				</div>
 			</section>
 
@@ -196,7 +205,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="mx-auto max-w-3xl">
 					<div className="mb-10">
 						<Label>FREQUENTLY ASKED QUESTIONS</Label>
-						<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">Curious about AlwaysBro? We got you.</h2>
+						<h2 className="font-poster text-[2.4rem] leading-none sm:text-[3.6rem]">Curious about AlwaysBro? We got you.</h2>
 					</div>
 					{FAQ.map((f, i) => (
 						<div key={f.q} className="border-t border-white/10 last:border-b">
@@ -214,7 +223,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<SilkField intensity={1.25} />
 				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,#0b0b0d_26%,transparent_78%)]" />
 				<div className="relative px-5">
-					<h2 className="text-4xl font-medium leading-tight tracking-[-0.03em] sm:text-6xl">
+					<h2 className="font-poster text-[3rem] leading-[1] sm:text-[5.5rem]">
 						Start building
 						<br />
 						<span style={{ color: ACCENT }}>with AlwaysBro today.</span>
@@ -233,7 +242,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 						<div className="order-first text-center md:order-none">
 							<p lang="hi" className="text-sm tracking-[0.2em] text-[#8a5a12]">नमस्ते</p>
-							<p className="mt-2 text-4xl font-medium leading-[1.05] tracking-[-0.04em] sm:text-5xl">
+							<p className="mt-2 font-poster text-[2.6rem] leading-[1] sm:text-[3.6rem]">
 								Cooked up in India.
 								<br />
 								<span className="relative inline-block">
