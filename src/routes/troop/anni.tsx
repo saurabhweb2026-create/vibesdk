@@ -191,7 +191,7 @@ export default function AnniPage() {
 	const open = status?.chats.find((c) => c.id === openId) ?? null;
 
 	return (
-		<div className="mx-auto max-w-4xl px-5 py-10 text-white">
+		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Anni - AlwaysBro</title>
 			<TroopHeader person="anni" name="Anni" color={GREEN} role="WhatsApp" line="I answer the customers who message you from your ads, day and night." />
 			{error && <div className={PANEL}>{error}</div>}

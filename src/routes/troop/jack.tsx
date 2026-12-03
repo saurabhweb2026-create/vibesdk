@@ -157,7 +157,7 @@ export default function JackPage() {
 	};
 
 	return (
-		<div className="mx-auto max-w-4xl px-5 py-10 text-white">
+		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Maria - AlwaysBro</title>
 			<TroopHeader person="maria" name="Maria" color={LIME} role="Customer support" line="Teach me your business and I will answer your customers." />
 			{error && <div className={PANEL}>{error}</div>}

@@ -102,7 +102,7 @@ export default function WardrobePage() {
 	const current = slot in trying ? trying[slot] ?? null : worn[slot] ?? null;
 
 	return (
-		<div className="mx-auto max-w-5xl px-5 py-8 text-white">
+		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Wardrobe - AlwaysBro</title>
 			<h1 className="text-future text-4xl font-medium tracking-[-0.03em]">Wardrobe</h1>
 			<p className="mt-1 text-sm text-white/60">Mix tops, jeans, shoes and hats. Try everything for free and pay credits only for what you keep.</p>

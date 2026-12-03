@@ -565,6 +565,14 @@
 	background-clip: text;
 }
 
+@layer base {
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.035em;
+	}
+}
+
 .font-label {
 	font-family: 'Departure Mono', ui-monospace, monospace;
 	text-transform: uppercase;
@@ -593,15 +601,12 @@ body {
 	transition: background 0.6s ease;
 }
 
-/* Let the backdrop show through the app shell, with the sidebar as frosted glass. */
+/* Let the backdrop show through the app shell. */
 html[data-mode='dark'] main.bg-kumo-canvas,
 html[data-mode='dark'] main.bg-kumo-canvas > div.bg-kumo-canvas {
 	background: transparent;
 }
 
-html[data-mode='dark'] .vibesdk-sidebar-wrapper {
-	--sidebar-bg: rgb(0 0 0 / 0.42);
-}
 
 /* While Bob is talking the app runs in the right half (bottom on phones). */
 body.voice-split #root {

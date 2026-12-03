@@ -138,7 +138,7 @@ export default function LouiePage() {
 	};
 
 	return (
-		<div className="mx-auto max-w-4xl px-5 py-10 text-white">
+		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>John - AlwaysBro</title>
 			<TroopHeader person="john" name="John" color={PINK} role="Ads" line="Tell me about your business and I will plan, make and post your content." />
 			{error && <div className={PANEL}>{error}</div>}

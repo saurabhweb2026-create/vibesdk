@@ -1,3 +1,4 @@
+import { SilkField } from '@/components/brand/silk-field';
 import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY, THEMES, THEME_STORAGE_KEY } from '@/lib/themes';
 import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
@@ -235,23 +236,22 @@ export default function Home() {
 	return (
 		<div className="relative flex flex-col items-center w-full min-h-full">
 			<title>Build</title>
-			<div className="home-atmosphere" aria-hidden>
-				<div className="home-atmosphere__spotlight" />
-			</div>
 			<LayoutGroup>
-				<div className="w-full max-w-3xl px-5 sm:px-6">
+				<div className="w-full max-w-5xl px-3 sm:px-6">
 					<motion.div
+						data-mode="dark"
 						layout
 						transition={{
 							layout: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
 						}}
 						className={cn(
-							'flex flex-col items-stretch z-10 w-full',
-							discoverReady
-								? 'mt-28 sm:mt-36'
-								: 'mt-[18vh] sm:mt-[22vh] md:mt-[26vh]',
+							'relative flex flex-col items-stretch z-10 w-full overflow-hidden rounded-[1.75rem] bg-[#0b0b0d] px-4 pb-10 pt-14 text-white sm:px-10 sm:pt-20',
+							discoverReady ? 'mt-6' : 'mt-6 sm:mt-10',
 						)}
 					>
+						<SilkField intensity={0.9} />
+						<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,#0b0b0d_30%,transparent_85%)]" />
+						<div className="relative mx-auto flex w-full max-w-3xl flex-col items-stretch">
 						<div className="mb-6 sm:mb-7 grid gap-2">
 							<h1 className="w-full text-center font-display text-future text-[clamp(2rem,5.5vw,3.25rem)] font-medium leading-[1.1] tracking-[-0.03em] z-20">
 								<span className="mb-1 block text-emerald-700 dark:text-[#8bf0c4]">
@@ -305,6 +305,7 @@ export default function Home() {
 								if (theme) setQuery(`[theme:${theme.id}] Build my website using the ${theme.name} theme. `);
 							}}
 						/>
+						</div>
 					</motion.div>
 				</div>
 

@@ -263,7 +263,7 @@ export function AppSidebar() {
 	};
 
 	return (
-		<Sidebar className="[--sidebar-bg:var(--color-kumo-canvas)]">
+		<Sidebar data-mode="dark" className="text-white [--sidebar-bg:#0b0b0d]">
 			<Sidebar.Header
 				className={cn(
 					'h-12',

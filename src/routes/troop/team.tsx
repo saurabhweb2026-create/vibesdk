@@ -166,7 +166,7 @@ export default function TeamPage() {
 	useEffect(reload, [reload]);
 
 	return (
-		<div className="mx-auto max-w-5xl px-5 py-8 text-white">
+		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Your team - AlwaysBro</title>
 			<h1 className="text-future text-4xl font-medium tracking-[-0.03em]">Your team</h1>
 			<Link to="/wardrobe" className="font-label mt-4 inline-block rounded-full border border-[#8bf0c4]/50 px-4 py-1.5 text-[11px] text-[#8bf0c4] hover:bg-[#8bf0c4]/10">Open wardrobe</Link>
