@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { isLightDevice } from '@/lib/motion';
 
-interface Ribbon {
+interface Wave {
 	y: number;
 	amp: number;
 	freq: number;
@@ -10,14 +10,14 @@ interface Ribbon {
 	color: string;
 }
 
-const RIBBONS: Ribbon[] = [
-	{ y: 0.3, amp: 0.07, freq: 1.3, speed: 0.12, phase: 0, color: '245,176,65' },
-	{ y: 0.45, amp: 0.09, freq: 1.0, speed: -0.09, phase: 1.7, color: '139,240,196' },
-	{ y: 0.58, amp: 0.08, freq: 1.6, speed: 0.1, phase: 3.1, color: '236,100,140' },
-	{ y: 0.7, amp: 0.1, freq: 0.9, speed: -0.07, phase: 4.6, color: '129,140,248' },
+const WAVES: Wave[] = [
+	{ y: 0.58, amp: 0.1, freq: 1.1, speed: 0.55, phase: 0, color: '245,176,65' },
+	{ y: 0.68, amp: 0.12, freq: 0.9, speed: -0.45, phase: 2.1, color: '236,100,140' },
+	{ y: 0.78, amp: 0.1, freq: 1.3, speed: 0.4, phase: 4.2, color: '139,240,196' },
+	{ y: 0.88, amp: 0.08, freq: 1.0, speed: -0.35, phase: 5.6, color: '129,140,248' },
 ];
 
-/** Threads of colour drifting like silk, in marigold, emerald, rose and indigo. */
+/** Layered silk waves rolling across the surface in marigold, rose, emerald and indigo. */
 export function SilkField({ className = '', intensity = 1 }: { className?: string; intensity?: number }) {
 	const ref = useRef<HTMLCanvasElement>(null);
 
@@ -27,49 +27,68 @@ export function SilkField({ className = '', intensity = 1 }: { className?: strin
 		if (!canvas || !ctx) return;
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const light = isLightDevice();
-		const dpr = light ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-		const frameMs = light ? 60 : 40;
-		const threads = light ? 8 : 14;
-		const step = light ? 14 : 8;
+		const dpr = Math.min(window.devicePixelRatio || 1, light ? 2 : 1.5);
+		const frameMs = light ? 42 : 32;
 		let w = 0;
 		let h = 0;
 		let raf = 0;
 		let last = 0;
 		let t = 0;
 
-		const resize = () => {
-			w = canvas.clientWidth;
-			h = canvas.clientHeight;
-			canvas.width = Math.floor(w * dpr);
-			canvas.height = Math.floor(h * dpr);
-			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			draw();
+		const waveY = (wave: Wave, x: number, lane: number, spread: number): number => {
+			const u = x / w;
+			const stretch = w < 600 ? 0.7 : 1;
+			const f = wave.freq * stretch;
+			return (
+				h * (wave.y + lane * spread) +
+				Math.sin(u * Math.PI * 2 * f + t * wave.speed + wave.phase) * h * wave.amp +
+				Math.sin(u * Math.PI * 3.3 * f - t * wave.speed * 0.7 + wave.phase * 1.3) * h * wave.amp * 0.35
+			);
 		};
 
 		const draw = () => {
+			if (!w || !h) return;
 			ctx.clearRect(0, 0, w, h);
-			ctx.lineWidth = 1;
-			for (const r of RIBBONS) {
-				const grad = ctx.createLinearGradient(0, 0, w, 0);
-				grad.addColorStop(0, `rgba(${r.color},0)`);
-				grad.addColorStop(0.5, `rgba(${r.color},${0.34 * intensity})`);
-				grad.addColorStop(1, `rgba(${r.color},0)`);
-				ctx.strokeStyle = grad;
-				for (let k = 0; k < threads; k += 1) {
-					const spread = (k - threads / 2) * 0.012;
+			const step = Math.max(6, Math.round(w / 90));
+			for (const wave of WAVES) {
+				const fill = ctx.createLinearGradient(0, h * (wave.y - wave.amp), 0, h);
+				fill.addColorStop(0, `rgba(${wave.color},${0.2 * intensity})`);
+				fill.addColorStop(1, `rgba(${wave.color},0)`);
+				ctx.beginPath();
+				ctx.moveTo(0, h);
+				for (let x = 0; x <= w + step; x += step) ctx.lineTo(x, waveY(wave, x, 0, 0));
+				ctx.lineTo(w + step, h);
+				ctx.closePath();
+				ctx.fillStyle = fill;
+				ctx.fill();
+
+				const edge = ctx.createLinearGradient(0, 0, w, 0);
+				edge.addColorStop(0, `rgba(${wave.color},0.1)`);
+				edge.addColorStop(0.5, `rgba(${wave.color},${Math.min(0.85, 0.7 * intensity)})`);
+				edge.addColorStop(1, `rgba(${wave.color},0.1)`);
+				ctx.strokeStyle = edge;
+				for (let lane = 0; lane < 3; lane += 1) {
+					ctx.lineWidth = lane === 0 ? 1.8 : 1;
+					ctx.globalAlpha = lane === 0 ? 1 : 0.55;
 					ctx.beginPath();
 					for (let x = 0; x <= w + step; x += step) {
-						const u = x / w;
-						const y =
-							h * (r.y + spread) +
-							Math.sin(u * Math.PI * 2 * r.freq + t * r.speed * 6 + r.phase + k * 0.09) * h * r.amp +
-							Math.sin(u * Math.PI * 3.1 * r.freq - t * r.speed * 4 + r.phase) * h * r.amp * 0.4;
+						const y = waveY(wave, x, lane, 0.012);
 						if (x === 0) ctx.moveTo(x, y);
 						else ctx.lineTo(x, y);
 					}
 					ctx.stroke();
 				}
+				ctx.globalAlpha = 1;
 			}
+		};
+
+		const resize = () => {
+			w = canvas.clientWidth;
+			h = canvas.clientHeight;
+			canvas.width = Math.max(1, Math.floor(w * dpr));
+			canvas.height = Math.max(1, Math.floor(h * dpr));
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			draw();
 		};
 
 		const frame = (now: number) => {

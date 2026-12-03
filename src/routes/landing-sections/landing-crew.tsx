@@ -85,7 +85,7 @@ export function LandingCrew() {
 								<span className="flex flex-col gap-1 pb-2">
 									<span className="flex items-center gap-2">
 										<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
-										<span className={`text-[1.6rem] font-medium leading-none tracking-[-0.04em] transition-colors ${on ? 'text-black' : 'text-black/40'}`}>{m.name}</span>
+										<span className={`text-[1.6rem] font-medium leading-none tracking-[-0.025em] transition-colors ${on ? 'text-black' : 'text-black/40'}`}>{m.name}</span>
 									</span>
 									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-black/65' : 'text-black/35'}`}>{m.role}</span>
 								</span>

@@ -115,7 +115,7 @@ function PostArt({ post, large = false }: { post: Post; large?: boolean }) {
 			<div className="absolute -right-6 -top-6 size-24 rounded-full bg-white/25 blur-[1px]" />
 			<div className="absolute -bottom-8 -left-4 size-28 rounded-full bg-black/15" />
 			<div className={`absolute inset-0 flex flex-col justify-end ${large ? 'p-5' : 'p-2.5 pr-8'}`}>
-				<div className={`font-medium leading-[1.02] tracking-[-0.03em] ${large ? 'text-3xl' : 'text-[15px]'}`}>{post.headline}</div>
+				<div className={`font-medium leading-[1.02] tracking-[-0.02em] ${large ? 'text-3xl' : 'text-[15px]'}`}>{post.headline}</div>
 				{large && <div className="font-label mt-2 text-[10px] opacity-70">Sharma Sweets, Jaipur</div>}
 			</div>
 			{reel && (
@@ -378,7 +378,7 @@ export function AnniScene({ onInteract }: SceneProps) {
 					</div>
 					<div className="relative aspect-[16/9]" style={{ background: 'linear-gradient(135deg, #1d4ed8, #0ea5e9 60%, #67e8f9)' }}>
 						<div className="absolute inset-0 flex flex-col justify-end p-3.5 text-white">
-							<div className="text-xl font-medium leading-none tracking-[-0.03em]">Festive kurta sale</div>
+							<div className="text-xl font-medium leading-none tracking-[-0.02em]">Festive kurta sale</div>
 							<div className="mt-1 text-xs opacity-85">Blue kurta, from ₹1,499</div>
 						</div>
 					</div>

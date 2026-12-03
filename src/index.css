@@ -46,11 +46,11 @@
 
 @theme {
 	--font-sans:
-		'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+		'Fira Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
 		'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-	--font-display: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
 	--font-funky-mono: var(--font-sans);
-	--font-mono: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
 
 	--color-brand: #4f46e5;
 	--color-text: #000;
@@ -544,9 +544,25 @@
 }
 
 @font-face {
-	font-family: 'DM Sans';
-	src: url('/fonts/DMSans-Variable.woff') format('woff');
-	font-weight: 100 1000;
+	font-family: 'Fira Sans';
+	src: url('/fonts/FiraSans-Regular.woff') format('woff');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Fira Sans';
+	src: url('/fonts/FiraSans-Medium.woff') format('woff');
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Fira Sans';
+	src: url('/fonts/FiraSans-SemiBold.woff') format('woff');
+	font-weight: 600 800;
 	font-style: normal;
 	font-display: swap;
 }
@@ -569,7 +585,7 @@
 	h1,
 	h2,
 	h3 {
-		letter-spacing: -0.035em;
+		letter-spacing: -0.02em;
 	}
 }
 

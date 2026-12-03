@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { SilkField } from './silk-field';
+import { MandalaField } from './mandala-field';
 import { BrandLogo } from './brand-mark';
 import { WavingCharacter } from './waving-character';
 
@@ -69,7 +69,7 @@ export function SplashScreen() {
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
 				>
-					<SilkField intensity={1.1} />
+					<MandalaField intensity={1.2} anchor={0.5} />
 					<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(11,11,13,0.65)_0%,transparent_70%)]" />
 					<button type="button" onClick={finish} className="font-label absolute right-6 top-6 text-[11px] text-white/40 transition-colors hover:text-white">Skip</button>
 					<AnimatePresence mode="wait">
@@ -80,7 +80,7 @@ export function SplashScreen() {
 								exit={{ opacity: 0, y: -10 }}
 								transition={{ duration: 0.3 }}
 							>
-								<p className="min-h-[1.5em] text-center text-4xl font-medium tracking-[-0.035em] sm:text-7xl">
+								<p className="min-h-[1.5em] text-center text-4xl font-medium tracking-[-0.025em] sm:text-7xl">
 									<span className="font-label mb-5 block min-h-[1.2em] text-xs font-normal text-[#8bf0c4]/80 sm:text-sm">{FULL_TEXT.slice(0, Math.min(typed, LEAD.length))}</span>
 									{typed > LEAD.length + 1 && FULL_TEXT.slice(LEAD.length + 1, typed)}
 									<span className="ml-0.5 inline-block w-[2px] animate-pulse bg-[#8bf0c4] align-middle">&nbsp;</span>
@@ -113,7 +113,7 @@ export function SplashScreen() {
 								>
 									<BrandLogo className="size-32" />
 								</motion.span>
-								<span className="text-5xl font-medium tracking-[-0.04em] sm:text-7xl">
+								<span className="text-5xl font-medium tracking-[-0.025em] sm:text-7xl">
 									Always<span className="text-[#8bf0c4]">Bro</span>
 								</span>
 								<div className="mt-2 flex items-end gap-4 sm:gap-8">

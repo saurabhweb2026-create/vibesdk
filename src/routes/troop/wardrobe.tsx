@@ -104,7 +104,7 @@ export default function WardrobePage() {
 	return (
 		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Wardrobe - AlwaysBro</title>
-			<h1 className="text-future text-4xl font-medium tracking-[-0.03em]">Wardrobe</h1>
+			<h1 className="text-future text-4xl font-medium tracking-[-0.02em]">Wardrobe</h1>
 			<p className="mt-1 text-sm text-white/60">Mix tops, jeans, shoes and hats. Try everything for free and pay credits only for what you keep.</p>
 			{error && <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm">{error}</div>}
 			{data && member && (

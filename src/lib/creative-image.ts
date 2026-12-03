@@ -29,7 +29,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
 	return lines;
 }
 
-const FONT = '"DM Sans", Inter, system-ui, sans-serif';
+const FONT = '"Fira Sans", Inter, system-ui, sans-serif';
 
 function luminance(hex: string): number {
 	const n = parseInt(hex.replace('#', ''), 16);

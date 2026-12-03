@@ -34,7 +34,7 @@ function SectionHead({ label, before, accent, after = '', text }: { label: strin
 	return (
 		<div className="mx-auto mb-14 max-w-3xl px-5 text-center">
 			<p className="mb-3 text-lg font-medium tracking-[-0.02em] text-[#2f5bea] sm:text-xl">{label}</p>
-			<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.045em] text-black [text-wrap:balance] sm:text-[3.2rem]">
+			<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.025em] text-black [text-wrap:balance] sm:text-[3.2rem]">
 				{before} <span className="text-[#2f5bea]">{accent}</span>
 				{after}
 			</h2>
@@ -114,7 +114,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					transition={{ duration: 0.6 }}
 					className="relative mx-auto max-w-3xl px-5 pb-24 pt-24 text-center sm:pt-32"
 				>
-					<h1 className="text-future text-[clamp(2.4rem,6.5vw,4.6rem)] font-medium leading-[1.05] tracking-[-0.03em]">
+					<h1 className="text-future text-[clamp(2.4rem,6.5vw,4.6rem)] font-medium leading-[1.05] tracking-[-0.02em]">
 						Describe your idea.
 						<br />
 						Your AI team <span style={{ color: ACCENT }}>runs the rest.</span>
@@ -154,7 +154,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			<section id="templates" className="bg-[#0b0b0d] py-24">
 				<div className="mx-auto mb-10 max-w-4xl px-5 text-center">
 					<Label>TEMPLATES</Label>
-					<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.045em] [text-wrap:balance] sm:text-[3.2rem]">Start from a look you like</h2>
+					<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.025em] [text-wrap:balance] sm:text-[3.2rem]">Start from a look you like</h2>
 					<p className="mt-4 text-white/55">Pick one and Jack builds your site on it, with your words and pictures.</p>
 				</div>
 				<LandingShowcase onPick={pickTheme} />
@@ -167,7 +167,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						{STEPS.map((s) => (
 							<div key={s.n} className="rounded-2xl bg-[#f7f7f7] px-6 py-8">
 								<div className="font-label text-xs text-[#2f5bea]">{s.n}</div>
-								<h3 className="mt-6 text-[1.4rem] font-medium leading-tight tracking-[-0.035em] text-black">{s.title}</h3>
+								<h3 className="mt-6 text-[1.4rem] font-medium leading-tight tracking-[-0.025em] text-black">{s.title}</h3>
 								<p className="mt-3 text-[15px] leading-relaxed text-[#6b6b6b]">{s.text}</p>
 							</div>
 						))}
@@ -186,7 +186,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="mx-auto max-w-3xl">
 					<div className="mb-10">
 						<Label>FREQUENTLY ASKED QUESTIONS</Label>
-						<h2 className="text-[2rem] font-medium leading-[1.1] tracking-[-0.045em] [text-wrap:balance] sm:text-[3rem]">Curious about AlwaysBro? We got you.</h2>
+						<h2 className="text-[2rem] font-medium leading-[1.1] tracking-[-0.025em] [text-wrap:balance] sm:text-[3rem]">Curious about AlwaysBro? We got you.</h2>
 					</div>
 					{FAQ.map((f, i) => (
 						<div key={f.q} className="border-t border-white/10 last:border-b">
@@ -205,7 +205,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					<SilkField intensity={1.25} />
 					<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,#0b0b0d_30%,transparent_80%)]" />
 					<div className="relative px-5">
-						<h2 className="text-[2.4rem] font-medium leading-[1.05] tracking-[-0.045em] text-white sm:text-[3.4rem]">
+						<h2 className="text-[2.4rem] font-medium leading-[1.05] tracking-[-0.025em] text-white sm:text-[3.4rem]">
 							Start building
 							<br />
 							<span style={{ color: ACCENT }}>with AlwaysBro today.</span>
@@ -225,7 +225,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 						<div className="order-first text-center md:order-none">
 							<p lang="hi" className="text-sm tracking-[0.2em] text-[#8a5a12]">नमस्ते</p>
-							<p className="mt-2 text-[2.4rem] font-medium leading-[1.04] tracking-[-0.05em] sm:text-[3.4rem]">
+							<p className="mt-2 text-[2.4rem] font-medium leading-[1.04] tracking-[-0.025em] sm:text-[3.4rem]">
 								Cooked up in India.
 								<br />
 								<span className="relative inline-block">

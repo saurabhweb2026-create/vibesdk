@@ -31,7 +31,7 @@ const HEIGHT = 1280;
 const MIN_SECONDS = 8;
 const MAX_SECONDS = 15;
 const FADE_SECONDS = 0.4;
-const FONT = '"DM Sans", Inter, system-ui, sans-serif';
+const FONT = '"Fira Sans", Inter, system-ui, sans-serif';
 const PALETTES: Array<[string, string]> = [
 	['#1e1b4b', '#4f46e5'],
 	['#500724', '#ec4899'],

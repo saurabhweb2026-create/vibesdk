@@ -87,7 +87,7 @@ export function TroopHeader({ person, name, color, role, line }: { person: Troop
 						<span className="size-1.5 rounded-full" style={{ background: color }} />
 						{name} / {role}
 					</div>
-					<h1 className="mt-4 text-3xl font-medium leading-[1.08] tracking-[-0.035em] text-white sm:text-4xl">{line}</h1>
+					<h1 className="mt-4 text-3xl font-medium leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl">{line}</h1>
 				</div>
 				<div className="hidden shrink-0 sm:block">
 					<WavingCharacter person={person} color={color} className="h-52" />

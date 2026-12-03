@@ -69,12 +69,12 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 							<div className="flex items-start justify-between gap-2">
 								<div>
 									<div className="font-label text-[10px] tracking-[0.18em]" style={{ color: plan.color === '#f59e0b' ? '#b45309' : plan.color }}>{plan.tag}</div>
-									<h3 className={`mt-1.5 font-medium leading-none tracking-[-0.04em] text-black transition-all duration-500 ${on ? 'text-4xl' : 'text-xl'}`}>{plan.name}</h3>
+									<h3 className={`mt-1.5 font-medium leading-none tracking-[-0.025em] text-black transition-all duration-500 ${on ? 'text-4xl' : 'text-xl'}`}>{plan.name}</h3>
 								</div>
 								{best && on && <span className="font-label rounded-full bg-[#14110d] px-2.5 py-1 text-[9px] text-[#fbbf24]">Best value</span>}
 							</div>
 							<div className="mt-3 flex items-baseline gap-1">
-								<span className={`font-medium leading-none tracking-[-0.05em] text-black transition-all duration-500 ${on ? 'text-6xl' : 'text-3xl'}`}>{formatRupees(plan.priceInr)}</span>
+								<span className={`font-medium leading-none tracking-[-0.025em] text-black transition-all duration-500 ${on ? 'text-6xl' : 'text-3xl'}`}>{formatRupees(plan.priceInr)}</span>
 								<span className="text-sm text-[#6b6459]">/ mo</span>
 							</div>
 
@@ -112,11 +112,11 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 					<div className="mt-3 flex items-end gap-3">
 						<div>
 							<div className="text-xs text-[#6b6459]">One by one</div>
-							<div className="text-2xl font-medium tracking-[-0.04em] text-black/45 line-through decoration-[#b45309]/70">{formatRupees(SEPARATE_TOTAL)}</div>
+							<div className="text-2xl font-medium tracking-[-0.025em] text-black/45 line-through decoration-[#b45309]/70">{formatRupees(SEPARATE_TOTAL)}</div>
 						</div>
 						<div>
 							<div className="text-xs text-[#6b6459]">All in one</div>
-							<div className="text-2xl font-medium tracking-[-0.04em] text-black">{ALL_IN_ONE ? formatRupees(ALL_IN_ONE.priceInr) : ''}</div>
+							<div className="text-2xl font-medium tracking-[-0.025em] text-black">{ALL_IN_ONE ? formatRupees(ALL_IN_ONE.priceInr) : ''}</div>
 						</div>
 						<div className="font-label mb-1 ml-auto rounded-full bg-[#fbbf24] px-3 py-1 text-[10px] text-[#14110d]">You keep {formatRupees(SEPARATE_TOTAL - (ALL_IN_ONE?.priceInr ?? 0))}</div>
 					</div>
