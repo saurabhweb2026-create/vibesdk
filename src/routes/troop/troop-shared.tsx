@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { PLAN_SPECS, formatRupees, type PaidPlanId } from 'shared/pricing';
 import { apiClient, type TroopSitesData } from '@/lib/api-client';
 import { openUpgrade } from '@/lib/upgrade';
-import { MandalaField } from '@/components/brand/mandala-field';
+import { SilkField } from '@/components/brand/silk-field';
 import { WavingCharacter, type TroopPerson } from '@/components/brand/waving-character';
 
 export const PANEL = 'rounded-[1.75rem] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.02] p-6 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.9)]';
@@ -78,7 +78,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 export function TroopHeader({ person, name, color, role, line }: { person: TroopPerson; name: string; color: string; role: string; line: string }) {
 	return (
 		<div className="relative mb-8 overflow-hidden rounded-[2rem] border border-white/10 bg-[#0e0f12] px-6 pt-8 sm:px-10">
-			<MandalaField anchor={0.5} intensity={0.9} />
+			<SilkField intensity={0.9} />
 			<div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at 88% 70%, ${color}38, transparent 62%)` }} />
 			<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_45%,#0b0b0d_22%,transparent_78%)]" />
 			<div className="relative flex items-end justify-between gap-6">

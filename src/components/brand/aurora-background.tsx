@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { apiClient } from '@/lib/api-client';
-import { MandalaField } from './mandala-field';
+import { SilkField } from './silk-field';
 import { setActiveSkin, useActiveSkin } from '@/lib/skins';
 import { useTheme } from '@/contexts/theme-context';
 
-/** The slowly turning rangoli behind the whole app. The base colour follows the chosen look. */
+/** Flowing silk threads behind the whole app. The base colour follows the chosen look. */
 export function AuroraBackground() {
 	const skin = useActiveSkin();
 	const { user } = useAuth();
@@ -37,7 +37,7 @@ export function AuroraBackground() {
 
 	return (
 		<div aria-hidden className="aurora">
-			{resolvedTheme === 'dark' && <MandalaField anchor={0.5} intensity={0.55} maxRadius={230} />}
+			{resolvedTheme === 'dark' && <SilkField intensity={0.7} />}
 		</div>
 	);
 }

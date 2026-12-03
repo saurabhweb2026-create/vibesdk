@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BrandLogo, BrandName } from '@/components/brand/brand-mark';
-import { MandalaField } from '@/components/brand/mandala-field';
+import { SilkField } from '@/components/brand/silk-field';
 import { Bunting, IndianSkyline } from '@/components/brand/indian-skyline';
 import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
@@ -91,7 +91,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section className="relative overflow-hidden">
 				<div className="pointer-events-none absolute inset-0">
-					<MandalaField anchor={0.46} />
+					<SilkField />
 				</div>
 				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(11,11,13,0.75)_18%,transparent_68%)]" />
 				<motion.div
@@ -200,7 +200,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			</section>
 
 			<section className="relative overflow-hidden border-t border-white/[0.06] bg-[#0b0b0d] py-32 text-center">
-				<MandalaField anchor={0.5} intensity={1.25} />
+				<SilkField intensity={1.25} />
 				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,#0b0b0d_26%,transparent_78%)]" />
 				<div className="relative px-5">
 					<h2 className="text-4xl font-medium leading-tight tracking-[-0.03em] sm:text-6xl">
