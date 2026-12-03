@@ -565,42 +565,6 @@
 	background-clip: text;
 }
 
-@font-face {
-	font-family: 'Anton';
-	src: url('/fonts/Anton-Regular.woff') format('woff');
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'Lora';
-	src: url('/fonts/Lora-Variable.woff') format('woff');
-	font-weight: 400 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: 'Lora';
-	src: url('/fonts/Lora-Italic-Variable.woff') format('woff');
-	font-weight: 400 700;
-	font-style: italic;
-	font-display: swap;
-}
-
-.font-poster {
-	font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
-	font-weight: 400;
-	text-transform: uppercase;
-	letter-spacing: 0.012em;
-}
-
-.font-serif-display {
-	font-family: 'Lora', Georgia, 'Times New Roman', serif;
-	font-optical-sizing: auto;
-}
-
 .font-label {
 	font-family: 'Departure Mono', ui-monospace, monospace;
 	text-transform: uppercase;

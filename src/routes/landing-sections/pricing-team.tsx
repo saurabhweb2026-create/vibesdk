@@ -61,20 +61,20 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 									setOpen(i);
 								}
 							}}
-							className={`group relative flex min-h-[26rem] cursor-pointer flex-col overflow-hidden rounded-2xl border-2 border-[#14110d] p-6 outline-none transition-[flex-grow,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#14110d] lg:min-h-0 lg:flex-1 lg:basis-0 ${on ? 'lg:flex-[3.1] shadow-[8px_8px_0_#14110d]' : 'lg:flex-[1] shadow-[4px_4px_0_#14110d] hover:-translate-y-1'}`}
+							className={`group relative flex min-h-[26rem] cursor-pointer flex-col overflow-hidden rounded-2xl p-6 outline-none transition-[flex-grow,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#14110d] lg:min-h-0 lg:flex-1 lg:basis-0 ${on ? 'lg:flex-[3.1] ring-1 ring-black' : 'lg:flex-[1] hover:bg-[#f0f0f0]'}`}
 							style={{
-								background: on ? `linear-gradient(160deg, ${plan.color}40, #fffdf8 70%)` : '#fffdf8',
+								background: on ? `linear-gradient(165deg, ${plan.color}22, #f7f7f7 60%)` : '#f7f7f7',
 							}}
 						>
 							<div className="flex items-start justify-between gap-2">
 								<div>
 									<div className="font-label text-[10px] tracking-[0.18em]" style={{ color: plan.color === '#f59e0b' ? '#b45309' : plan.color }}>{plan.tag}</div>
-									<h3 className={`font-poster mt-1.5 leading-none text-[#14110d] transition-all duration-500 ${on ? 'text-[2.6rem]' : 'text-[1.6rem]'}`}>{plan.name}</h3>
+									<h3 className={`mt-1.5 font-medium leading-none tracking-[-0.04em] text-black transition-all duration-500 ${on ? 'text-4xl' : 'text-xl'}`}>{plan.name}</h3>
 								</div>
 								{best && on && <span className="font-label rounded-full bg-[#14110d] px-2.5 py-1 text-[9px] text-[#fbbf24]">Best value</span>}
 							</div>
 							<div className="mt-3 flex items-baseline gap-1">
-								<span className={`font-poster leading-none text-[#14110d] transition-all duration-500 ${on ? 'text-6xl' : 'text-3xl'}`}>{formatRupees(plan.priceInr)}</span>
+								<span className={`font-medium leading-none tracking-[-0.05em] text-black transition-all duration-500 ${on ? 'text-6xl' : 'text-3xl'}`}>{formatRupees(plan.priceInr)}</span>
 								<span className="text-sm text-[#6b6459]">/ mo</span>
 							</div>
 
@@ -94,7 +94,7 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 										e.stopPropagation();
 										onChoose(plan);
 									}}
-									className="mt-6 rounded-full border-2 border-[#14110d] bg-[#fbbf24] px-6 py-2.5 text-sm font-semibold text-[#14110d] shadow-[3px_3px_0_#14110d] transition-all hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#14110d] active:translate-y-0 active:shadow-[1px_1px_0_#14110d]"
+									className="mt-6 rounded-full bg-black px-6 py-2.5 text-sm font-medium text-white transition-transform hover:scale-[1.03] active:scale-95"
 								>
 									Choose {plan.name}
 								</button>
@@ -107,26 +107,26 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 			</div>
 
 			<div className="mt-6 grid gap-3 md:grid-cols-[1.3fr_1fr_1fr]">
-				<div className="rounded-2xl border-2 border-[#14110d] bg-[#fffdf8] p-5 shadow-[4px_4px_0_#14110d]">
+				<div className="rounded-2xl bg-[#f7f7f7] p-5">
 					<div className="font-label text-[10px] tracking-[0.18em] text-[#6b6459]">The maths</div>
 					<div className="mt-3 flex items-end gap-3">
 						<div>
 							<div className="text-xs text-[#6b6459]">One by one</div>
-							<div className="font-poster text-3xl text-[#14110d]/50 line-through decoration-[#b45309]/70">{formatRupees(SEPARATE_TOTAL)}</div>
+							<div className="text-2xl font-medium tracking-[-0.04em] text-black/45 line-through decoration-[#b45309]/70">{formatRupees(SEPARATE_TOTAL)}</div>
 						</div>
 						<div>
 							<div className="text-xs text-[#6b6459]">All in one</div>
-							<div className="font-poster text-3xl text-[#14110d]">{ALL_IN_ONE ? formatRupees(ALL_IN_ONE.priceInr) : ''}</div>
+							<div className="text-2xl font-medium tracking-[-0.04em] text-black">{ALL_IN_ONE ? formatRupees(ALL_IN_ONE.priceInr) : ''}</div>
 						</div>
 						<div className="font-label mb-1 ml-auto rounded-full bg-[#fbbf24] px-3 py-1 text-[10px] text-[#14110d]">You keep {formatRupees(SEPARATE_TOTAL - (ALL_IN_ONE?.priceInr ?? 0))}</div>
 					</div>
 				</div>
-				<div className="rounded-2xl border-2 border-[#14110d] bg-[#fffdf8] p-5 shadow-[4px_4px_0_#14110d] text-sm text-[#4a443a]">
-					<div className="font-poster text-xl text-[#14110d]">Start free</div>
+				<div className="rounded-2xl bg-[#f7f7f7] p-5 text-sm text-[#4a443a]">
+					<div className="text-base font-medium tracking-[-0.02em] text-black">Start free</div>
 					<p className="mt-1.5 leading-relaxed">{FREE_DAILY_CREDITS} free credits every day. Build and preview your website, no card needed. Going live or adding your domain needs a plan.</p>
 				</div>
-				<div className="rounded-2xl border-2 border-[#14110d] bg-[#fffdf8] p-5 shadow-[4px_4px_0_#14110d] text-sm text-[#4a443a]">
-					<div className="font-poster text-xl text-[#14110d]">What credits buy</div>
+				<div className="rounded-2xl bg-[#f7f7f7] p-5 text-sm text-[#4a443a]">
+					<div className="text-base font-medium tracking-[-0.02em] text-black">What credits buy</div>
 					<p className="mt-1.5 leading-relaxed">{CREDIT_COSTS.slice(0, 3).map((c) => `${c.label.replace(/^John |^Jack /, '')}: ${c.credits}`).join(' · ')}</p>
 				</div>
 			</div>

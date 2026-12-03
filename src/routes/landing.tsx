@@ -29,32 +29,16 @@ const FAQ = [
 	{ q: 'Who owns my website?', a: 'You do. Your content and your domain are yours.' },
 ];
 
-const TORAN = ['#e11d48', '#f59e0b', '#0d9488', '#4f46e5'];
-
-/** A short string of paper flags, the same bunting that crosses the footer. */
-function Toran({ dark = false }: { dark?: boolean }) {
-	return (
-		<div className="mx-auto mt-8 flex items-start justify-center gap-1.5" aria-hidden>
-			<span className={`mt-1.5 h-px w-12 ${dark ? 'bg-white/25' : 'bg-[#14110d]/30'}`} />
-			{Array.from({ length: 9 }, (_, i) => (
-				<span key={i} className="block size-0 border-x-[7px] border-t-[12px] border-x-transparent" style={{ borderTopColor: TORAN[i % TORAN.length] }} />
-			))}
-			<span className={`mt-1.5 h-px w-12 ${dark ? 'bg-white/25' : 'bg-[#14110d]/30'}`} />
-		</div>
-	);
-}
-
+/** Emergent-style heading: a blue kicker over a tight grotesque headline, centred on white. */
 function SectionHead({ label, before, accent, after = '', text }: { label: string; before: string; accent: string; after?: string; text: string }) {
 	return (
-		<div className="mx-auto mb-14 max-w-4xl px-5 text-center">
-			<span className="font-label mb-6 inline-block -rotate-2 bg-[#14110d] px-3.5 py-1.5 text-[11px] text-[#fbbf24] shadow-[3px_3px_0_#f59e0b]">{label}</span>
-			<h2 className="font-poster text-[2.6rem] leading-[1] [text-wrap:balance] sm:text-[4.6rem]">
-				{before}{' '}
-				<span className="relative inline-block -rotate-1 bg-[#f59e0b] px-3 pb-0.5 text-[#14110d] shadow-[4px_4px_0_#14110d]">{accent}</span>
+		<div className="mx-auto mb-14 max-w-3xl px-5 text-center">
+			<p className="mb-3 text-lg font-medium tracking-[-0.02em] text-[#2f5bea] sm:text-xl">{label}</p>
+			<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.045em] text-black [text-wrap:balance] sm:text-[3.2rem]">
+				{before} <span className="text-[#2f5bea]">{accent}</span>
 				{after}
 			</h2>
-			<p className="mx-auto mt-7 max-w-xl text-[15px] leading-relaxed text-[#5a5347] sm:text-base">{text}</p>
-			<Toran />
+			<p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[#6b6b6b] sm:text-base">{text}</p>
 		</div>
 	);
 }
@@ -162,41 +146,38 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</motion.div>
 			</section>
 
-			<section id="team" className="relative bg-[#f6f0e4] py-20 text-[#14110d]">
-				<SectionHead label="MEET YOUR TEAM" before="What can your team do" accent="for you?" text="From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live." />
+			<section id="team" className="relative bg-white py-24 text-black">
+				<SectionHead label="Meet your team" before="What can your team do" accent="for you?" text="From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live." />
 				<LandingCrew />
 			</section>
 
 			<section id="templates" className="bg-[#0b0b0d] py-24">
 				<div className="mx-auto mb-10 max-w-4xl px-5 text-center">
 					<Label>TEMPLATES</Label>
-					<h2 className="font-poster text-[2.6rem] leading-none [text-wrap:balance] sm:text-[4.2rem]">Start from a look you like</h2>
+					<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.045em] [text-wrap:balance] sm:text-[3.2rem]">Start from a look you like</h2>
 					<p className="mt-4 text-white/55">Pick one and Jack builds your site on it, with your words and pictures.</p>
 				</div>
 				<LandingShowcase onPick={pickTheme} />
 			</section>
 
-			<section className="bg-[#fbf8f2] py-24 text-[#14110d]">
+			<section className="bg-white py-24 text-black">
 				<div className="mx-auto max-w-6xl px-5">
-					<SectionHead label="HOW IT WORKS" before="From idea to customers in" accent="three steps" text="No setup calls and no jargon. You talk, your team does the work." />
-					<div className="grid gap-7 md:grid-cols-3">
-						{STEPS.map((s, i) => (
-							<div
-								key={s.n}
-								className={`group relative rounded-2xl border-2 border-[#14110d] p-7 shadow-[7px_7px_0_#14110d] transition-all duration-300 hover:-translate-y-1 hover:rotate-0 hover:shadow-[10px_10px_0_#14110d] ${['-rotate-1 bg-[#fde8b4]', 'rotate-0 bg-[#c9efdc]', 'rotate-1 bg-[#fbd0dc]'][i]}`}
-							>
-								<div className="font-poster text-[5.5rem] leading-[0.85] text-[#14110d]">{s.n}</div>
-								<h3 className="font-poster mt-6 text-[1.75rem] leading-none">{s.title}</h3>
-								<p className="mt-3 text-[15px] leading-relaxed text-[#2f2a22]">{s.text}</p>
+					<SectionHead label="How it works" before="From idea to customers in" accent="three steps" text="No setup calls and no jargon. You talk, your team does the work." />
+					<div className="grid gap-4 md:grid-cols-3">
+						{STEPS.map((s) => (
+							<div key={s.n} className="rounded-2xl bg-[#f7f7f7] px-6 py-8">
+								<div className="font-label text-xs text-[#2f5bea]">{s.n}</div>
+								<h3 className="mt-6 text-[1.4rem] font-medium leading-tight tracking-[-0.035em] text-black">{s.title}</h3>
+								<p className="mt-3 text-[15px] leading-relaxed text-[#6b6b6b]">{s.text}</p>
 							</div>
 						))}
 					</div>
 				</div>
 			</section>
 
-			<section id="plans" className="relative overflow-hidden bg-[#f6f0e4] py-24 text-[#14110d]">
+			<section id="plans" className="relative overflow-hidden bg-white py-24 text-black">
 				<div className="relative mx-auto max-w-6xl px-5">
-					<SectionHead label="PRICING" before="Simple pricing for" accent="every builder" text="Start free. Point at a teammate to see what they cost and what you get." />
+					<SectionHead label="Pricing" before="Simple pricing for" accent="every builder" text="Start free. Point at a teammate to see what they cost and what you get." />
 					<PricingTeam onChoose={(plan) => { stash(PLAN_PICK_KEY, plan.id); onEnter(); }} />
 				</div>
 			</section>
@@ -205,7 +186,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<div className="mx-auto max-w-3xl">
 					<div className="mb-10">
 						<Label>FREQUENTLY ASKED QUESTIONS</Label>
-						<h2 className="font-poster text-[2.4rem] leading-none [text-wrap:balance] sm:text-[3.6rem]">Curious about AlwaysBro? We got you.</h2>
+						<h2 className="text-[2rem] font-medium leading-[1.1] tracking-[-0.045em] [text-wrap:balance] sm:text-[3rem]">Curious about AlwaysBro? We got you.</h2>
 					</div>
 					{FAQ.map((f, i) => (
 						<div key={f.q} className="border-t border-white/10 last:border-b">
@@ -219,16 +200,18 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</div>
 			</section>
 
-			<section className="relative overflow-hidden border-t border-white/[0.06] bg-[#0b0b0d] py-32 text-center">
-				<SilkField intensity={1.25} />
-				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,#0b0b0d_26%,transparent_78%)]" />
-				<div className="relative px-5">
-					<h2 className="font-poster text-[3rem] leading-[1] sm:text-[5.5rem]">
-						Start building
-						<br />
-						<span style={{ color: ACCENT }}>with AlwaysBro today.</span>
-					</h2>
-					<button type="button" onClick={onEnter} className="mt-10 rounded-full bg-white px-8 py-3.5 text-base font-medium text-black transition-colors hover:bg-white/85">Get started free</button>
+			<section className="bg-white px-5 pb-24 pt-4">
+				<div className="relative mx-auto max-w-5xl overflow-hidden rounded-[1.25rem] bg-[#0b0b0d] py-24 text-center">
+					<SilkField intensity={1.25} />
+					<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,#0b0b0d_30%,transparent_80%)]" />
+					<div className="relative px-5">
+						<h2 className="text-[2.4rem] font-medium leading-[1.05] tracking-[-0.045em] text-white sm:text-[3.4rem]">
+							Start building
+							<br />
+							<span style={{ color: ACCENT }}>with AlwaysBro today.</span>
+						</h2>
+						<button type="button" onClick={onEnter} className="mt-9 rounded-full bg-white px-7 py-3 text-sm font-medium text-black transition-colors hover:bg-white/85">Get started free</button>
+					</div>
 				</div>
 			</section>
 
@@ -242,7 +225,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 						<div className="order-first text-center md:order-none">
 							<p lang="hi" className="text-sm tracking-[0.2em] text-[#8a5a12]">नमस्ते</p>
-							<p className="mt-2 font-poster text-[2.6rem] leading-[1] sm:text-[3.6rem]">
+							<p className="mt-2 text-[2.4rem] font-medium leading-[1.04] tracking-[-0.05em] sm:text-[3.4rem]">
 								Cooked up in India.
 								<br />
 								<span className="relative inline-block">

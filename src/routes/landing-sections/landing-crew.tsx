@@ -71,7 +71,7 @@ export function LandingCrew() {
 						<button key={m.id} type="button" onClick={() => {
 							setActive(i);
 							setTaken(false);
-						}} className="w-full border-0 border-t border-solid border-[#14110d]/12 bg-transparent py-3 text-left outline-none last:border-b focus:outline-none focus-visible:outline-none">
+						}} className="w-full border-0 border-t border-solid border-black/10 bg-transparent py-3 text-left outline-none last:border-b focus:outline-none focus-visible:outline-none">
 							<div className="flex items-end gap-4" aria-label={`${m.name}, ${m.role}`}>
 								<motion.img
 									whileHover={{ scale: 1.05, y: -4 }}
@@ -85,15 +85,15 @@ export function LandingCrew() {
 								<span className="flex flex-col gap-1 pb-2">
 									<span className="flex items-center gap-2">
 										<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
-										<span className={`font-poster text-[1.9rem] leading-none transition-colors ${on ? 'text-[#14110d]' : 'text-[#14110d]/45'}`}>{m.name}</span>
+										<span className={`text-[1.6rem] font-medium leading-none tracking-[-0.04em] transition-colors ${on ? 'text-black' : 'text-black/40'}`}>{m.name}</span>
 									</span>
-									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-[#14110d]/70' : 'text-[#14110d]/40'}`}>{m.role}</span>
+									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-black/65' : 'text-black/35'}`}>{m.role}</span>
 								</span>
 							</div>
 							<AnimatePresence initial={false}>
 								{on && (
 									<motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
-										<p className="pt-3 text-sm leading-relaxed text-[#14110d]/65">{m.text}</p>
+										<p className="pt-3 text-sm leading-relaxed text-black/60">{m.text}</p>
 										<div className="mt-4 h-px w-full bg-[#14110d]/10">
 											{!reduce && !paused && !taken && (
 												<motion.div key={active} className="h-px" style={{ background: m.color }} initial={{ width: 0 }} animate={{ width: '100%' }} transition={{ duration: ROTATE_MS / 1000, ease: 'linear' }} />
@@ -106,7 +106,7 @@ export function LandingCrew() {
 					);
 				})}
 			</div>
-			<div className="h-[30rem] w-full rounded-2xl border-2 border-[#14110d] bg-[#0b0b0d] p-1.5 shadow-[9px_9px_0_#14110d]">
+			<div className="h-[30rem] w-full rounded-2xl bg-[#0b0b0d] p-1.5">
 				<AnimatePresence mode="wait">
 					<motion.div key={CREW[active].id} className="h-full w-full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
 						<Visual onInteract={() => setTaken(true)} />
