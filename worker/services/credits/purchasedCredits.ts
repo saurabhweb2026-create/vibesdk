@@ -1,6 +1,9 @@
 // Credits, credit packs and subscription plans (Razorpay).
 // Tables are created on first use, so no migration step is needed.
 import { CREDIT_PACKS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
+import { isAdmin } from '../admin/adminStats';
+
+const ADMIN_MAX_LIVE_SITES = 1000;
 
 type Vars = Record<string, string | undefined>;
 const vars = (env: Env) => env as unknown as Vars;
@@ -205,6 +208,7 @@ export async function getAgentAccess(env: Env, userId: string): Promise<Record<A
 
 // How many websites this user may keep live (0 on the free plan).
 export async function getMaxLiveSites(env: Env, userId: string): Promise<number> {
+	if (await isAdmin(env, userId)) return ADMIN_MAX_LIVE_SITES;
 	let best = num(vars(env).PLAN_SITES_FREE, 0);
 	for (const sub of await getUserSubs(env, userId)) {
 		best = Math.max(best, planById(env, sub.plan)?.maxLiveSites ?? 0);

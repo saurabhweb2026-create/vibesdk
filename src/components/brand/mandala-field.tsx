@@ -20,7 +20,7 @@ const RINGS: Ring[] = [
 ];
 
 /** A slowly turning rangoli of petals and dots that breathes. Used on the splash screen only. */
-export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: { className?: string; intensity?: number; anchor?: number }) {
+export function MandalaField({ className = '', intensity = 1, anchor = 0.55, spin = 1 }: { className?: string; intensity?: number; anchor?: number; spin?: number }) {
 	const ref = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -68,7 +68,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 				const half = ((Math.PI * 2 * ((r0 + r1) / 2)) / ring.petals) * ring.width;
 				ctx.strokeStyle = `rgba(${ring.color},${0.2 * intensity})`;
 				ctx.save();
-				ctx.rotate(t * ring.speed);
+				ctx.rotate(t * ring.speed * spin);
 				for (let i = 0; i < ring.petals; i += 1) {
 					ctx.save();
 					ctx.rotate((i * Math.PI * 2) / ring.petals);
@@ -110,7 +110,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55 }: {
 			observer.disconnect();
 			cancelAnimationFrame(raf);
 		};
-	}, [intensity, anchor]);
+	}, [intensity, anchor, spin]);
 
 	return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }
