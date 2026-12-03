@@ -86,10 +86,11 @@ export function DomainButton({ appId }: { appId: string }) {
 			<button
 				type="button"
 				onClick={() => void openOrUpgrade()}
-				className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-sm font-medium text-white hover:bg-white/10"
+				aria-label="Domain"
+				className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-kumo-line px-2 text-sm font-medium text-text-primary hover:bg-kumo-elevated sm:px-3"
 			>
 				<GlobeIcon className="size-3.5" weight="duotone" />
-				Domain
+				<span className="max-sm:sr-only">Domain</span>
 			</button>
 			{open &&
 				createPortal(

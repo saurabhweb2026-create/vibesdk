@@ -360,7 +360,7 @@ function ChatSession() {
 					</div>
 					{app?.visibility && (
 						<Badge
-							className="shrink-0"
+							className="shrink-0 max-sm:hidden"
 							variant={
 								app.visibility === 'private'
 									? 'secondary'
@@ -406,7 +406,7 @@ function ChatSession() {
 								/>
 							}
 						>
-							Make public
+							<span className="max-sm:sr-only">Make public</span>
 						</Button>
 					)}
 					{isOwner && app?.visibility === 'public' && (
@@ -416,7 +416,7 @@ function ChatSession() {
 							onClick={() => navigate(`/app/${app.id}`)}
 							icon={<ExternalLink className="size-3.5" />}
 						>
-							View public preview
+							<span className="max-sm:sr-only">View public preview</span>
 						</Button>
 					)}
 					{app && (
