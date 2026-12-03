@@ -29,6 +29,29 @@ const FAQ = [
 	{ q: 'Who owns my website?', a: 'You do. Your content and your domain are yours.' },
 ];
 
+function Ornament() {
+	return (
+		<div className="mx-auto mt-7 flex items-center justify-center gap-3" aria-hidden>
+			<span className="h-px w-14 bg-[#14110d]/20" />
+			<span className="size-1.5 rotate-45 bg-[#b45309]" />
+			<span className="h-px w-14 bg-[#14110d]/20" />
+		</div>
+	);
+}
+
+function SectionHead({ label, before, accent, after = '', text }: { label: string; before: string; accent: string; after?: string; text: string }) {
+	return (
+		<div className="mx-auto mb-14 max-w-3xl px-5 text-center">
+			<Label light>{label}</Label>
+			<h2 className="font-serif-display text-[2.1rem] font-medium leading-[1.12] tracking-[-0.015em] sm:text-[3.1rem]">
+				{before} <em className="font-normal italic text-[#9a5b0f]">{accent}</em>{after}
+			</h2>
+			<p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[#5a5347] sm:text-base">{text}</p>
+			<Ornament />
+		</div>
+	);
+}
+
 function Label({ children, light = false }: { children: string; light?: boolean }) {
 	return <p className={`font-label mb-4 text-xs ${light ? 'text-[#8a5a12]' : 'text-white/50'}`}>{children}</p>;
 }
@@ -132,12 +155,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</motion.div>
 			</section>
 
-			<section id="team" className="relative bg-[#f6f0e4] py-16 text-[#14110d]">
-				<div className="mx-auto mb-8 max-w-3xl px-5 text-center">
-					<Label light>MEET YOUR TEAM</Label>
-					<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">What can your team do for you?</h2>
-					<p className="mt-4 text-[#6b6459]">From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live.</p>
-				</div>
+			<section id="team" className="relative bg-[#f6f0e4] py-20 text-[#14110d]">
+				<SectionHead label="MEET YOUR TEAM" before="What can your team do" accent="for you?" text="From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live." />
 				<LandingCrew />
 			</section>
 
@@ -152,31 +171,23 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section className="bg-[#fbf8f2] py-24 text-[#14110d]">
 				<div className="mx-auto max-w-6xl px-5">
-					<div className="mb-12 text-center">
-						<Label light>HOW IT WORKS</Label>
-						<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">From idea to customers in three steps</h2>
-					</div>
-					<div className="grid gap-4 md:grid-cols-3">
-						{STEPS.map((s) => (
-							<div key={s.n} className="group relative overflow-hidden rounded-[1.75rem] border border-[#14110d]/10 bg-white p-7 shadow-[0_20px_50px_-35px_rgba(20,17,13,0.5)] transition-transform duration-500 hover:-translate-y-1.5">
-								<div className="absolute -right-10 -top-10 size-40 rounded-full bg-[#fbbf24]/25 transition-transform duration-700 group-hover:scale-150" aria-hidden />
-								<div className="relative text-7xl font-medium leading-none tracking-[-0.05em] text-transparent [-webkit-text-stroke:1.5px_#14110d] transition-colors duration-500 group-hover:text-[#fbbf24]">{s.n}</div>
-								<h3 className="relative mt-8 text-xl font-medium">{s.title}</h3>
-								<p className="relative mt-2 text-sm leading-relaxed text-[#6b6459]">{s.text}</p>
+					<SectionHead label="HOW IT WORKS" before="From idea to customers in" accent="three steps" text="No setup calls and no jargon. You talk, your team does the work." />
+					<div className="grid border-t border-[#14110d]/15 md:grid-cols-3">
+						{STEPS.map((s, i) => (
+							<div key={s.n} className={`px-2 py-10 md:px-9 ${i > 0 ? 'border-t border-[#14110d]/15 md:border-l md:border-t-0' : ''}`}>
+								<div className="font-label text-xs text-[#9a5b0f]">Step {s.n}</div>
+								<h3 className="font-serif-display mt-5 text-[1.7rem] font-medium leading-tight tracking-[-0.01em]">{s.title}</h3>
+								<p className="mt-3 text-[15px] leading-relaxed text-[#5a5347]">{s.text}</p>
 							</div>
 						))}
 					</div>
+					<div className="border-t border-[#14110d]/15" />
 				</div>
 			</section>
 
-			<section id="plans" className="relative overflow-hidden bg-[#f3ead8] py-24 text-[#14110d]">
-				<div className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:radial-gradient(#14110d22_1px,transparent_1px)] [background-size:22px_22px]" aria-hidden />
+			<section id="plans" className="relative overflow-hidden bg-[#f6f0e4] py-24 text-[#14110d]">
 				<div className="relative mx-auto max-w-6xl px-5">
-					<div className="mb-12 text-center">
-						<Label light>PRICING</Label>
-						<h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-5xl">Simple pricing for every builder</h2>
-						<p className="mt-4 text-[#6b6459]">Start free. Point at a teammate to see what they cost and what you get.</p>
-					</div>
+					<SectionHead label="PRICING" before="Simple pricing for" accent="every builder" text="Start free. Point at a teammate to see what they cost and what you get." />
 					<PricingTeam onChoose={(plan) => { stash(PLAN_PICK_KEY, plan.id); onEnter(); }} />
 				</div>
 			</section>

@@ -70,12 +70,12 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 							<div className="flex items-start justify-between gap-2">
 								<div>
 									<div className="font-label text-[10px] tracking-[0.18em]" style={{ color: plan.color === '#f59e0b' ? '#b45309' : plan.color }}>{plan.tag}</div>
-									<h3 className={`mt-1.5 font-medium tracking-[-0.03em] text-[#14110d] transition-all duration-500 ${on ? 'text-3xl' : 'text-xl'}`}>{plan.name}</h3>
+									<h3 className={`mt-1.5 font-serif-display font-medium tracking-[-0.02em] text-[#14110d] transition-all duration-500 ${on ? 'text-3xl' : 'text-xl'}`}>{plan.name}</h3>
 								</div>
 								{best && on && <span className="font-label rounded-full bg-[#14110d] px-2.5 py-1 text-[9px] text-[#fbbf24]">Best value</span>}
 							</div>
 							<div className="mt-3 flex items-baseline gap-1">
-								<span className={`font-medium tracking-[-0.04em] text-[#14110d] transition-all duration-500 ${on ? 'text-5xl' : 'text-2xl'}`}>{formatRupees(plan.priceInr)}</span>
+								<span className={`font-serif-display font-medium tracking-[-0.03em] text-[#14110d] transition-all duration-500 ${on ? 'text-5xl' : 'text-2xl'}`}>{formatRupees(plan.priceInr)}</span>
 								<span className="text-sm text-[#6b6459]">/ mo</span>
 							</div>
 

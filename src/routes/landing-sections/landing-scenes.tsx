@@ -114,7 +114,7 @@ function PostArt({ post, large = false }: { post: Post; large?: boolean }) {
 		<div className="relative size-full overflow-hidden" style={{ background: `linear-gradient(145deg, ${post.from}, ${post.to})`, color: post.ink }}>
 			<div className="absolute -right-6 -top-6 size-24 rounded-full bg-white/25 blur-[1px]" />
 			<div className="absolute -bottom-8 -left-4 size-28 rounded-full bg-black/15" />
-			<div className={`absolute inset-0 flex flex-col justify-end ${large ? 'p-5' : 'p-2.5'}`}>
+			<div className={`absolute inset-0 flex flex-col justify-end ${large ? 'p-5' : 'p-2.5 pr-8'}`}>
 				<div className={`font-medium leading-[1.02] tracking-[-0.03em] ${large ? 'text-3xl' : 'text-[15px]'}`}>{post.headline}</div>
 				{large && <div className="font-label mt-2 text-[10px] opacity-70">Sharma Sweets, Jaipur</div>}
 			</div>
@@ -178,11 +178,11 @@ export function JohnScene({ onInteract }: SceneProps) {
 			<div className="flex min-h-0 flex-col gap-3">
 				<div className="flex items-center justify-between px-1">
 					<div>
-						<div className="font-label text-[10px] text-[#ec4899]">John / December plan</div>
+						<div className="font-label whitespace-nowrap text-[10px] text-[#ec4899]">John / Dec plan</div>
 						<div className="mt-0.5 text-sm text-white/80">Pick a post to see it</div>
 					</div>
-					<div className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/75">
-						<span className="text-[#f9a8d4]">{approved.length}</span> of {POSTS.length} approved
+					<div className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-white/75">
+						<span className="text-[#f9a8d4]">{approved.length}</span>/{POSTS.length} approved
 					</div>
 				</div>
 				<div className="grid flex-1 grid-cols-3 content-start gap-2 sm:grid-cols-2">
