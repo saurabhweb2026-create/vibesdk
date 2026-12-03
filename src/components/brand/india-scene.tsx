@@ -44,8 +44,11 @@ const BIRDS = [
 /** The festival-of-India picture with living light: breathing sun, drifting clouds, a flock crossing, shimmering water and falling petals. */
 export function IndiaScene({ className = '' }: { className?: string }) {
 	return (
-		<div className={`ib-scene relative w-full overflow-hidden rounded-2xl bg-[#f2c58a] aspect-[16/9] shadow-[0_18px_50px_-20px_rgba(120,60,10,0.55)] ${className}`}>
-			<div className="ib-drift absolute left-1/2 top-1/2 aspect-[16/9] h-full -translate-x-1/2 -translate-y-1/2">
+		<div className={`ib-scene relative w-full overflow-hidden bg-[#f2c58a] h-[clamp(16rem,34vw,38rem)] ${className}`}>
+			<div
+				className="ib-drift absolute left-1/2 aspect-[16/9] -translate-x-1/2 -translate-y-1/2"
+				style={{ width: 'max(100cqw, 177.78cqh)', top: 'calc(50% - min(4cqh, (max(56.25cqw, 100cqh) - 100cqh) / 2))' }}
+			>
 				<img
 					src="/media/india-footer.jpg"
 					srcSet="/media/india-footer-sm.jpg 900w, /media/india-footer.jpg 1672w"
@@ -110,6 +113,7 @@ export function IndiaScene({ className = '' }: { className?: string }) {
 					/>
 				))}
 			</div>
+			<span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-gradient-to-b from-[#f6f0e4] via-[#f6f0e4]/50 to-transparent" />
 		</div>
 	);
 }

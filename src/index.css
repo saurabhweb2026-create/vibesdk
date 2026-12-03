@@ -788,10 +788,10 @@ body.voice-split #root {
 	}
 	100% {
 		opacity: 0;
-		transform: translate(var(--drift), 62cqw) rotate(540deg);
+		transform: translate(var(--drift), 100cqh) rotate(540deg);
 	}
 }
 
 .ib-scene {
-	container-type: inline-size;
+	container-type: size;
 }
