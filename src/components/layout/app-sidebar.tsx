@@ -263,7 +263,7 @@ export function AppSidebar() {
 	};
 
 	return (
-		<Sidebar data-mode="dark" className="text-white [--sidebar-bg:#0b0b0d]">
+		<Sidebar data-mode="dark" className="text-white [--sidebar-bg:#0b0b0d] [--sidebar-active-bg:rgb(255_255_255/0.1)]">
 			<Sidebar.Header
 				className={cn(
 					'h-12',
