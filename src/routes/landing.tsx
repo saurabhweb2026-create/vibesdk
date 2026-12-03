@@ -252,7 +252,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 					</div>
 				</div>
-				<IndiaScene />
+				<div className="px-4 pb-10 sm:px-8"><IndiaScene className="mx-auto max-w-[40rem]" /></div>
 				<p className="font-label flex h-10 items-center justify-center bg-[#1b1410] text-xs text-[#f6d9a8]">© 2026 AlwaysBro · made with chai in India</p>
 			</footer>
 		</div>
