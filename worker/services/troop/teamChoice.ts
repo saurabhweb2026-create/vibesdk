@@ -77,15 +77,14 @@ export async function startTrial(env: Env, userId: string, agent: string): Promi
 	return getChoice(env, userId);
 }
 
-/** What the user may open: paid plans, the picked teammates and running trials. Before sign-up questions are answered, everything stays open. */
+/** What the user may open: paid plans, the picked teammates and running trials. Jack's builder is always open. */
 export async function teamAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
 	const [paid, choice] = await Promise.all([getAgentAccess(env, userId), getChoice(env, userId)]);
-	const required = (env as unknown as Record<string, string | undefined>).TROOP_REQUIRE_PLAN === 'true';
 	const now = Date.now();
 	const access: Record<AgentId, boolean> = { caesar: true, louie: false, jack: false, anni: false };
 	for (const agent of ALL) {
 		const trial = choice.trials[agent] ?? 0;
-		access[agent] = paid[agent] || choice.agents.includes(agent) || trial > now || (!choice.onboarded && !required) || agent === 'caesar';
+		access[agent] = paid[agent] || choice.agents.includes(agent) || trial > now || agent === 'caesar';
 	}
 	return access;
 }
