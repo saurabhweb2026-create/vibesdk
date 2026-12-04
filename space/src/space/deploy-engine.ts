@@ -226,7 +226,47 @@ export async function buildBranchDeployment(
       compatibilityDate: wranglerCfg.compatibilityDate ?? "2025-04-01",
     }
   } catch (e) {
-    throw new Error(`Build failed: ${e instanceof Error ? e.message : String(e)}`)
+    const message = e instanceof Error ? e.message : String(e)
+    // A site with an index.html but no usable server entry still deserves a preview.
+    if (/entry ?point/i.test(message)) {
+      const fallback = await buildStaticFallback(files, branch, commitHash, wranglerCfg.compatibilityDate)
+      if (fallback) return fallback
+    }
+    throw new Error(`Build failed: ${message}`)
+  }
+}
+
+const STATIC_PAGE_ROOTS = ["public", "dist", "src", ""]
+const NON_SITE_FILE = /^(package(-lock)?\.json|wrangler\.(toml|json|jsonc)|\.gitignore|README\.md)$/i
+const STATIC_STUB_SERVER = "export default { fetch() { return new Response('Not found', { status: 404 }) } }\n"
+
+/** Serves the project's own pages and files with a stub server, used when the generated server code has no valid entry point. */
+async function buildStaticFallback(
+  files: Record<string, string>,
+  branch: string,
+  commitHash: string,
+  compatibilityDate: string | undefined
+): Promise<BranchDeploymentBundle | null> {
+  const root = STATIC_PAGE_ROOTS.find((dir) => (dir ? `${dir}/index.html` : "index.html") in files)
+  if (root === undefined) return null
+  const prefix = root ? `${root}/` : ""
+  const assets: Record<string, string> = {}
+  for (const [path, content] of Object.entries(files)) {
+    if (!path.startsWith(prefix)) continue
+    const relative = path.slice(prefix.length)
+    if (NON_SITE_FILE.test(relative) || relative.endsWith(".ts") || relative.startsWith("node_modules/")) continue
+    assets[`/${relative}`] = content
+  }
+  const assetConfig: AssetConfig = { html_handling: "auto-trailing-slash", not_found_handling: "single-page-application" }
+  const result = await createApp({ files: { "worker.js": STATIC_STUB_SERVER }, assets, assetConfig, server: "worker.js" })
+  return {
+    branch,
+    commitHash,
+    mainModule: result.mainModule,
+    modules: serializeModules(result.modules),
+    assets: serializeAssets(result.assets),
+    assetConfig: result.assetConfig,
+    compatibilityDate: compatibilityDate ?? "2025-04-01",
   }
 }
 
