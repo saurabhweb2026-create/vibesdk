@@ -491,17 +491,12 @@ export class RateLimitService {
 				// Build error message based on which limit was exceeded
 				const limitValue = result.limitValue ?? config.llmCalls.limit;
 				const periodSeconds = result.periodSeconds ?? config.llmCalls.period;
-				const periodHours = periodSeconds / 3600;
-				const periodLabel = result.exceededLimit === 'daily'
-					? 'day'
-					: `${periodHours} hour${periodHours >= 2 ? 's' : ''}`;
-
 				throw new RateLimitExceededError(
-					`AI inference rate limit exceeded. Consider using lighter models. Maximum ${limitValue} credits per ${periodLabel}.`,
+					`You have used your ${limitValue} free credits for today. Top up credits or choose a plan to keep going, or come back after the daily reset.`,
 					RateLimitType.LLM_CALLS,
 					limitValue,
 					periodSeconds,
-                    [`Please try again later when the limit resets for you. The current model costs ${incrementBy} credits per call. Please go to settings to change your default model.`]
+                    ['Free credits reset every day. Paid plans and top-ups add credits that are used after the free ones.']
 				);
 			}
 		} catch (error) {

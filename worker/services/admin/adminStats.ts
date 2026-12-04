@@ -3,7 +3,7 @@
 import { buildSpacePreviewPath, getPreviewDomain, isSeparatePreviewDomain } from '../../utils/urls';
 import { signSpacePreviewToken } from '../../utils/spacePreviewToken';
 
-const DEFAULT_ADMINS = 'coolsaurabhjha@gmail.com';
+const DEFAULT_ADMINS = 'coolsaurabhjha@gmail.com,saurabhjhacs@gmail.com';
 
 const DAY = 86_400;
 const nowSec = (): number => Math.floor(Date.now() / 1000);

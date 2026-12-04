@@ -197,6 +197,12 @@ export async function getUserPlan(env: Env, userId: string): Promise<UserPlan> {
 	return { plan: top.plan, status: top.status, subscriptionId: top.subscriptionId, periodEnd: top.periodEnd };
 }
 
+// Admins and paying users get the strong models first; everyone else starts on the free-allowance models.
+export async function getUserTier(env: Env, userId: string): Promise<'free' | 'paid' | 'admin'> {
+	if (await isAdmin(env, userId)) return 'admin';
+	return (await getUserSubs(env, userId)).length > 0 ? 'paid' : 'free';
+}
+
 // Which of the troop the user has paid for (Jack also works on free daily credits).
 export async function getAgentAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
 	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };

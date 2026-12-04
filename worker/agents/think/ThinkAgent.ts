@@ -27,7 +27,8 @@ import { RateLimitService } from '../../services/rate-limit/rateLimits';
 import { hasCloudflareConfigured } from '../../services/rate-limit/usageChecker';
 import type { RateLimitSettings } from '../../services/rate-limit/config';
 import { resolveThinkModel } from './model-config';
-import { buildAttempts, parseFallbackModels, runWithFallback } from './model-resilience';
+import { buildAttempts, DEFAULT_FREE_MODELS, DEFAULT_PAID_MODELS, modelChainFor, parseModelList, runWithFallback, type UserTier } from './model-resilience';
+import { getUserTier } from '../../services/credits/purchasedCredits';
 
 /**
  * Per-instance configuration pushed into a {@link ThinkAgent} by the host
@@ -297,6 +298,17 @@ export class ThinkAgent extends Think<Env> {
 		return ns.get(ns.idFromName(this.name)) as unknown as SpaceWorkspaceStub;
 	}
 
+	private tierCache?: { tier: UserTier; until: number };
+
+	/** Plan tier of the session owner, cached briefly so a build does not hit D1 on every step. */
+	private async resolveTier(): Promise<UserTier> {
+		const now = Date.now();
+		if (this.tierCache && this.tierCache.until > now) return this.tierCache.tier;
+		const tier = await getUserTier(this.env, this.requireConfig().userId);
+		this.tierCache = { tier, until: now + 60_000 };
+		return tier;
+	}
+
 	override getModel(): LanguageModel {
 		const { model } = this.requireConfig();
 		// Wrap fetch to (1) strip the provider `Authorization` header in BYOK /
@@ -318,10 +330,10 @@ export class ThinkAgent extends Think<Env> {
 			let body = init?.body;
 			if (typeof body === 'string') body = this.injectThoughtSignatures(body);
 			const isChatCall = typeof body === 'string' && String(input instanceof Request ? input.url : input).includes('/chat/completions');
-			const fallbackEnv = (this.env as unknown as { THINK_FALLBACK_MODELS?: string }).THINK_FALLBACK_MODELS;
+			const chainEnv = this.env as unknown as { THINK_FREE_MODELS?: string; THINK_PAID_MODELS?: string };
 			const res = usesWorkersAi && isChatCall
 				? await runWithFallback(
-					buildAttempts(thinkOverride, parseFallbackModels(fallbackEnv)),
+					buildAttempts(modelChainFor(await this.resolveTier(), thinkOverride, parseModelList(chainEnv.THINK_FREE_MODELS, DEFAULT_FREE_MODELS), parseModelList(chainEnv.THINK_PAID_MODELS, DEFAULT_PAID_MODELS))),
 					(modelId) => this.runWorkersAi(body as string, modelId),
 					(modelId, failed) => this.recordLlmError(failed, modelId),
 				)
@@ -520,7 +532,9 @@ export class ThinkAgent extends Think<Env> {
 	 */
 	override async beforeStep(ctx: PrepareStepContext): Promise<StepConfig | void> {
 		const config = this.getConfig<ThinkAgentConfig>();
-		if (this.turnUsage && config) {
+		// Admins are never metered. Everyone else spends the free daily credits first, then purchased
+		// credits, and is stopped with a clear message once both are gone.
+		if (this.turnUsage && config && (await this.resolveTier()) !== 'admin') {
 			await RateLimitService.enforceLLMCallsRateLimit(
 				this.env,
 				this.turnUsage.config,
@@ -529,7 +543,7 @@ export class ThinkAgent extends Think<Env> {
 				'',
 				false,
 				this.turnUsage.hasCloudflareConfigured,
-				{ creditCost: resolveThinkModel((this.env as unknown as { THINK_MODEL?: string }).THINK_MODEL).config.creditCost, throwOnExceeded: false },
+				{ creditCost: resolveThinkModel((this.env as unknown as { THINK_MODEL?: string }).THINK_MODEL).config.creditCost },
 			);
 		}
 		if (ctx.stepNumber >= this.maxSteps - 1) {

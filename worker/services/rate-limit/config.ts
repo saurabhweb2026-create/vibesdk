@@ -1,3 +1,4 @@
+import { FREE_DAILY_CREDITS } from 'shared/pricing';
 export enum RateLimitStore {
 	KV = 'kv',
 	RATE_LIMITER = 'rate_limiter',
@@ -89,7 +90,7 @@ export const DEFAULT_RATE_LIMIT_SETTINGS: RateLimitSettings = {
 	llmCalls: {
 		enabled: true,
 		store: RateLimitStore.DURABLE_OBJECT,
-		limit: 200,
+		limit: FREE_DAILY_CREDITS,
 		period: 24 * 60 * 60, // 1 day (used as reporting period; window is calendar-aligned)
 		calendarDaily: true,
 		excludeBYOKUsers: true,
