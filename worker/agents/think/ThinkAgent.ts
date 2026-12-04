@@ -27,6 +27,7 @@ import { RateLimitService } from '../../services/rate-limit/rateLimits';
 import { hasCloudflareConfigured } from '../../services/rate-limit/usageChecker';
 import type { RateLimitSettings } from '../../services/rate-limit/config';
 import { resolveThinkModel } from './model-config';
+import { buildAttempts, parseFallbackModels, runWithFallback } from './model-resilience';
 
 /**
  * Per-instance configuration pushed into a {@link ThinkAgent} by the host
@@ -317,9 +318,18 @@ export class ThinkAgent extends Think<Env> {
 			let body = init?.body;
 			if (typeof body === 'string') body = this.injectThoughtSignatures(body);
 			const isChatCall = typeof body === 'string' && String(input instanceof Request ? input.url : input).includes('/chat/completions');
+			const fallbackEnv = (this.env as unknown as { THINK_FALLBACK_MODELS?: string }).THINK_FALLBACK_MODELS;
 			const res = usesWorkersAi && isChatCall
-				? await this.runWorkersAi(body as string, thinkOverride)
-				: await fetch(input as RequestInfo, { ...(init ?? {}), headers, body });
+				? await runWithFallback(
+					buildAttempts(thinkOverride, parseFallbackModels(fallbackEnv)),
+					(modelId) => this.runWorkersAi(body as string, modelId),
+					(modelId, failed) => this.recordLlmError(failed, modelId),
+				)
+				: await runWithFallback(
+					[{ model: 'gateway', tries: 3 }],
+					() => fetch(input as RequestInfo, { ...(init ?? {}), headers, body }),
+					(modelId, failed) => this.recordLlmError(failed, modelId),
+				);
 			if (!res.ok) await this.recordLlmError(res.clone(), thinkOverride);
 			if (!res.body) return res;
 			const outHeaders = new Headers(res.headers);
