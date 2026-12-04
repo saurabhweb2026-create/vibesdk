@@ -1,6 +1,6 @@
 // Credits, credit packs and subscription plans (Razorpay).
 // Tables are created on first use, so no migration step is needed.
-import { CREDIT_PACKS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
+import { CREDIT_COSTS, CREDIT_PACKS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
 import { isAdmin } from '../admin/adminStats';
 
 const ADMIN_MAX_LIVE_SITES = 1000;
@@ -519,6 +519,20 @@ export async function chargeMedia(env: Env, userId: string, kind: 'picture' | 'r
 		throw new Error(`Your monthly ${kind}s are used up and you need ${cost} credits for another. Top up to continue.`);
 	}
 	return 'credits';
+}
+
+const AD_PACK_COST = CREDIT_COSTS.find((c) => c.id === 'john-ads')?.credits ?? 15;
+
+/** True when the balance covers one ad pack. */
+export async function canAffordAdPack(env: Env, userId: string): Promise<boolean> {
+	return (await getPurchasedBalance(env, userId)) >= AD_PACK_COST;
+}
+
+/** Takes the price of one ad pack once it has been written. */
+export async function chargeAdPack(env: Env, userId: string): Promise<void> {
+	if (!(await trySpendPurchased(env, userId, AD_PACK_COST, 'John wrote an ad pack'))) {
+		throw new Error(`John needs ${AD_PACK_COST} credits to write an ad pack. Top up to continue.`);
+	}
 }
 
 /** One credit for one customer reply. Returns false when the owner has no credits left. */

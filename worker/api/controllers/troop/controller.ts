@@ -2,7 +2,7 @@ import { BaseController } from '../baseController';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
-import type { AgentId } from '../../../services/credits/purchasedCredits';
+import { canAffordAdPack, chargeAdPack, type AgentId } from '../../../services/credits/purchasedCredits';
 import { AdPack, generateAdPack } from '../../../services/troop/louie';
 import { CouncilResult, holdCouncil } from '../../../services/troop/council';
 import { defaultGreeting } from '../../../services/troop/jack';
@@ -107,6 +107,10 @@ export class TroopController extends BaseController {
 				return TroopController.createErrorResponse<SavedAdPack>('John has reached today\'s limit. Please try again tomorrow.', 429);
 			}
 
+			if (!(await canAffordAdPack(env, user.id))) {
+				return TroopController.createErrorResponse<SavedAdPack>('John needs 15 credits to write an ad pack. Top up to continue.', 402);
+			}
+
 			const pack: AdPack = await generateAdPack(env, site, {
 				goal,
 				budgetInr,
@@ -117,6 +121,7 @@ export class TroopController extends BaseController {
 				formats: Array.isArray(body.formats) ? body.formats.map((f) => String(f).slice(0, 40)).slice(0, 6) : [],
 			});
 			const saved = await saveAdPack(env, { userId: user.id, appId: site.id, goal, budgetInr, content: pack });
+			await chargeAdPack(env, user.id);
 			try {
 				await addXp(env, user.id, 'louie', 25);
 			} catch (xpError) {

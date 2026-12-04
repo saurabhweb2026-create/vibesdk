@@ -1,6 +1,7 @@
 // John's content calendar: learn the business from a link, plan a month of posts, and publish the approved ones on their dates.
 import { activeHostname } from '../domains/customDomains';
 import { buildSpacePreviewPath } from '../../utils/urls';
+import { canAffordMedia, chargeMedia } from '../credits/purchasedCredits';
 import { createPost, type MetaPostRow, type MetaTarget } from '../meta/metaService';
 import { parseJsonObject, troopComplete } from './troopLlm';
 import { readSiteSource } from './siteSource';
@@ -364,6 +365,8 @@ export async function approvePlanItem(env: Env, userId: string, id: string, inpu
 	const row = await env.DB.prepare("SELECT app_id, day, kind FROM troop_plan WHERE id = ?1 AND user_id = ?2 AND status = 'draft'").bind(id, userId).first<{ app_id: string; day: string; kind: string }>();
 	if (!row) throw new Error('This post was already handled');
 	if (row.kind === 'reel' ? !input.video : !input.image) throw new Error(row.kind === 'reel' ? 'Make the video first' : 'Make the picture first');
+	const mediaKind = row.kind === 'reel' ? 'reel' : 'picture';
+	if (!(await canAffordMedia(env, userId, mediaKind))) throw new Error(`Your monthly ${mediaKind}s are used up. Top up credits to schedule another.`);
 	const planned = Date.parse(`${row.day}T00:00:00Z`) + PUBLISH_HOUR_UTC * 60 * 60 * 1000 + 30 * 60 * 1000;
 	const scheduleAt = Math.max(planned, Date.now() + MIN_LEAD_MS);
 	const post = await createPost(env, userId, {
@@ -374,6 +377,7 @@ export async function approvePlanItem(env: Env, userId: string, id: string, inpu
 		target: input.target,
 		scheduleAt,
 	});
+	await chargeMedia(env, userId, mediaKind);
 	await env.DB.prepare("UPDATE troop_plan SET status = 'approved', post_id = ?3, caption = ?4 WHERE id = ?1 AND user_id = ?2").bind(id, userId, post.id, input.message.trim()).run();
 	const items = await listPlan(env, userId, row.app_id);
 	const item = items.find((i) => i.id === id);
