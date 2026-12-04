@@ -236,7 +236,6 @@ export async function buildBranchDeployment(
   }
 }
 
-const STATIC_PAGE_ROOTS = ["public", "dist", "src", ""]
 const NON_SITE_FILE = /^(package(-lock)?\.json|wrangler\.(toml|json|jsonc)|\.gitignore|README\.md)$/i
 const STATIC_STUB_SERVER = "export default { fetch() { return new Response('Not found', { status: 404 }) } }\n"
 
@@ -247,8 +246,12 @@ async function buildStaticFallback(
   commitHash: string,
   compatibilityDate: string | undefined
 ): Promise<BranchDeploymentBundle | null> {
-  const root = STATIC_PAGE_ROOTS.find((dir) => (dir ? `${dir}/index.html` : "index.html") in files)
-  if (root === undefined) return null
+  // The shallowest index.html marks the site, wherever the builder placed the project folder.
+  const pages = Object.keys(files)
+    .filter((path) => /(^|\/)index\.html$/.test(path) && !path.includes("node_modules/"))
+    .sort((a, b) => a.split("/").length - b.split("/").length || Number(b.includes("public/")) - Number(a.includes("public/")))
+  if (pages.length === 0) return null
+  const root = pages[0].slice(0, pages[0].length - "index.html".length).replace(/\/$/, "")
   const prefix = root ? `${root}/` : ""
   const assets: Record<string, string> = {}
   for (const [path, content] of Object.entries(files)) {
