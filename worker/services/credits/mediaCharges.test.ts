@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { canAffordAdPack, canAffordMedia, chargeAdPack, chargeMedia, getMediaStatus } from './purchasedCredits';
+import { FIRST_SITE_FREE_STEPS } from 'shared/pricing';
+import { canAffordAdPack, takeFirstSiteStep, canAffordMedia, chargeAdPack, chargeMedia, getMediaStatus } from './purchasedCredits';
 
 interface FakeState {
 	plan: string;
@@ -7,12 +8,19 @@ interface FakeState {
 	pictures: number;
 	reels: number;
 	ledger: number[];
+	firstSite?: number;
 }
 
 function fakeEnv(state: FakeState): Env {
 	const stmt = (sql: string) => ({
 		bind: (...args: unknown[]) => ({
 			first: async () => {
+				if (sql.includes('first_site_steps')) {
+					const used = state.firstSite ?? 0;
+					if (used >= Number(args[1])) return null;
+					state.firstSite = used + 1;
+					return { steps: used + 1 };
+				}
 				if (sql.includes('FROM media_usage')) return { pictures: state.pictures, reels: state.reels };
 				if (sql.includes('FROM credit_balances')) return { balance: state.balance };
 				return null;
@@ -85,5 +93,12 @@ describe('John plan allowance and credits', () => {
 		await chargeAdPack(env, 'u');
 		expect(state.balance).toBe(0);
 		expect(state.ledger).toEqual([-15]);
+	});
+
+	test('every account gets a fixed number of free first-website steps, then none', async () => {
+		const state: FakeState = { plan: 'louie', balance: 0, pictures: 0, reels: 0, ledger: [] };
+		const env = fakeEnv(state);
+		for (let i = 0; i < FIRST_SITE_FREE_STEPS; i++) expect(await takeFirstSiteStep(env, 'u')).toBe(true);
+		expect(await takeFirstSiteStep(env, 'u')).toBe(false);
 	});
 });

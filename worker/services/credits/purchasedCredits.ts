@@ -1,6 +1,6 @@
 // Credits, credit packs and subscription plans (Razorpay).
 // Tables are created on first use, so no migration step is needed.
-import { CREDIT_COSTS, CREDIT_PACKS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
+import { CREDIT_COSTS, CREDIT_PACKS, FIRST_SITE_FREE_STEPS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
 import { isAdmin } from '../admin/adminStats';
 
 const ADMIN_MAX_LIVE_SITES = 1000;
@@ -69,6 +69,7 @@ async function ensureTables(env: Env): Promise<void> {
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS credit_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)'),
 		env.DB.prepare('CREATE INDEX IF NOT EXISTS credit_ledger_user ON credit_ledger (user_id, created_at)'),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS razorpay_plans (plan_key TEXT PRIMARY KEY, razorpay_plan_id TEXT NOT NULL, created_at INTEGER NOT NULL)'),
+		env.DB.prepare('CREATE TABLE IF NOT EXISTS first_site_steps (user_id TEXT PRIMARY KEY, steps INTEGER NOT NULL DEFAULT 0)'),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS media_usage (user_id TEXT NOT NULL, period TEXT NOT NULL, pictures INTEGER NOT NULL DEFAULT 0, reels INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, period))'),
 		env.DB.prepare('INSERT OR IGNORE INTO user_subs (user_id, plan, status, razorpay_subscription_id, current_period_end, updated_at) SELECT user_id, plan, status, razorpay_subscription_id, current_period_end, updated_at FROM user_plans'),
 	]);
@@ -201,6 +202,27 @@ export async function getUserPlan(env: Env, userId: string): Promise<UserPlan> {
 export async function getUserTier(env: Env, userId: string): Promise<'free' | 'paid' | 'admin'> {
 	if (await isAdmin(env, userId)) return 'admin';
 	return (await getUserSubs(env, userId)).length > 0 ? 'paid' : 'free';
+}
+
+/** Uses one of the free first-website steps. False once they are all used. */
+export async function takeFirstSiteStep(env: Env, userId: string): Promise<boolean> {
+	try {
+		await ensureTables(env);
+		const row = await env.DB
+			.prepare('INSERT INTO first_site_steps (user_id, steps) VALUES (?1, 1) ON CONFLICT(user_id) DO UPDATE SET steps = steps + 1 WHERE steps < ?2 RETURNING steps')
+			.bind(userId, FIRST_SITE_FREE_STEPS)
+			.first<{ steps: number }>();
+		return !!row;
+	} catch (e) {
+		console.error('takeFirstSiteStep failed', e);
+		return false;
+	}
+}
+
+/** Dynamic websites (stored data, logins, admin) come with Jack or All in one; admins always have them. */
+export async function canBuildDynamicSites(env: Env, userId: string): Promise<boolean> {
+	if (await isAdmin(env, userId)) return true;
+	return (await getAgentAccess(env, userId)).caesar;
 }
 
 // Which of the troop the user has paid for (Jack also works on free daily credits).

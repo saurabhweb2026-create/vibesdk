@@ -13,7 +13,7 @@ import {
 } from '@cloudflare/think/tools/workspace';
 import type { SkillSource } from 'agents/skills';
 import { createSpaceWorkspaceOps, type SpaceWorkspaceStub } from './space-workspace-ops';
-import { selectSystemPrompt, PROMPT_MAX_STEPS } from './prompts';
+import { selectSystemPrompt, PROMPT_MAX_STEPS, PROMPT_STATIC_ONLY } from './prompts';
 import { createThinkSkillSource } from './skills';
 import { createAskQuestionsTool } from './ask-questions-tool';
 import { createBrowserConsoleLogsTool } from './browser-logs-tool';
@@ -28,7 +28,7 @@ import { hasCloudflareConfigured } from '../../services/rate-limit/usageChecker'
 import type { RateLimitSettings } from '../../services/rate-limit/config';
 import { resolveThinkModel } from './model-config';
 import { buildAttempts, DEFAULT_FREE_MODELS, DEFAULT_PAID_MODELS, modelChainFor, parseModelList, runWithFallback, type UserTier } from './model-resilience';
-import { getUserTier } from '../../services/credits/purchasedCredits';
+import { canBuildDynamicSites, getUserTier, takeFirstSiteStep } from '../../services/credits/purchasedCredits';
 
 /**
  * Per-instance configuration pushed into a {@link ThinkAgent} by the host
@@ -309,6 +309,17 @@ export class ThinkAgent extends Think<Env> {
 		return tier;
 	}
 
+	private dynamicCache?: { allowed: boolean; until: number };
+
+	/** Whether this account may build websites with server code and stored data. */
+	private async resolveDynamicAllowed(): Promise<boolean> {
+		const now = Date.now();
+		if (this.dynamicCache && this.dynamicCache.until > now) return this.dynamicCache.allowed;
+		const allowed = await canBuildDynamicSites(this.env, this.requireConfig().userId);
+		this.dynamicCache = { allowed, until: now + 60_000 };
+		return allowed;
+	}
+
 	override getModel(): LanguageModel {
 		const { model } = this.requireConfig();
 		// Wrap fetch to (1) strip the provider `Authorization` header in BYOK /
@@ -534,7 +545,10 @@ export class ThinkAgent extends Think<Env> {
 		const config = this.getConfig<ThinkAgentConfig>();
 		// Admins are never metered. Everyone else spends the free daily credits first, then purchased
 		// credits, and is stopped with a clear message once both are gone.
-		if (this.turnUsage && config && (await this.resolveTier()) !== 'admin') {
+		const tier = await this.resolveTier();
+		// Every free account gets a set number of builder steps once, so a first website can be finished and previewed.
+		const firstSiteStep = tier === 'free' && !!config && (await takeFirstSiteStep(this.env, config.userId));
+		if (this.turnUsage && config && tier !== 'admin' && !firstSiteStep) {
 			await RateLimitService.enforceLLMCallsRateLimit(
 				this.env,
 				this.turnUsage.config,
@@ -546,12 +560,16 @@ export class ThinkAgent extends Think<Env> {
 				{ creditCost: resolveThinkModel((this.env as unknown as { THINK_MODEL?: string }).THINK_MODEL).config.creditCost },
 			);
 		}
+		const staticOnly = config ? !(await this.resolveDynamicAllowed()) : false;
 		if (ctx.stepNumber >= this.maxSteps - 1) {
 			return {
 				activeTools: [],
 				toolChoice: 'none',
 				messages: [...ctx.messages, { role: 'user', content: PROMPT_MAX_STEPS }],
 			};
+		}
+		if (staticOnly) {
+			return { messages: [...ctx.messages, { role: 'user', content: PROMPT_STATIC_ONLY }] };
 		}
 	}
 

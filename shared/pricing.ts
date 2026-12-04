@@ -33,8 +33,8 @@ export const PLAN_SPECS: readonly PlanSpec[] = [
 		pictures: 0,
 		reels: 0,
 		agents: ['caesar'],
-		headline: 'A live one-page website',
-		includes: ['One static one-page website, live on the internet', 'No AlwaysBro watermark', 'Connect your own domain', '100 credits a month for changes and extra pages'],
+		headline: 'A live website, static or dynamic',
+		includes: ['Your website live on the internet, with forms that save, logins and stored data', 'No AlwaysBro watermark', 'Connect your own domain', '100 credits a month for changes and extra pages'],
 		color: '#3b82f6',
 	},
 	{
@@ -96,6 +96,9 @@ export const PLAN_SPECS: readonly PlanSpec[] = [
 ] as const;
 
 export const FREE_DAILY_CREDITS = 20;
+
+/** Builder steps every account gets free, once, so a first website can always be finished and previewed. */
+export const FIRST_SITE_FREE_STEPS = 40;
 
 /** What an action costs in credits. 1 credit is about one rupee. */
 export interface CreditCost {

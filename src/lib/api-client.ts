@@ -1,3 +1,4 @@
+import { openUpgrade } from '@/lib/upgrade';
 /**
  * Unified API Client - Premium quality abstraction for all worker API calls
  * Provides type-safe methods for all endpoints with proper error handling
@@ -647,6 +648,7 @@ class ApiClient {
 				// Check if this is a usage limit error
 				if (response.status === 429 && data?.error?.errorType === 'USAGE_LIMIT_EXCEEDED') {
 					// Emit custom event for usage limit exceeded
+					openUpgrade({ reason: 'credits' });
 					window.dispatchEvent(new CustomEvent('usage-limit-exceeded', {
 						detail: {
 							message: data.error.message,

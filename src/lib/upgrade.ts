@@ -22,3 +22,8 @@ export function onUpgrade(handler: (request: UpgradeRequest) => void): () => voi
 
 /** The plan a visitor chose on the landing page; the upgrade window opens on it after sign-in. */
 export const PLAN_PICK_KEY = 'alwaysbro:plan-pick';
+
+/** True for the server messages that say the free daily credits are used up. */
+export function isCreditLimitMessage(text: string | undefined): boolean {
+	return !!text && /free credits for today|daily free limit|free tier limits exceeded|not enough credits/i.test(text);
+}

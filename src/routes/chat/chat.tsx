@@ -87,7 +87,6 @@ import { ClarifyingQuestionsPopup } from './components/clarifying-questions-popu
 import { useLimitsContext } from '@/contexts/limits-context';
 import {
 	checkCanSendPrompt,
-	getBackendLimitDialog,
 	getDeployGateDialog,
 } from '@/utils/usage-limit-checker';
 import { queryKeys } from '@/lib/query-keys';
@@ -484,13 +483,13 @@ function ChatSession() {
 	const [showLimitDialog, setShowLimitDialog] =
 		useState<React.ReactElement | null>(null);
 
-	// Debug: Log when backend error dialog state changes
+	// The server blocked a message because the free daily credits are used up: open the upgrade window.
 	useEffect(() => {
-		console.log(
-			'🔍 Backend error dialog state changed:',
-			backendErrorDialog,
-		);
-	}, [backendErrorDialog]);
+		if (backendErrorDialog.isOpen && backendErrorDialog.errorCode === 'USAGE_LIMIT_EXCEEDED') {
+			setBackendErrorDialog({ isOpen: false });
+			openUpgrade({ reason: 'credits' });
+		}
+	}, [backendErrorDialog, setBackendErrorDialog]);
 
 	// Model config info state
 	const [modelConfigs, setModelConfigs] = useState<
@@ -975,6 +974,11 @@ function ChatSession() {
 			);
 
 			if (!limitCheck.canProceed) {
+				// Out of free credits: the way forward is the plan or top-up window, not a Cloudflare sign-in.
+				if (limitCheck.dialogComponent && limitsData && !limitsLoading && !limitsData.hasUserToken) {
+					openUpgrade({ reason: 'credits' });
+					return;
+				}
 				setShowLimitDialog(limitCheck.dialogComponent || null);
 				return;
 			}
@@ -1494,25 +1498,6 @@ function ChatSession() {
 				{/* Deploy gate dialog (backend-reported CF connection failure) */}
 				{showDeployGateDialog}
 
-				{/* Backend error dialog - shows when backend blocks request due to limits */}
-				{(() => {
-					if (
-						backendErrorDialog.isOpen &&
-						backendErrorDialog.errorCode === 'USAGE_LIMIT_EXCEEDED'
-					) {
-						const limitCheckResult = getBackendLimitDialog(
-							limitsData,
-							() => {
-								setBackendErrorDialog({ isOpen: false });
-								window.location.href = '/settings';
-							},
-							() => setBackendErrorDialog({ isOpen: false }),
-						);
-
-						return limitCheckResult.dialogComponent || null;
-					}
-					return null;
-				})()}
 			</div>
 		</RollbackContext.Provider>
 	);

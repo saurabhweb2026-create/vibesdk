@@ -1,3 +1,4 @@
+import { isCreditLimitMessage, openUpgrade } from '@/lib/upgrade';
 import type { WebSocket } from 'partysocket';
 import type { WebSocketMessage, BlueprintType, ConversationMessage, AgentState, PhasicState, BehaviorType, ProjectType, TemplateDetails, CloudflareDeploymentErrorCode } from '@/api-types';
 import { deduplicateMessages, isAssistantMessageDuplicate } from './deduplicate-messages';
@@ -1166,6 +1167,7 @@ export function createWebSocketMessageHandler(deps: HandleMessageDeps) {
                         duration: 5000
                     });
                 } else {
+                    if (isCreditLimitMessage(errorData.error)) openUpgrade({ reason: 'credits' });
                     logger.info('🚨 Adding error to chat messages');
                     // Show as chat message for non-popup errors
                     setMessages(prev => [

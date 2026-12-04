@@ -1,3 +1,4 @@
+import { openUpgrade } from '@/lib/upgrade';
 import { toast } from 'sonner';
 import { generateId } from '@/utils/id-generator';
 import type { RateLimitError, ConversationMessage } from '@/api-types';
@@ -211,6 +212,7 @@ export function handleRateLimitError(
     }
     
     toast.error(displayMessage);
+    openUpgrade({ reason: 'credits' });
     
     onDebugMessage?.(
         'error',
