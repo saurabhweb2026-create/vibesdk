@@ -282,6 +282,7 @@ export interface AuthProvidersResponseData {
     github: boolean;
     cloudflare: boolean;
     email: boolean;
+    emailCode: boolean;
   };
   hasOAuth: boolean;
   requiresEmailAuth: boolean;

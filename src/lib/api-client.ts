@@ -1237,6 +1237,26 @@ class ApiClient {
 	}
 
 	/**
+	 * Email a one-time sign-in code
+	 */
+	async requestEmailCode(email: string): Promise<ApiResponse<{ sent: boolean }>> {
+		return this.request<{ sent: boolean }>('/api/auth/email-code/request', {
+			method: 'POST',
+			body: { email },
+		});
+	}
+
+	/**
+	 * Sign in with an emailed one-time code
+	 */
+	async verifyEmailCode(email: string, code: string): Promise<ApiResponse<LoginResponseData>> {
+		return this.request<LoginResponseData>('/api/auth/email-code/verify', {
+			method: 'POST',
+			body: { email, code },
+		});
+	}
+
+	/**
 	 * Register a new user
 	 */
 	async register(data: {

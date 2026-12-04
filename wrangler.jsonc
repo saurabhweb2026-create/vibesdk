@@ -100,6 +100,10 @@
 			"binding": "LOADER"
 		}
 	],
+	// Sends sign-in codes from noreply@alwaysbro.com (Cloudflare Email Service)
+	"send_email": [
+		{ "name": "EMAIL" }
+	],
 	"r2_buckets": [
 		{
 			"binding": "TEMPLATES_BUCKET",

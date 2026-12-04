@@ -9,6 +9,8 @@ import { ApiKeyService } from '../../../database/services/ApiKeyService';
 import { generateApiKey, sha256Hash } from '../../../utils/cryptoUtils';
 import { 
     loginSchema, 
+    emailCodeRequestSchema,
+    emailCodeVerifySchema,
     registerSchema, 
     oauthProviderSchema
 } from './authSchemas';
@@ -19,8 +21,10 @@ import {
     setSecureAuthCookies,
 	clearAuthCookies,
 	extractSessionId,
-	validateRedirectUrl
+	validateRedirectUrl,
+	enforceAllowedEmail
 } from '../../../utils/authUtils';
+import { consumeEmailCode, requestEmailCode } from '../../../services/auth/emailCode';
 import { JWTUtils } from '../../../utils/jwtUtils';
 import { RouteContext } from '../../types/route-context';
 import { authMiddleware } from '../../../middleware/auth/auth';
@@ -137,6 +141,61 @@ export class AuthController extends BaseController {
         }
     }
     
+    /**
+     * Send a sign-in code to an email address
+     * POST /api/auth/email-code/request
+     */
+    static async requestEmailCode(request: Request, env: Env, _ctx: ExecutionContext, _routeContext: RouteContext): Promise<Response> {
+        try {
+            const bodyResult = await AuthController.parseJsonBody(request);
+            if (!bodyResult.success) {
+                return bodyResult.response!;
+            }
+            const { email } = emailCodeRequestSchema.parse(bodyResult.data);
+            enforceAllowedEmail(env, email, 'login');
+            await requestEmailCode(env, email);
+            return AuthController.createSuccessResponse({ sent: true });
+        } catch (error) {
+            if (error instanceof SecurityError) {
+                return AuthController.createErrorResponse(error.message, error.statusCode);
+            }
+            return AuthController.handleError(error, 'send sign-in code');
+        }
+    }
+
+    /**
+     * Sign in with an emailed code
+     * POST /api/auth/email-code/verify
+     */
+    static async verifyEmailCode(request: Request, env: Env, _ctx: ExecutionContext, _routeContext: RouteContext): Promise<Response> {
+        try {
+            const bodyResult = await AuthController.parseJsonBody(request);
+            if (!bodyResult.success) {
+                return bodyResult.response!;
+            }
+            const { email, code } = emailCodeVerifySchema.parse(bodyResult.data);
+            const verifiedEmail = await consumeEmailCode(env, email, code);
+
+            const result = await new AuthService(env).loginWithEmailCode(verifiedEmail, request);
+            const response = AuthController.createSuccessResponse(
+                formatAuthResponse(result.user, result.sessionId, result.expiresAt)
+            );
+            setSecureAuthCookies(response, {
+                accessToken: result.accessToken,
+                accessTokenExpiry: SessionService.config.sessionTTL
+            });
+            if (CsrfService.defaults.rotateOnAuth) {
+                CsrfService.rotateToken(response);
+            }
+            return response;
+        } catch (error) {
+            if (error instanceof SecurityError) {
+                return AuthController.createErrorResponse(error.message, error.statusCode);
+            }
+            return AuthController.handleError(error, 'verify sign-in code');
+        }
+    }
+
     /**
      * Logout current user
      * POST /api/auth/logout
@@ -833,7 +892,8 @@ export class AuthController extends BaseController {
                 google: !!env.GOOGLE_CLIENT_ID && !!env.GOOGLE_CLIENT_SECRET,
                 github: !!env.GITHUB_CLIENT_ID && !!env.GITHUB_CLIENT_SECRET,
                 cloudflare: CloudflareConnectOAuthProvider.isLoginConfigured(env),
-                email: isEmailAuthEnabled(env)
+                email: isEmailAuthEnabled(env),
+                emailCode: !!env.EMAIL
             };
             const hasOAuth = providers.google || providers.github || providers.cloudflare;
             

@@ -17,6 +17,18 @@ export const loginSchema = z.object({
 export type LoginRequest = z.infer<typeof loginSchema>;
 
 /**
+ * Email sign-in code schemas
+ */
+export const emailCodeRequestSchema = z.object({
+  email: commonSchemas.email,
+});
+
+export const emailCodeVerifySchema = z.object({
+  email: commonSchemas.email,
+  code: z.string().min(6).max(12),
+});
+
+/**
  * Registration request schema
  */
 export const registerSchema = z.object({

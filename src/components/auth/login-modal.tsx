@@ -21,6 +21,7 @@ import {
 	XIcon,
 } from '@phosphor-icons/react';
 import { OrangeButton } from '../shared/OrangeButton';
+import { EmailCodeForm } from './email-code-form';
 
 interface LoginModalProps {
 	isOpen: boolean;
@@ -69,6 +70,7 @@ export function LoginModal({
 	const [mode, setMode] = useState<AuthMode>('login');
 	const [showPassword, setShowPassword] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const [usePassword, setUsePassword] = useState(false);
 
 	// Form state
 	const [email, setEmail] = useState('');
@@ -87,6 +89,8 @@ export function LoginModal({
 	const emailAuthEnabled = authProviders?.email ?? true;
 	const hasEmailAuth = emailAuthEnabled && !!onEmailLogin;
 	const hasRegistration = emailAuthEnabled && !!onRegister;
+	const hasEmailCode = !!authProviders?.emailCode;
+	const showCodeForm = hasEmailCode && !usePassword;
 	const showGitHub = authProviders?.github && hasOAuth;
 	const showGoogle = authProviders?.google && hasOAuth;
 	const showCloudflare = authProviders?.cloudflare && hasOAuth;
@@ -110,6 +114,11 @@ export function LoginModal({
 		if (!open) {
 			handleClose();
 		}
+	};
+
+	const switchMethod = (password: boolean) => {
+		setUsePassword(password);
+		resetForm();
 	};
 
 	const switchMode = (newMode: AuthMode) => {
@@ -338,7 +347,7 @@ export function LoginModal({
 					)}
 
 					{/* Divider (only if both OAuth and email are available) */}
-					{hasEmailAuth && hasOAuth && (
+					{(hasEmailAuth || hasEmailCode) && hasOAuth && (
 						<div className="relative">
 							<div className="absolute inset-0 flex items-center">
 								<div className="w-full border-t" />
@@ -351,8 +360,11 @@ export function LoginModal({
 						</div>
 					)}
 
+					{/* Email code (no password) */}
+					{showCodeForm && <EmailCodeForm />}
+
 					{/* Email/Password Form */}
-					{hasEmailAuth && (
+					{hasEmailAuth && !showCodeForm && (
 						<form
 							onSubmit={handleSubmit}
 							className="flex w-full flex-col gap-3"
@@ -483,8 +495,20 @@ export function LoginModal({
 
 				{/* Footer */}
 				<div className="px-6 pb-6 space-y-4">
+					{hasEmailCode && hasEmailAuth && (
+						<div className="text-center">
+							<button
+								type="button"
+								onClick={() => switchMethod(!usePassword)}
+								className="text-sm text-kumo-subtle hover:text-kumo-default transition-colors"
+							>
+								{usePassword ? 'Email me a sign-in code instead' : 'Use a password instead'}
+							</button>
+						</div>
+					)}
+
 					{/* Mode switching (only if registration is available) */}
-					{hasRegistration && hasEmailAuth && (
+					{hasRegistration && hasEmailAuth && !showCodeForm && (
 						<div className="text-center">
 							<button
 								type="button"

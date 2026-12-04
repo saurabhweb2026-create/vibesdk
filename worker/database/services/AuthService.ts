@@ -303,6 +303,58 @@ export class AuthService extends BaseService {
     }
     
     /**
+     * Sign in (or sign up) with an emailed one-time code. The code already proves the
+     * address, so an existing account for that email is reused whatever it signed up with.
+     */
+    async loginWithEmailCode(email: string, request: Request): Promise<AuthResult> {
+        enforceAllowedEmail(this.env, email, 'login');
+
+        let user = await this.database
+            .select()
+            .from(schema.users)
+            .where(and(eq(schema.users.email, email), sql`${schema.users.deletedAt} IS NULL`))
+            .get();
+
+        if (user?.isSuspended || user?.isActive === false) {
+            await this.logAuthAttempt(email, 'login', false, request);
+            throw new SecurityError(SecurityErrorType.FORBIDDEN, 'This account is not active.', 403);
+        }
+
+        if (!user) {
+            const userId = generateId();
+            const now = new Date();
+            await this.database.insert(schema.users).values({
+                id: userId,
+                email,
+                displayName: email.split('@')[0],
+                emailVerified: true,
+                provider: 'email',
+                providerId: userId,
+                createdAt: now,
+                updatedAt: now,
+            });
+            user = await this.database.select().from(schema.users).where(eq(schema.users.id, userId)).get();
+            if (!user) {
+                throw new SecurityError(SecurityErrorType.INVALID_INPUT, 'Failed to create your account', 500);
+            }
+        } else if (!user.emailVerified) {
+            await this.database.update(schema.users).set({ emailVerified: true, updatedAt: new Date() }).where(eq(schema.users.id, user.id));
+            user = { ...user, emailVerified: true };
+        }
+
+        const { accessToken, session } = await this.sessionService.createSession(user.id, request);
+        await this.logAuthAttempt(email, 'login', true, request);
+        logger.info('User signed in with email code', { userId: user.id });
+
+        return {
+            user: mapUserResponse(user),
+            accessToken,
+            sessionId: session.sessionId,
+            expiresAt: session.expiresAt,
+        };
+    }
+
+    /**
      * Logout
      */
     async logout(sessionId: string): Promise<void> {

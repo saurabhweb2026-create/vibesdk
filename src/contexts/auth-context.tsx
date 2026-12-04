@@ -56,6 +56,7 @@ interface AuthContextType {
 		github: boolean;
 		cloudflare: boolean;
 		email: boolean;
+		emailCode: boolean;
 	} | null;
 	hasOAuth: boolean;
 	requiresEmailAuth: boolean;
@@ -65,6 +66,10 @@ interface AuthContextType {
 		provider: 'google' | 'github' | 'cloudflare',
 		redirectUrl?: string,
 	) => void;
+
+	// Email one-time code sign-in
+	requestEmailCode: (email: string) => Promise<void>;
+	loginWithEmailCode: (email: string, code: string) => Promise<void>;
 
 	// Email/password login method
 	loginWithEmail: (credentials: {
@@ -101,6 +106,7 @@ const DEFAULT_AUTH_PROVIDERS: AuthProvidersResponseData = {
 		github: false,
 		cloudflare: false,
 		email: true,
+		emailCode: false,
 	},
 	hasOAuth: false,
 	requiresEmailAuth: true,
@@ -328,6 +334,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		},
 	});
 
+	const codeLoginMutation = useMutation({
+		mutationFn: async (input: { email: string; code: string }) => {
+			const response = await apiClient.verifyEmailCode(input.email, input.code);
+			if (!response.success || !response.data) {
+				throw new Error(response.error?.message || 'Sign in failed');
+			}
+			return response.data;
+		},
+		onMutate: () => {
+			setError(null);
+		},
+		onSuccess: async (data) => {
+			await applyAuthenticatedSession(data);
+			navigateAfterAuth();
+		},
+		onError: (err) => {
+			setError(getAuthActionError(err));
+		},
+	});
+
 	const registerMutation = useMutation({
 		mutationFn: async (data: {
 			email: string;
@@ -374,6 +400,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 	const { mutateAsync: loginMutateAsync } = loginMutation;
 	const { mutateAsync: registerMutateAsync } = registerMutation;
+	const { mutateAsync: codeLoginMutateAsync } = codeLoginMutation;
 	const { mutateAsync: logoutMutateAsync } = logoutMutation;
 
 	const loginWithEmail = useCallback(
@@ -382,6 +409,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			await loginMutateAsync(credentials);
 		},
 		[loginMutateAsync],
+	);
+
+	const requestEmailCode = useCallback(async (email: string) => {
+		setError(null);
+		const response = await apiClient.requestEmailCode(email);
+		if (!response.success) {
+			const message = response.error?.message || 'Could not send the code';
+			setError(message);
+			throw new Error(message);
+		}
+	}, []);
+
+	const loginWithEmailCode = useCallback(
+		async (email: string, code: string) => {
+			await codeLoginMutateAsync({ email, code });
+		},
+		[codeLoginMutateAsync],
 	);
 
 	const register = useCallback(
@@ -435,6 +479,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			requiresEmailAuth: providers?.requiresEmailAuth ?? true,
 			login,
 			loginWithEmail,
+			requestEmailCode,
+			loginWithEmailCode,
 			register,
 			logout,
 			refreshUser,
@@ -451,6 +497,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			providers,
 			login,
 			loginWithEmail,
+			requestEmailCode,
+			loginWithEmailCode,
 			register,
 			logout,
 			refreshUser,

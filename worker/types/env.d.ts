@@ -1,5 +1,14 @@
 declare namespace Cloudflare {
+	interface EmailSendInput {
+		to: string;
+		from: string | { email: string; name: string };
+		subject: string;
+		text: string;
+		html: string;
+	}
 	interface Env {
+		/** Cloudflare Email Service send binding. Absent until email sending is set up. */
+		EMAIL?: { send(message: EmailSendInput): Promise<{ messageId?: string }> };
 		// Dashboard-managed settings are intentionally omitted from wrangler vars.
 		ALLOWED_EMAIL?: string;
 		ALLOCATION_STRATEGY?: string;
