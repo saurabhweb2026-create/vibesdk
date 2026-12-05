@@ -247,29 +247,14 @@ export interface SitePicture {
 	logo: string | null;
 }
 
-const refreshing = new Map<string, Promise<Brand>>();
-
-/** Re-reads the website's pictures for a brand learned before screenshots existed. One run is shared by every request that arrives meanwhile. */
-function refreshSiteImages(env: Env, siteId: string, brand: Brand): Promise<Brand> {
-	const running = refreshing.get(siteId);
-	if (running) return running;
-	const job = (async () => {
-		const url = safeUrl(brand.url);
-		const page = await readPage(env, url).catch(() => null);
-		const shots = await captureScreenshots(env, siteId, url).catch(() => [] as string[]);
-		const next: Brand = { ...brand, images: [...shots, ...(page?.images ?? [])].slice(0, 12), logo: page?.logo || brand.logo || '', imagesVersion: IMAGES_VERSION };
-		await env.DB.prepare('UPDATE troop_brand SET profile = ?2, updated_at = ?3 WHERE app_id = ?1').bind(siteId, JSON.stringify(next), Date.now()).run();
-		return next;
-	})().finally(() => refreshing.delete(siteId));
-	refreshing.set(siteId, job);
-	return job;
-}
-
-export interface SitePicture {
-	/** A picture from the business website as a data URL, or null when it has none to offer. */
-	image: string | null;
-	/** The website logo as a data URL, or null. */
-	logo: string | null;
+/** Re-reads the website's pictures for a brand learned before screenshots existed. Not shared between requests: a Worker cannot wait on work started by another request. */
+async function refreshSiteImages(env: Env, siteId: string, brand: Brand): Promise<Brand> {
+	const url = safeUrl(brand.url);
+	const page = await readPage(env, url).catch(() => null);
+	const shots = await captureScreenshots(env, siteId, url).catch(() => [] as string[]);
+	const next: Brand = { ...brand, images: [...shots, ...(page?.images ?? [])].slice(0, 12), logo: page?.logo || brand.logo || '', imagesVersion: IMAGES_VERSION };
+	await env.DB.prepare('UPDATE troop_brand SET profile = ?2, updated_at = ?3 WHERE app_id = ?1').bind(siteId, JSON.stringify(next), Date.now()).run();
+	return next;
 }
 
 /** Picks one of the website's own pictures or screenshots (the same one for the same `pick`) and the logo. */

@@ -137,6 +137,14 @@ export async function findBundleImages(env: Env, html: string, base: URL): Promi
 	return found.slice(0, MAX_IMAGES);
 }
 
+// Page scripts are passed as text so no browser types are needed in the Worker.
+const CLOSE_POPUPS = `(() => { const b = [...document.querySelectorAll('button,a,[role=button]')].find((e) => /^(skip|close|got it|accept all|accept|no thanks|maybe later)$/i.test((e.textContent || '').trim())); if (b) b.click(); })()`;
+
+/** Marks the element that scrolls the page (sites that fill the screen scroll an inner box, not the window) and returns its full height. */
+const FIND_SCROLLER = `(() => { let best = null; let extra = document.documentElement.scrollHeight - window.innerHeight; for (const el of document.querySelectorAll('*')) { const d = el.scrollHeight - el.clientHeight; if (d > extra + 50 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) { best = el; extra = d; } } if (best) best.setAttribute('data-shot-scroll', '1'); return (best || document.documentElement).scrollHeight; })()`;
+
+const scrollScript = (y: number): string => `(() => { const el = document.querySelector('[data-shot-scroll]'); (el || window).scrollTo(0, ${y}); })()`;
+
 /** Screenshots a few screens of the page. They are stored and returned as `shot:` references. */
 export async function captureScreenshots(env: Env, ownerKey: string, url: URL): Promise<string[]> {
 	const browser = await puppeteer.launch(env.BROWSER as unknown as Parameters<typeof puppeteer.launch>[0]);
@@ -146,9 +154,11 @@ export async function captureScreenshots(env: Env, ownerKey: string, url: URL): 
 		await page.setViewport({ width: SHOT_WIDTH, height: SHOT_HEIGHT, deviceScaleFactor: 1 });
 		await page.goto(url.toString(), { waitUntil: 'networkidle2', timeout: 25_000 });
 		await new Promise((resolveWait) => setTimeout(resolveWait, 1500));
-		const total = await page.evaluate(() => document.documentElement.scrollHeight);
+		await page.evaluate(CLOSE_POPUPS);
+		await new Promise((resolveWait) => setTimeout(resolveWait, 800));
+		const total = Number(await page.evaluate(FIND_SCROLLER));
 		for (let i = 0; i < MAX_SHOTS && i * SHOT_HEIGHT < total; i += 1) {
-			await page.evaluate((y: number) => window.scrollTo(0, y), i * SHOT_HEIGHT);
+			await page.evaluate(scrollScript(i * SHOT_HEIGHT));
 			await new Promise((resolveWait) => setTimeout(resolveWait, 700));
 			const bytes = (await page.screenshot({ type: 'jpeg', quality: 82 })) as Uint8Array;
 			const key = `${SHOT_PREFIX}${ownerKey}:${i}`;

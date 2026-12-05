@@ -128,6 +128,27 @@ export interface CreativeOptions {
 	variant?: number;
 	/** Brand colour from the website; when empty the strongest colour in the picture is used. */
 	brandColor?: string;
+	/** The website logo as a data URL; drawn as a small badge in the top-right corner. */
+	logo?: string;
+}
+
+/** Draws the website logo on a white rounded badge in the top-right corner. */
+async function drawLogo(ctx: CanvasRenderingContext2D, logoUrl: string, w: number): Promise<void> {
+	const logo = await loadImage(logoUrl).catch(() => null);
+	if (!logo) return;
+	const scale = Math.min(240 / logo.width, 110 / logo.height);
+	const lw = logo.width * scale;
+	const lh = logo.height * scale;
+	const pad = 18;
+	const x = w - 40 - lw - pad * 2;
+	const y = 40;
+	ctx.save();
+	ctx.fillStyle = 'rgba(255,255,255,0.94)';
+	ctx.beginPath();
+	ctx.roundRect(x, y, lw + pad * 2, lh + pad * 2, 20);
+	ctx.fill();
+	ctx.drawImage(logo, x + pad, y + pad, lw, lh);
+	ctx.restore();
 }
 
 /** Turns a generated picture into a finished 1080 x 1350 feed post: lifted colour, a layout with headline, brand chip and button. Returns a PNG data URL. */
@@ -230,5 +251,6 @@ export async function composeCreative(imageUrl: string, overlayText: string, bra
 		});
 		if (opts.cta) ctaPill(ctx, opts.cta, color, 80, h - 200);
 	}
+	if (opts.logo) await drawLogo(ctx, opts.logo, w);
 	return canvas.toDataURL('image/png');
 }

@@ -14,9 +14,9 @@ export const blobToDataUrl = (blob: Blob): Promise<string> =>
 
 /** Draws a picture for the brief and puts the headline and brand on it. Returns a PNG data URL. */
 export async function drawPicture(appId: string, prompt: string, overlay: string, brand: string, accent: string, opts: CreativeOptions = {}): Promise<string> {
-	const drawn = await apiClient.generateLouieImage({ appId, prompt });
+	const drawn = await apiClient.generateLouieImage({ appId, prompt, pick: opts.variant });
 	if (!drawn.data?.image) throw new Error('John could not draw the picture');
-	return composeCreative(drawn.data.image, overlay, brand, accent, opts);
+	return composeCreative(drawn.data.image, overlay, brand, accent, { ...opts, logo: drawn.data.logo ?? opts.logo });
 }
 
 export interface ReelShot {
@@ -37,16 +37,18 @@ export async function cutReel(appId: string, reelShots: ReelShot[], cta: string,
 	const shots: VideoShot[] = reelShots.map((sh) => ({ seconds: sh.seconds, text: sh.text, camera: sh.camera }));
 	const wanted = reelShots.map((sh, i) => ({ i, prompt: sh.imagePrompt ?? '' })).filter((x) => x.prompt.length > 4).slice(0, SCENE_PICTURES);
 	// One scene that fails to draw must not lose the whole video; its shot reuses a neighbouring picture.
-	const scenes = await Promise.all(
-		wanted.map(async (w) => {
-			try {
-				const out = await apiClient.generateLouieImage({ appId, prompt: w.prompt });
-				return out.data?.image ? { i: w.i, image: await loadImage(out.data.image) } : null;
-			} catch {
-				return null;
-			}
-		}),
-	);
+	const drawScene = async (w: { i: number; prompt: string }) => {
+		try {
+			const out = await apiClient.generateLouieImage({ appId, prompt: w.prompt, pick: w.i });
+			return out.data?.image ? { i: w.i, image: await loadImage(out.data.image) } : null;
+		} catch {
+			return null;
+		}
+	};
+	// The first scene goes alone: it may be the one that reads the website, and the rest then reuse that work.
+	const [firstWanted, ...restWanted] = wanted;
+	const first = firstWanted ? await drawScene(firstWanted) : null;
+	const scenes = [first, ...(await Promise.all(restWanted.map(drawScene)))];
 	if (wanted.length > 0 && !scenes.some(Boolean)) throw new Error('John could not draw the scenes for this reel. Please try again.');
 	for (const s of scenes) if (s) shots[s.i].image = s.image;
 	shots.forEach((sh, i) => {

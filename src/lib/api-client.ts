@@ -1534,7 +1534,7 @@ class ApiClient {
 	}
 
 	async generateLouieImage(body: { appId: string; prompt: string; style?: string; pick?: number }): Promise<ApiResponse<{ image: string; logo?: string }>> {
-		return this.request<{ image: string }>('/api/louie/image', { method: 'POST', body });
+		return this.request<{ image: string; logo?: string }>('/api/louie/image', { method: 'POST', body });
 	}
 
 	async generateLouieAds(body: LouieRequest): Promise<ApiResponse<LouiePack>> {
