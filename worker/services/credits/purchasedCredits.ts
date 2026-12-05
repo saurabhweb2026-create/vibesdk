@@ -227,6 +227,7 @@ export async function canBuildDynamicSites(env: Env, userId: string): Promise<bo
 
 // Which of the troop the user has paid for (Jack also works on free daily credits).
 export async function getAgentAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
+	if (await isAdmin(env, userId)) return { caesar: true, louie: true, jack: true, anni: true };
 	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of await getUserSubs(env, userId)) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
@@ -516,6 +517,7 @@ export async function getMediaStatus(env: Env, userId: string): Promise<MediaSta
 
 /** True when the month's allowance or the credit balance covers one more picture or reel. */
 export async function canAffordMedia(env: Env, userId: string, kind: 'picture' | 'reel'): Promise<boolean> {
+	if (await isAdmin(env, userId)) return true;
 	const status = await getMediaStatus(env, userId);
 	if ((kind === 'picture' ? status.picturesLeft : status.reelsLeft) > 0) return true;
 	return (await getPurchasedBalance(env, userId)) >= (kind === 'picture' ? 10 : 40);
@@ -526,6 +528,7 @@ export async function canAffordMedia(env: Env, userId: string, kind: 'picture' |
  * Throws a message the person can read when neither is left.
  */
 export async function chargeMedia(env: Env, userId: string, kind: 'picture' | 'reel'): Promise<'included' | 'credits'> {
+	if (await isAdmin(env, userId)) return 'included';
 	const status = await getMediaStatus(env, userId);
 	const left = kind === 'picture' ? status.picturesLeft : status.reelsLeft;
 	if (left > 0) {
@@ -547,11 +550,13 @@ const AD_PACK_COST = CREDIT_COSTS.find((c) => c.id === 'john-ads')?.credits ?? 1
 
 /** True when the balance covers one ad pack. */
 export async function canAffordAdPack(env: Env, userId: string): Promise<boolean> {
+	if (await isAdmin(env, userId)) return true;
 	return (await getPurchasedBalance(env, userId)) >= AD_PACK_COST;
 }
 
 /** Takes the price of one ad pack once it has been written. */
 export async function chargeAdPack(env: Env, userId: string): Promise<void> {
+	if (await isAdmin(env, userId)) return;
 	if (!(await trySpendPurchased(env, userId, AD_PACK_COST, 'John wrote an ad pack'))) {
 		throw new Error(`John needs ${AD_PACK_COST} credits to write an ad pack. Top up to continue.`);
 	}
@@ -559,6 +564,7 @@ export async function chargeAdPack(env: Env, userId: string): Promise<void> {
 
 /** One credit for one customer reply. Returns false when the owner has no credits left. */
 export async function chargeReply(env: Env, ownerId: string, who: 'Maria' | 'Anni'): Promise<boolean> {
+	if (await isAdmin(env, ownerId)) return true;
 	return trySpendPurchased(env, ownerId, 1, `${who} answered a customer`);
 }
 
