@@ -205,9 +205,21 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 		if (scheduleAt !== undefined && !(scheduleAt > Date.now())) return toast.error('Choose a time in the future.');
 		setBusy('post');
 		try {
+			// An empty caption is written by John instead of leaving the button dead.
+			let message = caption.trim();
+			if (message.length < 2) {
+				const written = await apiClient.writeCaption(appId, note);
+				message = written.data?.caption?.trim() ?? '';
+				if (message.length < 2) {
+					toast.error('John could not write the caption. Please type one.');
+					setBusy('');
+					return;
+				}
+				setCaption(message);
+			}
 			const image = kind === 'image' && canvas.current ? canvas.current.toDataURL('image/jpeg', 0.9) : undefined;
 			const video = kind === 'video' ? (edited ? edited.data : videoEdits ? undefined : await toDataUrl(await (await fetch(videoUrl)).blob())) : undefined;
-			await apiClient.postToMeta({ appId, message: caption, target, image, video, scheduleAt });
+			await apiClient.postToMeta({ appId, message, target, image, video, scheduleAt });
 			toast.success(scheduleAt ? 'Scheduled. John will post it at that time.' : 'Posted.');
 			onPosted();
 			reset();
@@ -308,9 +320,10 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 								<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={INPUT} />
 							</label>
 						</div>
-						<button type="button" onClick={() => void publish()} disabled={busy !== '' || waitingForEdit || !meta?.connected || caption.trim().length < 2} className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black disabled:opacity-40">
+						<button type="button" onClick={() => void publish()} disabled={busy !== '' || waitingForEdit || !meta?.connected} className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black disabled:opacity-40">
 							{busy === 'post' ? 'Sending…' : when ? 'Schedule' : 'Post now'}
 						</button>
+						{caption.trim().length < 2 && !waitingForEdit && <p className="text-[13px] text-white/50">No caption yet. John will write one when you post.</p>}
 						{waitingForEdit && <p className="text-[13px] text-white/50">Press "Make the edited video" first so John applies your edits.</p>}
 						{!meta?.connected && <p className="text-[13px] text-white/50">Connect your Facebook Page above to post.</p>}
 					</div>
