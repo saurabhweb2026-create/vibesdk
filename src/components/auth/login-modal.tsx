@@ -206,7 +206,7 @@ export function LoginModal({
 	};
 
 	const title = actionContext
-		? `Sign in ${actionContext}`
+		? (/^sign in\b/i.test(actionContext) ? actionContext : `Sign in ${actionContext}`)
 		: hasEmailAuth && mode === 'register'
 			? 'Create an account'
 			: 'Welcome back';
