@@ -10,7 +10,7 @@ const LOGO_LIKE = /(logo|favicon|icon|brandmark|wordmark)/i;
 export const SHOT_PREFIX = 'shot:';
 const MAX_BYTES = 5 * 1024 * 1024;
 const PICTURE = /\.(jpe?g|png|webp)(\?|#|$)/i;
-const SKIP = /(sprite|favicon|icon|avatar|pixel|tracking|placeholder|blank|spacer|badge|flag|emoji|payment|loader)/i;
+const SKIP = /(sprite|favicon|icon|avatar|pixel|tracking|placeholder|blank|spacer|badge|flag|emoji|payment|loader|footer|sketch|background|bg-)/i;
 const MIN_SIDE = 140;
 
 export interface SiteImages {

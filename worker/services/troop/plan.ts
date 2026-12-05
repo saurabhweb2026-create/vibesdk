@@ -26,7 +26,7 @@ export interface Brand {
 	imagesVersion?: number;
 }
 
-const IMAGES_VERSION = 2;
+const IMAGES_VERSION = 3;
 
 export interface PlanShot {
 	seconds: number;
@@ -160,7 +160,9 @@ async function readPage(env: Env, url: URL): Promise<{ text: string; colors: str
 	const base = new URL(res.url || url.toString());
 	const found = findSiteImages(html, base);
 	const fromScripts = await findBundleImages(env, html, base).catch(() => [] as string[]);
-	return { text, colors: brandColors(html), images: [...new Set([...found.images, ...fromScripts])].slice(0, 12), logo: found.logo };
+	// The platform's own site shows its product through the five team characters.
+	const team = isOwnHost ? ['jack', 'john', 'maria', 'anni', 'bob'].map((n) => new URL(`/troop/${n}-wave.webp`, url).toString()) : [];
+	return { text, colors: brandColors(html), images: [...new Set([...found.images, ...fromScripts, ...team])].slice(0, 12), logo: found.logo };
 }
 
 /** The public address of a website the user built: its connected domain, otherwise the platform preview. */
@@ -251,7 +253,10 @@ export interface SitePicture {
 async function refreshSiteImages(env: Env, siteId: string, brand: Brand): Promise<Brand> {
 	const url = safeUrl(brand.url);
 	const page = await readPage(env, url).catch(() => null);
-	const shots = await captureScreenshots(env, siteId, url).catch(() => [] as string[]);
+	const shots = await captureScreenshots(env, siteId, url).catch((e: unknown) => {
+		console.warn('site screenshots failed', e instanceof Error ? e.message : String(e));
+		return [] as string[];
+	});
 	const next: Brand = { ...brand, images: [...shots, ...(page?.images ?? [])].slice(0, 12), logo: page?.logo || brand.logo || '', imagesVersion: IMAGES_VERSION };
 	await env.DB.prepare('UPDATE troop_brand SET profile = ?2, updated_at = ?3 WHERE app_id = ?1').bind(siteId, JSON.stringify(next), Date.now()).run();
 	return next;
