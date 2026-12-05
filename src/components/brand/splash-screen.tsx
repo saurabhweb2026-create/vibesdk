@@ -13,7 +13,7 @@ const BRAND_HOLD_MS = 1400;
 
 function alreadySeen(): boolean {
 	try {
-		return localStorage.getItem(STORAGE_KEY) === '1';
+		return sessionStorage.getItem(STORAGE_KEY) === '1';
 	} catch {
 		return false;
 	}
@@ -21,7 +21,7 @@ function alreadySeen(): boolean {
 
 function markSeen(): void {
 	try {
-		localStorage.setItem(STORAGE_KEY, '1');
+		sessionStorage.setItem(STORAGE_KEY, '1');
 	} catch {
 		// storage can be unavailable; the splash then simply shows again next load
 	}
