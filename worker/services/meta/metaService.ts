@@ -99,12 +99,39 @@ export async function connectUrl(env: Env, userId: string, mode: ConnectMode = '
 	url.searchParams.set('client_id', config(env).META_APP_ID as string);
 	url.searchParams.set('redirect_uri', redirectUri(env));
 	url.searchParams.set('state', state);
+	// Asks again for anything declined before, so Facebook shows the Page chooser again.
+	url.searchParams.set('auth_type', 'rerequest');
 	url.searchParams.set('scope', (mode === 'post' ? SCOPES : [...SCOPES, ...ADS_SCOPES]).join(','));
 	return url.toString();
 }
 
 interface AccountsResponse {
 	data: Array<{ id: string; name: string; access_token: string; instagram_business_account?: { id: string; username?: string } }>;
+}
+
+/** Pages the person granted on Facebook's permission screen, read from the token's own grants. */
+async function pagesFromGrants(env: Env, userToken: string): Promise<AccountsResponse['data']> {
+	try {
+		const debug = new URL(`${GRAPH}/debug_token`);
+		debug.searchParams.set('input_token', userToken);
+		debug.searchParams.set('access_token', `${config(env).META_APP_ID}|${config(env).META_APP_SECRET}`);
+		const info = await graph<{ data: { granular_scopes?: Array<{ scope: string; target_ids?: string[] }> } }>(debug.toString());
+		const ids = new Set<string>();
+		for (const grant of info.data.granular_scopes ?? []) {
+			if (grant.scope.startsWith('pages_')) for (const id of grant.target_ids ?? []) ids.add(id);
+		}
+		const found: AccountsResponse['data'] = [];
+		for (const id of [...ids].slice(0, 10)) {
+			const page = new URL(`${GRAPH}/${id}`);
+			page.searchParams.set('fields', 'id,name,access_token,instagram_business_account{id,username}');
+			page.searchParams.set('access_token', userToken);
+			const row = await graph<AccountsResponse['data'][number]>(page.toString()).catch(() => null);
+			if (row?.access_token) found.push(row);
+		}
+		return found;
+	} catch {
+		return [];
+	}
 }
 
 /** Finishes the sign-in: swaps the code for a long-lived token and saves the first Page (preferring one with Instagram). */
@@ -132,9 +159,15 @@ export async function completeConnect(env: Env, code: string, state: string): Pr
 	const accounts = new URL(`${GRAPH}/me/accounts`);
 	accounts.searchParams.set('fields', 'id,name,access_token,instagram_business_account{id,username}');
 	accounts.searchParams.set('access_token', user.access_token);
-	const pages = (await graph<AccountsResponse>(accounts.toString())).data;
+	let pages = (await graph<AccountsResponse>(accounts.toString())).data;
+	// Pages owned through a Business Portfolio are missing from /me/accounts; the pages the person ticked on Facebook's screen are still listed in the token's grants.
+	if (pages.length === 0) pages = await pagesFromGrants(env, user.access_token);
 	const page = pages.find((p) => p.instagram_business_account) ?? pages[0];
-	if (!page) throw new Error('No Facebook Page found on that account. Create a Page first, then connect again.');
+	if (!page) {
+		const me = await graph<{ name?: string }>(`${GRAPH}/me?fields=name&access_token=${encodeURIComponent(user.access_token)}`).catch(() => ({ name: undefined }));
+		const who = me.name ? ` for ${me.name}` : '';
+		throw new Error(`No Facebook Page was shared${who}. On Facebook's permission screen, tick your Page, or create one at facebook.com/pages/create, then connect again.`);
+	}
 
 	await ensureTables(env);
 	await env.DB.prepare(

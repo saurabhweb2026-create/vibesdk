@@ -46,10 +46,10 @@ export function JackBuilding() {
 							animate={{ opacity: 1, y: 0 }}
 							exit={{ opacity: 0, y: -6 }}
 							transition={{ duration: 0.3 }}
-							className="relative rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm text-white shadow-lg"
+							className="relative rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-lg dark:border-white/15 dark:bg-white/[0.07] dark:text-white"
 						>
 							{THOUGHTS[thought]}
-							<span className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rotate-45 border-b border-r border-white/15 bg-[#14171c]" />
+							<span className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rotate-45 border-b border-r border-slate-300 bg-white dark:border-white/15 dark:bg-[#14171c]" />
 						</motion.div>
 					</AnimatePresence>
 				</div>
@@ -73,8 +73,8 @@ export function JackBuilding() {
 				))}
 			</div>
 			<div>
-				<div className="text-base font-medium text-white">Jack is building your website</div>
-				<p className="mt-1 text-sm text-white/55">Your live preview appears here as soon as it is ready.</p>
+				<div className="text-base font-medium text-slate-900 dark:text-white">Jack is building your website</div>
+				<p className="mt-1 text-sm text-slate-600 dark:text-white/55">Your live preview appears here as soon as it is ready.</p>
 			</div>
 		</div>
 	);
