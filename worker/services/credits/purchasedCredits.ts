@@ -1,7 +1,12 @@
 // Credits, credit packs and subscription plans (Razorpay).
 // Tables are created on first use, so no migration step is needed.
 import { CREDIT_COSTS, CREDIT_PACKS, FIRST_SITE_FREE_STEPS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
-import { isAdmin } from '../admin/adminStats';
+import { isAdmin, isTestAccount } from '../admin/adminStats';
+
+/** Admins and the shared testing-team login get every teammate with no limits. */
+async function hasFullAccess(env: Env, userId: string): Promise<boolean> {
+	return (await isAdmin(env, userId)) || (await isTestAccount(env, userId));
+}
 
 const ADMIN_MAX_LIVE_SITES = 1000;
 
@@ -200,7 +205,7 @@ export async function getUserPlan(env: Env, userId: string): Promise<UserPlan> {
 
 // Admins and paying users get the strong models first; everyone else starts on the free-allowance models.
 export async function getUserTier(env: Env, userId: string): Promise<'free' | 'paid' | 'admin'> {
-	if (await isAdmin(env, userId)) return 'admin';
+	if (await hasFullAccess(env, userId)) return 'admin';
 	return (await getUserSubs(env, userId)).length > 0 ? 'paid' : 'free';
 }
 
@@ -221,13 +226,13 @@ export async function takeFirstSiteStep(env: Env, userId: string): Promise<boole
 
 /** Dynamic websites (stored data, logins, admin) come with Jack or All in one; admins always have them. */
 export async function canBuildDynamicSites(env: Env, userId: string): Promise<boolean> {
-	if (await isAdmin(env, userId)) return true;
+	if (await hasFullAccess(env, userId)) return true;
 	return (await getAgentAccess(env, userId)).caesar;
 }
 
 // Which of the troop the user has paid for (Jack also works on free daily credits).
 export async function getAgentAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
-	if (await isAdmin(env, userId)) return { caesar: true, louie: true, jack: true, anni: true };
+	if (await hasFullAccess(env, userId)) return { caesar: true, louie: true, jack: true, anni: true };
 	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of await getUserSubs(env, userId)) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
@@ -237,7 +242,7 @@ export async function getAgentAccess(env: Env, userId: string): Promise<Record<A
 
 // How many websites this user may keep live (0 on the free plan).
 export async function getMaxLiveSites(env: Env, userId: string): Promise<number> {
-	if (await isAdmin(env, userId)) return ADMIN_MAX_LIVE_SITES;
+	if (await hasFullAccess(env, userId)) return ADMIN_MAX_LIVE_SITES;
 	let best = num(vars(env).PLAN_SITES_FREE, 0);
 	for (const sub of await getUserSubs(env, userId)) {
 		best = Math.max(best, planById(env, sub.plan)?.maxLiveSites ?? 0);
@@ -517,7 +522,7 @@ export async function getMediaStatus(env: Env, userId: string): Promise<MediaSta
 
 /** True when the month's allowance or the credit balance covers one more picture or reel. */
 export async function canAffordMedia(env: Env, userId: string, kind: 'picture' | 'reel'): Promise<boolean> {
-	if (await isAdmin(env, userId)) return true;
+	if (await hasFullAccess(env, userId)) return true;
 	const status = await getMediaStatus(env, userId);
 	if ((kind === 'picture' ? status.picturesLeft : status.reelsLeft) > 0) return true;
 	return (await getPurchasedBalance(env, userId)) >= (kind === 'picture' ? 10 : 40);
@@ -528,7 +533,7 @@ export async function canAffordMedia(env: Env, userId: string, kind: 'picture' |
  * Throws a message the person can read when neither is left.
  */
 export async function chargeMedia(env: Env, userId: string, kind: 'picture' | 'reel'): Promise<'included' | 'credits'> {
-	if (await isAdmin(env, userId)) return 'included';
+	if (await hasFullAccess(env, userId)) return 'included';
 	const status = await getMediaStatus(env, userId);
 	const left = kind === 'picture' ? status.picturesLeft : status.reelsLeft;
 	if (left > 0) {
@@ -550,13 +555,13 @@ const AD_PACK_COST = CREDIT_COSTS.find((c) => c.id === 'john-ads')?.credits ?? 1
 
 /** True when the balance covers one ad pack. */
 export async function canAffordAdPack(env: Env, userId: string): Promise<boolean> {
-	if (await isAdmin(env, userId)) return true;
+	if (await hasFullAccess(env, userId)) return true;
 	return (await getPurchasedBalance(env, userId)) >= AD_PACK_COST;
 }
 
 /** Takes the price of one ad pack once it has been written. */
 export async function chargeAdPack(env: Env, userId: string): Promise<void> {
-	if (await isAdmin(env, userId)) return;
+	if (await hasFullAccess(env, userId)) return;
 	if (!(await trySpendPurchased(env, userId, AD_PACK_COST, 'John wrote an ad pack'))) {
 		throw new Error(`John needs ${AD_PACK_COST} credits to write an ad pack. Top up to continue.`);
 	}
@@ -564,7 +569,7 @@ export async function chargeAdPack(env: Env, userId: string): Promise<void> {
 
 /** One credit for one customer reply. Returns false when the owner has no credits left. */
 export async function chargeReply(env: Env, ownerId: string, who: 'Maria' | 'Anni'): Promise<boolean> {
-	if (await isAdmin(env, ownerId)) return true;
+	if (await hasFullAccess(env, ownerId)) return true;
 	return trySpendPurchased(env, ownerId, 1, `${who} answered a customer`);
 }
 

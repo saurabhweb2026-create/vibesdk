@@ -17,6 +17,18 @@ export async function isAdmin(env: Env, userId: string): Promise<boolean> {
 	return !!row && row.verified === 1 && row.suspended !== 1 && allowed.includes(row.email.toLowerCase());
 }
 
+const DEFAULT_TEST_TEAM = 'testteam@alwaysbro.com';
+
+/** The shared testing-team login: every teammate and no limits, but no admin panel. */
+export async function isTestAccount(env: Env, userId: string): Promise<boolean> {
+	const allowed = ((env as unknown as Record<string, string | undefined>).TEST_TEAM_EMAILS || DEFAULT_TEST_TEAM)
+		.split(',')
+		.map((e) => e.trim().toLowerCase())
+		.filter(Boolean);
+	const row = await env.DB.prepare('SELECT email, email_verified AS verified, is_suspended AS suspended FROM users WHERE id = ?1').bind(userId).first<{ email: string; verified: number; suspended: number }>();
+	return !!row && row.verified === 1 && row.suspended !== 1 && allowed.includes(row.email.toLowerCase());
+}
+
 export interface AdminOverview {
 	users: { total: number; today: number; week: number; active24h: number; active7d: number };
 	plans: Array<{ plan: string; count: number }>;
