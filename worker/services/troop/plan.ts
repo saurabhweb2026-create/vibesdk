@@ -5,7 +5,7 @@ import { canAffordMedia, chargeMedia } from '../credits/purchasedCredits';
 import { createPost, type MetaPostRow, type MetaTarget } from '../meta/metaService';
 import { parseJsonObject, troopComplete } from './troopLlm';
 import { readSiteSource } from './siteSource';
-import { fetchSiteImage, findSiteImages } from './siteImages';
+import { captureScreenshots, fetchSiteImage, findBundleImages, findSiteImages, readSiteShot, SHOT_PREFIX } from './siteImages';
 import { researchTrends } from './trends';
 import { parseCamera, parseReelStyle, VIRAL_REEL_RULES, type ReelCamera, type ReelStyle } from './viralReels';
 import { getOwnedSite, isBusinessId, setBusinessAbout, type SiteInfo } from './troopStore';
@@ -22,7 +22,11 @@ export interface Brand {
 	images?: string[];
 	/** The website's logo address, or empty. */
 	logo?: string;
+	/** Which picture-finding method produced `images`; older brands are refreshed on first use. */
+	imagesVersion?: number;
 }
+
+const IMAGES_VERSION = 2;
 
 export interface PlanShot {
 	seconds: number;
@@ -153,7 +157,10 @@ async function readPage(env: Env, url: URL): Promise<{ text: string; colors: str
 		.replace(/\s+/g, ' ')
 		.trim();
 	const text = `${pageMeta(html)} ${body}`.trim().slice(0, PAGE_CHARS);
-	return { text, colors: brandColors(html), ...findSiteImages(html, new URL(res.url || url.toString())) };
+	const base = new URL(res.url || url.toString());
+	const found = findSiteImages(html, base);
+	const fromScripts = await findBundleImages(env, html, base).catch(() => [] as string[]);
+	return { text, colors: brandColors(html), images: [...new Set([...found.images, ...fromScripts])].slice(0, 12), logo: found.logo };
 }
 
 /** The public address of a website the user built: its connected domain, otherwise the platform preview. */
@@ -222,7 +229,10 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	);
 	const raw = parseJsonObject(answer);
 	if (!raw) throw new Error('John could not read that page. Try another link.');
-	const brand = toBrand(raw, url.toString(), page.colors, page);
+	// Screenshots of the real website come first, then the pictures found on it.
+	const shots = isBusinessId(site.id) && !usesOwnSite ? await captureScreenshots(env, site.id, url).catch(() => [] as string[]) : [];
+	const brand = toBrand(raw, url.toString(), page.colors, { images: [...shots, ...page.images].slice(0, 12), logo: page.logo });
+	brand.imagesVersion = IMAGES_VERSION;
 	await env.DB.prepare('INSERT INTO troop_brand (app_id, user_id, profile, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(app_id) DO UPDATE SET profile = ?3, updated_at = ?4')
 		.bind(site.id, userId, JSON.stringify(brand), Date.now())
 		.run();
@@ -237,21 +247,43 @@ export interface SitePicture {
 	logo: string | null;
 }
 
-/** Picks one of the website's own pictures (the same one for the same `pick`) and the logo, learning the website's pictures first when an older brand has none stored. */
+const refreshing = new Map<string, Promise<Brand>>();
+
+/** Re-reads the website's pictures for a brand learned before screenshots existed. One run is shared by every request that arrives meanwhile. */
+function refreshSiteImages(env: Env, siteId: string, brand: Brand): Promise<Brand> {
+	const running = refreshing.get(siteId);
+	if (running) return running;
+	const job = (async () => {
+		const url = safeUrl(brand.url);
+		const page = await readPage(env, url).catch(() => null);
+		const shots = await captureScreenshots(env, siteId, url).catch(() => [] as string[]);
+		const next: Brand = { ...brand, images: [...shots, ...(page?.images ?? [])].slice(0, 12), logo: page?.logo || brand.logo || '', imagesVersion: IMAGES_VERSION };
+		await env.DB.prepare('UPDATE troop_brand SET profile = ?2, updated_at = ?3 WHERE app_id = ?1').bind(siteId, JSON.stringify(next), Date.now()).run();
+		return next;
+	})().finally(() => refreshing.delete(siteId));
+	refreshing.set(siteId, job);
+	return job;
+}
+
+export interface SitePicture {
+	/** A picture from the business website as a data URL, or null when it has none to offer. */
+	image: string | null;
+	/** The website logo as a data URL, or null. */
+	logo: string | null;
+}
+
+/** Picks one of the website's own pictures or screenshots (the same one for the same `pick`) and the logo. */
 export async function pickSitePicture(env: Env, userId: string, site: SiteInfo, pick?: number): Promise<SitePicture> {
 	let brand = await getBrand(env, userId, site.id);
 	if (!brand || !isBusinessId(site.id)) return { image: null, logo: null };
-	if (!brand.images) {
-		const page = await readPage(env, safeUrl(brand.url)).catch(() => null);
-		brand = { ...brand, images: page?.images ?? [], logo: page?.logo ?? '' };
-		await env.DB.prepare('UPDATE troop_brand SET profile = ?2, updated_at = ?3 WHERE app_id = ?1').bind(site.id, JSON.stringify(brand), Date.now()).run();
-	}
-	const urls = brand.images ?? [];
-	if (urls.length === 0) return { image: null, logo: null };
-	const start = pick === undefined ? Math.floor(Math.random() * urls.length) : Math.abs(pick) % urls.length;
-	// A picture that cannot be downloaded is skipped for the next one.
-	for (let i = 0; i < urls.length; i += 1) {
-		const image = await fetchSiteImage(env, safeUrl(urls[(start + i) % urls.length])).catch(() => null);
+	if (brand.imagesVersion !== IMAGES_VERSION) brand = await refreshSiteImages(env, site.id, brand).catch(() => brand as Brand);
+	const refs = brand.images ?? [];
+	if (refs.length === 0) return { image: null, logo: null };
+	const start = pick === undefined ? Math.floor(Math.random() * refs.length) : Math.abs(pick) % refs.length;
+	// A picture that cannot be loaded is skipped for the next one.
+	for (let i = 0; i < refs.length; i += 1) {
+		const ref = refs[(start + i) % refs.length];
+		const image = ref.startsWith(SHOT_PREFIX) ? await readSiteShot(env, ref).catch(() => null) : await fetchSiteImage(env, safeUrl(ref)).catch(() => null);
 		if (!image) continue;
 		const logo = brand.logo ? await fetchSiteImage(env, safeUrl(brand.logo)).catch(() => null) : null;
 		return { image, logo };
