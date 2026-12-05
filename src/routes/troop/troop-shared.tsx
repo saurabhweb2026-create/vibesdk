@@ -24,15 +24,16 @@ export function PanelEyebrow({ color, children }: { color: string; children: str
 	);
 }
 
-export function useTroopSites() {
+export function useTroopSites(includeBusinesses = false) {
 	const [data, setData] = useState<TroopSitesData | null>(null);
 	const [error, setError] = useState('');
 	const [params, setParams] = useSearchParams();
+	const [version, setVersion] = useState(0);
 
 	useEffect(() => {
 		let alive = true;
 		apiClient
-			.getTroopSites()
+			.getTroopSites(includeBusinesses)
 			.then((res) => {
 				if (!alive) return;
 				if (res.data) setData(res.data);
@@ -44,14 +45,15 @@ export function useTroopSites() {
 		return () => {
 			alive = false;
 		};
-	}, []);
+	}, [includeBusinesses, version]);
 
 	const wanted = params.get('site') ?? '';
 	const sites = data?.sites ?? [];
 	const selectedId = sites.some((s) => s.id === wanted) ? wanted : (sites[0]?.id ?? '');
 	const select = (id: string) => setParams({ site: id }, { replace: true });
+	const reload = () => setVersion((v) => v + 1);
 
-	return { data, error, sites, selectedId, select };
+	return { data, error, sites, selectedId, select, reload };
 }
 
 export async function copyText(text: string, label = 'Copied') {

@@ -17,6 +17,7 @@ import { AuthConfig, setAuthLevel } from '../../middleware/auth/routeAuth';
 export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	// Everything here needs a signed-in user; ownership of the website is checked in the controller.
 	app.get('/api/troop/sites', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.listSites));
+	app.post('/api/troop/business', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.addBusiness));
 	app.post('/api/louie/generate', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.generateAds));
 	app.post('/api/louie/council', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.askCouncil));
 	app.post('/api/louie/image', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.generateImage));

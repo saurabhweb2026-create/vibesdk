@@ -9,6 +9,7 @@ import { ContentCalendar } from './content-calendar';
 import { QuickCampaign } from './quick-campaign';
 import { AdLauncher } from './ad-launcher';
 import { UploadStudio } from './upload-studio';
+import { BusinessPanel } from './business-panel';
 import { INPUT, LockedNotice, PANEL, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
 
 const PINK = '#ec4899';
@@ -115,7 +116,7 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 }
 
 export default function LouiePage() {
-	const { data, error, sites, selectedId, select } = useTroopSites();
+	const { data, error, sites, selectedId, select, reload } = useTroopSites(true);
 	const { status: meta, refresh: refreshMeta } = useMetaStatus();
 	// A spoken request from Bob arrives as ?say= and is made straight away.
 	const [params] = useSearchParams();
@@ -145,7 +146,15 @@ export default function LouiePage() {
 			{data && !data.access.louie && <LockedNotice agent="John" />}
 			{data && data.access.louie && (
 				<>
-					<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
+					{sites.length > 0 && <SitePicker sites={sites} selectedId={selectedId} onSelect={select} />}
+					<BusinessPanel
+						color={PINK}
+						empty={sites.length === 0}
+						onAdded={(id) => {
+							select(id);
+							reload();
+						}}
+					/>
 					<MetaPanel status={meta} refresh={refreshMeta} />
 					{selectedId && <UploadStudio key={`up-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
 					{selectedId && <AdLauncher key={`ads-${selectedId}`} appId={selectedId} brand={brand} meta={meta} />}

@@ -8,11 +8,13 @@ import { CouncilResult, holdCouncil } from '../../../services/troop/council';
 import { defaultGreeting } from '../../../services/troop/jack';
 import { buildImagePrompt, generateCreativeImage } from '../../../services/troop/louieImage';
 import { addXp } from '../../../services/troop/team';
+import { learnBrand, safeUrl } from '../../../services/troop/plan';
 import {
 	InboxConversation,
 	InboxLead,
 	SavedAdPack,
 	SiteInfo,
+	addBusiness,
 	canUseTroop,
 	getBot,
 	getOwnedSite,
@@ -54,20 +56,46 @@ function appIdFrom(request: Request): string {
 export class TroopController extends BaseController {
 	static logger = createLogger('TroopController');
 
-	static async listSites(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<SitesData>>> {
+	static async listSites(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<SitesData>>> {
 		try {
 			const user = context.user!;
+			const includeBusinesses = new URL(request.url).searchParams.get('businesses') === '1';
 			const [louie, jack, anni, sites] = await Promise.all([
 				canUseTroop(env, user.id, 'louie'),
 				canUseTroop(env, user.id, 'jack'),
 				canUseTroop(env, user.id, 'anni'),
-				listSites(env, user.id),
+				listSites(env, user.id, includeBusinesses),
 			]);
 			const required = (env as unknown as Record<string, string | undefined>).TROOP_REQUIRE_PLAN === 'true';
 			return TroopController.createSuccessResponse({ access: { caesar: true, louie, jack, anni }, required, sites });
 		} catch (error) {
 			this.logger.error('Error listing websites:', error);
 			return TroopController.createErrorResponse<SitesData>('Failed to load your websites', 500);
+		}
+	}
+
+	static async addBusiness(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<SiteInfo>>> {
+		try {
+			const user = context.user!;
+			if (!(await canUseTroop(env, user.id, 'louie'))) return TroopController.createErrorResponse<SiteInfo>(NOT_ALLOWED_LOUIE, 403);
+			const body = (await request.json()) as { name?: string; url?: string };
+			let url: URL;
+			try {
+				url = safeUrl(String(body.url ?? '').trim());
+			} catch (error) {
+				return TroopController.createErrorResponse<SiteInfo>(error instanceof Error ? error.message : 'Paste a public website link', 400);
+			}
+			const name = String(body.name ?? '').trim().slice(0, 80) || url.hostname.replace(/^www\./, '');
+			const business = await addBusiness(env, user.id, name, url.toString());
+			// John reads the website straight away; if the page cannot be read the business is still saved and he can retry from the calendar.
+			const learned = await learnBrand(env, user.id, business, url.toString()).catch((error: unknown) => {
+				this.logger.warn('Could not learn business website', error);
+				return null;
+			});
+			return TroopController.createSuccessResponse({ ...business, description: learned?.about ?? null });
+		} catch (error) {
+			this.logger.error('Adding business failed', error);
+			return TroopController.createErrorResponse<SiteInfo>('Could not save your business. Please try again.', 500);
 		}
 	}
 

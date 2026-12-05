@@ -1409,8 +1409,12 @@ class ApiClient {
 	// Troop: John (ads) and Maria (support)
 	// ===============================
 
-	async getTroopSites(): Promise<ApiResponse<TroopSitesData>> {
-		return this.request<TroopSitesData>('/api/troop/sites');
+	async getTroopSites(includeBusinesses = false): Promise<ApiResponse<TroopSitesData>> {
+		return this.request<TroopSitesData>(includeBusinesses ? '/api/troop/sites?businesses=1' : '/api/troop/sites');
+	}
+
+	async addTroopBusiness(name: string, url: string): Promise<ApiResponse<TroopSite>> {
+		return this.request<TroopSite>('/api/troop/business', { method: 'POST', body: { name, url } });
 	}
 
 	async getMetaStatus(): Promise<ApiResponse<MetaStatus>> {
@@ -1691,7 +1695,7 @@ export type AdminUserDetail = {
 export type SubscribeData = { subscriptionId: string; keyId: string; plan: PaidPlanId };
 export type CreditOrderData = { orderId: string; amount: number; currency: string; keyId: string; packId: string };
 
-export type TroopSite = { id: string; title: string; description: string | null; originalPrompt: string; status: string };
+export type TroopSite = { id: string; title: string; description: string | null; originalPrompt: string; status: string; url: string | null };
 export type TroopSitesData = { access: Record<AgentId, boolean>; required: boolean; sites: TroopSite[] };
 export type LouieRequest = { appId: string; goal: string; budgetInr: number; audience?: string; location?: string; tone?: string; offer?: string; formats?: string[] };
 export type LouieAdContent = {

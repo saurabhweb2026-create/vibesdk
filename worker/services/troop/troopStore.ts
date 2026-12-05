@@ -22,6 +22,10 @@ async function ensureTables(env: Env): Promise<void> {
 			'CREATE TABLE IF NOT EXISTS jack_leads (id INTEGER PRIMARY KEY AUTOINCREMENT, app_id TEXT NOT NULL, visitor_id TEXT NOT NULL, contact TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL)',
 		),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS troop_usage (key TEXT PRIMARY KEY, count INTEGER NOT NULL)'),
+		env.DB.prepare(
+			'CREATE TABLE IF NOT EXISTS troop_businesses (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, url TEXT NOT NULL, about TEXT, created_at INTEGER NOT NULL)',
+		),
+		env.DB.prepare('CREATE INDEX IF NOT EXISTS troop_businesses_user ON troop_businesses (user_id, created_at)'),
 	]);
 	tablesReady = true;
 }
@@ -56,7 +60,30 @@ export interface SiteInfo {
 	description: string | null;
 	originalPrompt: string;
 	status: string;
+	/** Address of a business website the user already owns; null for websites built here. */
+	url: string | null;
 }
+
+interface BusinessRow {
+	id: string;
+	name: string;
+	url: string;
+	about: string | null;
+}
+
+const BUSINESS_PREFIX = 'biz-';
+
+/** Businesses the user added by link, for people whose website was not built here. */
+export const isBusinessId = (id: string): boolean => id.startsWith(BUSINESS_PREFIX);
+
+const toBusinessSite = (r: BusinessRow): SiteInfo => ({
+	id: r.id,
+	title: r.name,
+	description: r.about,
+	originalPrompt: `${r.name} already has its own website at ${r.url}.`,
+	status: 'external',
+	url: r.url,
+});
 
 interface SiteRow {
 	id: string;
@@ -91,6 +118,7 @@ export async function getOwnedSite(env: Env, userId: string, appId: string): Pro
 }
 
 export async function getSiteById(env: Env, appId: string): Promise<SiteInfo | null> {
+	if (isBusinessId(appId)) return findBusiness(env, appId);
 	const row = await env.DB
 		.prepare('SELECT id, title, description, original_prompt, status FROM apps WHERE id = ?1')
 		.bind(appId)

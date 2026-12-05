@@ -7,7 +7,7 @@ import { parseJsonObject, troopComplete } from './troopLlm';
 import { readSiteSource } from './siteSource';
 import { researchTrends } from './trends';
 import { parseCamera, parseReelStyle, VIRAL_REEL_RULES, type ReelCamera, type ReelStyle } from './viralReels';
-import type { SiteInfo } from './troopStore';
+import { getOwnedSite, isBusinessId, setBusinessAbout, type SiteInfo } from './troopStore';
 
 export interface Brand {
 	url: string;
@@ -90,7 +90,7 @@ const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|\[.*\]|\d{1,3}(\.\d{1,3
 /** John's own words when the project has no readable text yet. */
 export const NO_CONTENT = "I could not find any words on your website yet. Ask Jack to add your business details to the site, then ask me to learn again. Or paste a public link, like your Instagram page, and I will learn from that.";
 
-function safeUrl(raw: string): URL {
+export function safeUrl(raw: string): URL {
 	const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
 	if (url.protocol !== 'https:' || PRIVATE_HOST.test(url.hostname) || !url.hostname.includes('.')) throw new Error('Paste a public website link that starts with https');
 	return url;
@@ -134,6 +134,7 @@ async function readPage(url: URL): Promise<{ text: string; colors: string[] }> {
 
 /** The public address of a website the user built: its connected domain, otherwise the platform preview. */
 export async function siteLink(env: Env, userId: string, appId: string): Promise<string> {
+	if (isBusinessId(appId)) return (await getOwnedSite(env, userId, appId))?.url ?? '';
 	const host = await activeHostname(env, userId, appId);
 	return host ? `https://${host}` : `https://${env.CUSTOM_DOMAIN}${buildSpacePreviewPath(appId, 'main')}`;
 }
@@ -165,7 +166,7 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	await ensureTables(env);
 	const own = await siteLink(env, userId, site.id);
 	const url = safeUrl(link.trim() || own);
-	const usesOwnSite = url.toString().replace(/\/$/, '') === new URL(own).toString().replace(/\/$/, '');
+	const usesOwnSite = !isBusinessId(site.id) && url.toString().replace(/\/$/, '') === new URL(own).toString().replace(/\/$/, '');
 	// The owner's own site is read from its project files: previews need a private token, so a web fetch cannot see them.
 	let page: { text: string; colors: string[] };
 	if (usesOwnSite) {
@@ -194,6 +195,7 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	await env.DB.prepare('INSERT INTO troop_brand (app_id, user_id, profile, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(app_id) DO UPDATE SET profile = ?3, updated_at = ?4')
 		.bind(site.id, userId, JSON.stringify(brand), Date.now())
 		.run();
+	if (isBusinessId(site.id) && brand.about) await setBusinessAbout(env, site.id, brand.about);
 	return brand;
 }
 
