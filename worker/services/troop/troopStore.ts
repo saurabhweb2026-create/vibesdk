@@ -99,17 +99,45 @@ const toSite = (r: SiteRow): SiteInfo => ({
 	description: r.description,
 	originalPrompt: r.original_prompt,
 	status: r.status,
+	url: null,
 });
 
-export async function listSites(env: Env, userId: string): Promise<SiteInfo[]> {
+export async function listSites(env: Env, userId: string, includeBusinesses = false): Promise<SiteInfo[]> {
 	const { results } = await env.DB
 		.prepare('SELECT id, title, description, original_prompt, status FROM apps WHERE user_id = ?1 AND COALESCE(is_archived, 0) = 0 ORDER BY updated_at DESC LIMIT 100')
 		.bind(userId)
 		.all<SiteRow>();
-	return results.map(toSite);
+	const built = results.map(toSite);
+	if (!includeBusinesses) return built;
+	await ensureTables(env);
+	const businesses = await env.DB
+		.prepare('SELECT id, name, url, about FROM troop_businesses WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 20')
+		.bind(userId)
+		.all<BusinessRow>();
+	return [...businesses.results.map(toBusinessSite), ...built];
+}
+
+async function findBusiness(env: Env, appId: string, userId?: string): Promise<SiteInfo | null> {
+	await ensureTables(env);
+	const row = userId
+		? await env.DB.prepare('SELECT id, name, url, about FROM troop_businesses WHERE id = ?1 AND user_id = ?2').bind(appId, userId).first<BusinessRow>()
+		: await env.DB.prepare('SELECT id, name, url, about FROM troop_businesses WHERE id = ?1').bind(appId).first<BusinessRow>();
+	return row ? toBusinessSite(row) : null;
+}
+
+export async function addBusiness(env: Env, userId: string, name: string, url: string): Promise<SiteInfo> {
+	await ensureTables(env);
+	const id = `${BUSINESS_PREFIX}${crypto.randomUUID()}`;
+	await env.DB.prepare('INSERT INTO troop_businesses (id, user_id, name, url, created_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, userId, name, url, Date.now()).run();
+	return toBusinessSite({ id, name, url, about: null });
+}
+
+export async function setBusinessAbout(env: Env, appId: string, about: string): Promise<void> {
+	await env.DB.prepare('UPDATE troop_businesses SET about = ?2 WHERE id = ?1').bind(appId, about).run();
 }
 
 export async function getOwnedSite(env: Env, userId: string, appId: string): Promise<SiteInfo | null> {
+	if (isBusinessId(appId)) return findBusiness(env, appId, userId);
 	const row = await env.DB
 		.prepare('SELECT id, title, description, original_prompt, status FROM apps WHERE id = ?1 AND user_id = ?2')
 		.bind(appId, userId)
