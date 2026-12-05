@@ -1533,7 +1533,7 @@ class ApiClient {
 		return this.request<{ ok: boolean }>(`/api/domains/${encodeURIComponent(appId)}`, { method: 'DELETE' });
 	}
 
-	async generateLouieImage(body: { appId: string; prompt: string; style?: string }): Promise<ApiResponse<{ image: string }>> {
+	async generateLouieImage(body: { appId: string; prompt: string; style?: string; pick?: number }): Promise<ApiResponse<{ image: string; logo?: string }>> {
 		return this.request<{ image: string }>('/api/louie/image', { method: 'POST', body });
 	}
 
@@ -1725,7 +1725,7 @@ export type MetaAdRequest = { appId: string; message: string; image: string; dai
 export type AnniChat = { id: string; waId: string; name: string; source: 'ad' | 'direct'; adHeadline: string | null; needsHuman: boolean; lastMessage: string; lastAt: number; unread: number };
 export type AnniMessage = { id: string; from: 'customer' | 'anni' | 'team'; body: string; at: number };
 export type AnniStatus = { connected: boolean; displayNumber: string | null; appId: string | null; autoReply: boolean; webhookUrl: string; verifyToken: string | null; chats: AnniChat[] };
-export type PlanBrand = { url: string; about: string; tone: string; audience: string; colors: string[]; products: Array<{ name: string; price: string }> };
+export type PlanBrand = { url: string; about: string; tone: string; audience: string; colors: string[]; products: Array<{ name: string; price: string }>; images?: string[]; logo?: string };
 export type ReelStyle = { mood: 'chill' | 'upbeat' | 'beat' | 'desi' | 'warm'; layout: 'bold' | 'subtitle' | 'lowerthird' | 'headline'; hook: string };
 export type PlanShot = { seconds: number; text: string; imagePrompt: string; camera?: 'push' | 'pull' | 'left' | 'right' };
 export type PlanItem = {

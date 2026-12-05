@@ -18,6 +18,7 @@ export async function isAdmin(env: Env, userId: string): Promise<boolean> {
 }
 
 const DEFAULT_TEST_TEAM = 'testteam@alwaysbro.com';
+let fullAccessReady = false;
 
 /** The shared testing-team login: every teammate and no limits, but no admin panel. */
 export async function isTestAccount(env: Env, userId: string): Promise<boolean> {
@@ -26,7 +27,14 @@ export async function isTestAccount(env: Env, userId: string): Promise<boolean> 
 		.map((e) => e.trim().toLowerCase())
 		.filter(Boolean);
 	const row = await env.DB.prepare('SELECT email, email_verified AS verified, is_suspended AS suspended FROM users WHERE id = ?1').bind(userId).first<{ email: string; verified: number; suspended: number }>();
-	return !!row && row.verified === 1 && row.suspended !== 1 && allowed.includes(row.email.toLowerCase());
+	if (!row || row.verified !== 1 || row.suspended === 1) return false;
+	if (allowed.includes(row.email.toLowerCase())) return true;
+	// Accounts the owner grants full access to by id, kept in the database so no address sits in the code.
+	if (!fullAccessReady) {
+		await env.DB.prepare('CREATE TABLE IF NOT EXISTS full_access_accounts (user_id TEXT PRIMARY KEY)').run();
+		fullAccessReady = true;
+	}
+	return !!(await env.DB.prepare('SELECT 1 AS ok FROM full_access_accounts WHERE user_id = ?1').bind(userId).first());
 }
 
 export interface AdminOverview {

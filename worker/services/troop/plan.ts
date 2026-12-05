@@ -5,6 +5,7 @@ import { canAffordMedia, chargeMedia } from '../credits/purchasedCredits';
 import { createPost, type MetaPostRow, type MetaTarget } from '../meta/metaService';
 import { parseJsonObject, troopComplete } from './troopLlm';
 import { readSiteSource } from './siteSource';
+import { fetchSiteImage, findSiteImages } from './siteImages';
 import { researchTrends } from './trends';
 import { parseCamera, parseReelStyle, VIRAL_REEL_RULES, type ReelCamera, type ReelStyle } from './viralReels';
 import { getOwnedSite, isBusinessId, setBusinessAbout, type SiteInfo } from './troopStore';
@@ -17,6 +18,10 @@ export interface Brand {
 	/** Main colours found on the website, as hex values. */
 	colors: string[];
 	products: Array<{ name: string; price: string }>;
+	/** Pictures found on the website; posts and ads are built from these. Missing on brands learned before this existed. */
+	images?: string[];
+	/** The website's logo address, or empty. */
+	logo?: string;
 }
 
 export interface PlanShot {
@@ -132,7 +137,7 @@ function pageMeta(html: string): string {
 	return [...new Set(parts.filter(Boolean))].join('. ');
 }
 
-async function readPage(env: Env, url: URL): Promise<{ text: string; colors: string[] }> {
+async function readPage(env: Env, url: URL): Promise<{ text: string; colors: string[]; images: string[]; logo: string }> {
 	const own = env.CUSTOM_DOMAIN;
 	// A Worker cannot call its own domain over the network, so the platform's own pages come from its assets.
 	const isOwnHost = !!own && (url.hostname === own || url.hostname === `www.${own}`);
@@ -148,7 +153,7 @@ async function readPage(env: Env, url: URL): Promise<{ text: string; colors: str
 		.replace(/\s+/g, ' ')
 		.trim();
 	const text = `${pageMeta(html)} ${body}`.trim().slice(0, PAGE_CHARS);
-	return { text, colors: brandColors(html) };
+	return { text, colors: brandColors(html), ...findSiteImages(html, new URL(res.url || url.toString())) };
 }
 
 /** The public address of a website the user built: its connected domain, otherwise the platform preview. */
@@ -158,7 +163,7 @@ export async function siteLink(env: Env, userId: string, appId: string): Promise
 	return host ? `https://${host}` : `https://${env.CUSTOM_DOMAIN}${buildSpacePreviewPath(appId, 'main')}`;
 }
 
-function toBrand(raw: Record<string, unknown>, url: string, colors: string[]): Brand {
+function toBrand(raw: Record<string, unknown>, url: string, colors: string[], found: { images: string[]; logo: string }): Brand {
 	const products = Array.isArray(raw.products) ? raw.products : [];
 	return {
 		url,
@@ -166,6 +171,8 @@ function toBrand(raw: Record<string, unknown>, url: string, colors: string[]): B
 		tone: str(raw.tone, 120),
 		audience: str(raw.audience, 200),
 		colors,
+		images: found.images,
+		logo: found.logo,
 		products: products
 			.filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
 			.slice(0, 8)
@@ -187,15 +194,15 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	const url = safeUrl(link.trim() || own);
 	const usesOwnSite = !isBusinessId(site.id) && url.toString().replace(/\/$/, '') === new URL(own).toString().replace(/\/$/, '');
 	// The owner's own site is read from its project files: previews need a private token, so a web fetch cannot see them.
-	let page: { text: string; colors: string[] };
+	let page: { text: string; colors: string[]; images: string[]; logo: string };
 	if (usesOwnSite) {
 		const files = await readSiteSource(env, site.id, PAGE_CHARS);
-		page = { text: files.text, colors: brandColors(files.raw) };
+		page = { text: files.text, colors: brandColors(files.raw), images: [], logo: '' };
 		if (page.text.length < 40) throw new Error(NO_CONTENT);
 	} else {
 		// The owner's own words stand in when the page cannot be opened or only draws itself in the browser.
 		page = await readPage(env, url).catch((error: unknown) => {
-			if (about.length >= 20) return { text: '', colors: [] as string[] };
+			if (about.length >= 20) return { text: '', colors: [] as string[], images: [] as string[], logo: '' };
 			throw error;
 		});
 		if (page.text.length < 40 && about.length < 20) throw new Error(NO_CONTENT);
@@ -215,12 +222,41 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	);
 	const raw = parseJsonObject(answer);
 	if (!raw) throw new Error('John could not read that page. Try another link.');
-	const brand = toBrand(raw, url.toString(), page.colors);
+	const brand = toBrand(raw, url.toString(), page.colors, page);
 	await env.DB.prepare('INSERT INTO troop_brand (app_id, user_id, profile, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(app_id) DO UPDATE SET profile = ?3, updated_at = ?4')
 		.bind(site.id, userId, JSON.stringify(brand), Date.now())
 		.run();
 	if (isBusinessId(site.id) && brand.about) await setBusinessAbout(env, site.id, brand.about);
 	return brand;
+}
+
+export interface SitePicture {
+	/** A picture from the business website as a data URL, or null when it has none to offer. */
+	image: string | null;
+	/** The website logo as a data URL, or null. */
+	logo: string | null;
+}
+
+/** Picks one of the website's own pictures (the same one for the same `pick`) and the logo, learning the website's pictures first when an older brand has none stored. */
+export async function pickSitePicture(env: Env, userId: string, site: SiteInfo, pick?: number): Promise<SitePicture> {
+	let brand = await getBrand(env, userId, site.id);
+	if (!brand || !isBusinessId(site.id)) return { image: null, logo: null };
+	if (!brand.images) {
+		const page = await readPage(env, safeUrl(brand.url)).catch(() => null);
+		brand = { ...brand, images: page?.images ?? [], logo: page?.logo ?? '' };
+		await env.DB.prepare('UPDATE troop_brand SET profile = ?2, updated_at = ?3 WHERE app_id = ?1').bind(site.id, JSON.stringify(brand), Date.now()).run();
+	}
+	const urls = brand.images ?? [];
+	if (urls.length === 0) return { image: null, logo: null };
+	const start = pick === undefined ? Math.floor(Math.random() * urls.length) : Math.abs(pick) % urls.length;
+	// A picture that cannot be downloaded is skipped for the next one.
+	for (let i = 0; i < urls.length; i += 1) {
+		const image = await fetchSiteImage(env, safeUrl(urls[(start + i) % urls.length])).catch(() => null);
+		if (!image) continue;
+		const logo = brand.logo ? await fetchSiteImage(env, safeUrl(brand.logo)).catch(() => null) : null;
+		return { image, logo };
+	}
+	return { image: null, logo: null };
 }
 
 function toItem(r: PlanRecord): PlanItem {

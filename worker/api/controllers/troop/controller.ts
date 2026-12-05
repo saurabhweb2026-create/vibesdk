@@ -8,7 +8,7 @@ import { CouncilResult, holdCouncil } from '../../../services/troop/council';
 import { defaultGreeting } from '../../../services/troop/jack';
 import { buildImagePrompt, generateCreativeImage } from '../../../services/troop/louieImage';
 import { addXp } from '../../../services/troop/team';
-import { learnBrand, safeUrl } from '../../../services/troop/plan';
+import { learnBrand, pickSitePicture, safeUrl } from '../../../services/troop/plan';
 import {
 	InboxConversation,
 	InboxLead,
@@ -164,13 +164,16 @@ export class TroopController extends BaseController {
 		}
 	}
 
-	static async generateImage(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ image: string }>>> {
+	static async generateImage(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ image: string; logo?: string }>>> {
 		try {
 			const user = context.user!;
 			if (!(await canUseTroop(env, user.id, 'louie'))) return TroopController.createErrorResponse<{ image: string }>(NOT_ALLOWED_LOUIE, 403);
-			const body = (await request.json()) as { appId?: string; prompt?: string; style?: string };
+			const body = (await request.json()) as { appId?: string; prompt?: string; style?: string; pick?: number };
 			const site = await getOwnedSite(env, user.id, String(body.appId ?? ''));
 			if (!site) return TroopController.createErrorResponse<{ image: string }>('Website not found', 404);
+			// A business with its own website gets posts built from that website's pictures, not invented ones.
+			const own = await pickSitePicture(env, user.id, site, typeof body.pick === 'number' ? body.pick : undefined);
+			if (own.image) return TroopController.createSuccessResponse({ image: own.image, ...(own.logo ? { logo: own.logo } : {}) });
 			const idea = String(body.prompt ?? '').trim();
 			if (idea.length < 5) return TroopController.createErrorResponse<{ image: string }>('Tell John what the picture should show', 400);
 			if (!(await takeUsage(env, `louie-img:${user.id}`, 60))) {
