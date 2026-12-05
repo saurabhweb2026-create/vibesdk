@@ -1,0 +1,21 @@
+# AlwaysBro
+
+> AlwaysBro (alwaysbro.com) is an AI team for small businesses in India. You hire AI employees that build your website, run your social media, answer website visitors and reply on WhatsApp, 24x7. Plans start at ₹199/month, and the first website can be built and previewed free.
+
+AlwaysBro is made in India for D2C brands, local businesses, solopreneurs, creators and students who cannot hire a full team yet. Each AI employee can be hired on its own or together as one team.
+
+## The AI team
+- [Jack – AI website builder](https://alwaysbro.com/ai-website-builder): builds a complete website from one message; static or dynamic sites, own domain, no watermark on paid plan. ₹199/month.
+- [John – AI social media manager](https://alwaysbro.com/ai-social-media-manager): makes pictures and reels, writes captions and ad copy, schedules and posts to Instagram and Facebook. 2 pictures + 2 reels included. ₹499/month.
+- [Maria – AI customer support chat](https://alwaysbro.com/ai-customer-support): answers website visitors 24x7, learns prices, timings and offers, saves every lead. ₹499/month.
+- [Anni – WhatsApp AI agent](https://alwaysbro.com/whatsapp-ai-agent): replies to customers on WhatsApp 24x7, including people who click ads, saves every lead. ₹499/month.
+- All in one: Jack, John, Maria and Anni together. ₹1,499/month.
+- Bob: voice assistant inside the AlwaysBro app.
+
+## Pricing facts
+- Free: 20 credits a day; first website can be built and previewed free (small AlwaysBro badge).
+- Paid plans are monthly, in Indian rupees. Extra work uses credits (1 credit ≈ ₹1); top-ups from ₹100.
+
+## Contact
+- Website: https://alwaysbro.com
+- Email: info@alwaysbro.com

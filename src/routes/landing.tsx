@@ -245,6 +245,13 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								<a href="#plans" className="hover:text-black">Pricing</a>
 							</div>
 							<div className="flex flex-col gap-2.5 text-[#4a443a]">
+								<span className="font-label text-xs text-[#8a5a12]">HIRE</span>
+								<a href="/ai-website-builder" className="hover:text-black">AI website builder</a>
+								<a href="/ai-social-media-manager" className="hover:text-black">AI social media manager</a>
+								<a href="/ai-customer-support" className="hover:text-black">AI customer support</a>
+								<a href="/whatsapp-ai-agent" className="hover:text-black">WhatsApp AI agent</a>
+							</div>
+							<div className="flex flex-col gap-2.5 text-[#4a443a]">
 								<span className="font-label text-xs text-[#8a5a12]">HELP</span>
 								<a href="#faq" className="hover:text-black">FAQ</a>
 								<button type="button" onClick={signIn} className="text-left hover:text-black">Sign in</button>
