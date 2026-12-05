@@ -78,7 +78,7 @@ export class TroopController extends BaseController {
 		try {
 			const user = context.user!;
 			if (!(await canUseTroop(env, user.id, 'louie'))) return TroopController.createErrorResponse<SiteInfo>(NOT_ALLOWED_LOUIE, 403);
-			const body = (await request.json()) as { name?: string; url?: string };
+			const body = (await request.json()) as { name?: string; url?: string; about?: string };
 			let url: URL;
 			try {
 				url = safeUrl(String(body.url ?? '').trim());
@@ -88,7 +88,7 @@ export class TroopController extends BaseController {
 			const name = String(body.name ?? '').trim().slice(0, 80) || url.hostname.replace(/^www\./, '');
 			const business = await addBusiness(env, user.id, name, url.toString());
 			// John reads the website straight away; if the page cannot be read the business is still saved and he can retry from the calendar.
-			const learned = await learnBrand(env, user.id, business, url.toString()).catch((error: unknown) => {
+			const learned = await learnBrand(env, user.id, business, url.toString(), String(body.about ?? '').trim().slice(0, 1500)).catch((error: unknown) => {
 				this.logger.warn('Could not learn business website', error);
 				return null;
 			});

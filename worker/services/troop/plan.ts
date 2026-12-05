@@ -118,17 +118,36 @@ function brandColors(html: string): string[] {
 	return [...counts.entries()].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([hex]) => hex);
 }
 
-async function readPage(url: URL): Promise<{ text: string; colors: string[] }> {
-	const res = await fetch(url.toString(), { headers: { 'user-agent': 'AlwaysBroBot/1.0', accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(10_000) });
-	if (!res.ok) throw new Error('John could not open that link');
+const BROWSER_UA = 'Mozilla/5.0 (compatible; AlwaysBroBot/1.0; +https://alwaysbro.com) AppleWebKit/537.36 Chrome/124 Safari/537.36';
+
+/** Title, description and social tags: the words a page that draws itself in the browser still gives to link previews. */
+function pageMeta(html: string): string {
+	const tag = (re: RegExp) => re.exec(html)?.[1]?.trim() ?? '';
+	const parts = [
+		tag(/<title[^>]*>([^<]{2,200})<\/title>/i),
+		tag(/<meta[^>]+(?:name|property)=["'](?:description|og:description|twitter:description)["'][^>]+content=["']([^"']{10,400})["']/i),
+		tag(/<meta[^>]+content=["']([^"']{10,400})["'][^>]+(?:name|property)=["'](?:description|og:description)["']/i),
+		tag(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']{2,200})["']/i),
+	];
+	return [...new Set(parts.filter(Boolean))].join('. ');
+}
+
+async function readPage(env: Env, url: URL): Promise<{ text: string; colors: string[] }> {
+	const own = env.CUSTOM_DOMAIN;
+	// A Worker cannot call its own domain over the network, so the platform's own pages come from its assets.
+	const isOwnHost = !!own && (url.hostname === own || url.hostname === `www.${own}`);
+	const res = isOwnHost
+		? await env.ASSETS.fetch(new Request(new URL('/', url).toString(), { headers: { accept: 'text/html' } }))
+		: await fetch(url.toString(), { headers: { 'user-agent': BROWSER_UA, accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-IN,en;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(10_000) });
+	if (!res.ok) throw new Error(`John could not open that link (the website answered ${res.status}). Check the link, or tell John about your business in your own words.`);
 	const html = (await res.text()).slice(0, 400_000);
-	const text = html
+	const body = html
 		.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ')
 		.replace(/<[^>]+>/g, ' ')
 		.replace(/&[a-z#0-9]+;/gi, ' ')
 		.replace(/\s+/g, ' ')
-		.trim()
-		.slice(0, PAGE_CHARS);
+		.trim();
+	const text = `${pageMeta(html)} ${body}`.trim().slice(0, PAGE_CHARS);
 	return { text, colors: brandColors(html) };
 }
 
@@ -162,7 +181,7 @@ export async function getBrand(env: Env, userId: string, appId: string): Promise
 }
 
 /** Reads the business link (or, without one, the website description) and keeps what John needs to write in the brand's voice. */
-export async function learnBrand(env: Env, userId: string, site: SiteInfo, link: string): Promise<Brand> {
+export async function learnBrand(env: Env, userId: string, site: SiteInfo, link: string, about = ''): Promise<Brand> {
 	await ensureTables(env);
 	const own = await siteLink(env, userId, site.id);
 	const url = safeUrl(link.trim() || own);
@@ -174,9 +193,14 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 		page = { text: files.text, colors: brandColors(files.raw) };
 		if (page.text.length < 40) throw new Error(NO_CONTENT);
 	} else {
-		page = await readPage(url);
+		// The owner's own words stand in when the page cannot be opened or only draws itself in the browser.
+		page = await readPage(env, url).catch((error: unknown) => {
+			if (about.length >= 20) return { text: '', colors: [] as string[] };
+			throw error;
+		});
+		if (page.text.length < 40 && about.length < 20) throw new Error(NO_CONTENT);
 	}
-	const source = `${page.text}\n\nWhat the owner told the website builder: ${site.title}. ${site.description ?? ''} ${site.originalPrompt}`.slice(0, PAGE_CHARS + 1200);
+	const source = `${about ? `What the owner says about the business: ${about}\n\n` : ''}${page.text}\n\nWhat the owner told the website builder: ${site.title}. ${site.description ?? ''} ${site.originalPrompt}`.slice(0, PAGE_CHARS + 1200);
 	const answer = await troopComplete(
 		env,
 		[

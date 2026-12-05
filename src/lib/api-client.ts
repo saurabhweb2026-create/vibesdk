@@ -1413,8 +1413,8 @@ class ApiClient {
 		return this.request<TroopSitesData>(includeBusinesses ? '/api/troop/sites?businesses=1' : '/api/troop/sites');
 	}
 
-	async addTroopBusiness(name: string, url: string): Promise<ApiResponse<TroopSite>> {
-		return this.request<TroopSite>('/api/troop/business', { method: 'POST', body: { name, url } });
+	async addTroopBusiness(name: string, url: string, about: string): Promise<ApiResponse<TroopSite>> {
+		return this.request<TroopSite>('/api/troop/business', { method: 'POST', body: { name, url, about } });
 	}
 
 	async getMetaStatus(): Promise<ApiResponse<MetaStatus>> {

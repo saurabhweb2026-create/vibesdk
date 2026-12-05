@@ -15,6 +15,7 @@ export function BusinessPanel({ color, empty, onAdded }: BusinessPanelProps) {
 	const [open, setOpen] = useState(false);
 	const [name, setName] = useState('');
 	const [url, setUrl] = useState('');
+	const [about, setAbout] = useState('');
 	const [busy, setBusy] = useState(false);
 
 	if (!empty && !open) {
@@ -29,11 +30,12 @@ export function BusinessPanel({ color, empty, onAdded }: BusinessPanelProps) {
 		if (busy || url.trim().length < 4) return;
 		setBusy(true);
 		try {
-			const res = await apiClient.addTroopBusiness(name, url);
+			const res = await apiClient.addTroopBusiness(name, url, about);
 			if (res.data) {
 				toast.success(res.data.description ? 'John has read your website.' : 'Saved. John could not read every page, so you can teach him again from the content plan.');
 				setName('');
 				setUrl('');
+				setAbout('');
 				setOpen(false);
 				onAdded(res.data.id);
 			}
@@ -64,6 +66,10 @@ export function BusinessPanel({ color, empty, onAdded }: BusinessPanelProps) {
 					<input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourwebsite.com" inputMode="url" className={INPUT} />
 				</label>
 			</div>
+			<label className="mt-3 block">
+				<span className={FIELD_LABEL}>About your business (optional, helps if your website is hard to read)</span>
+				<textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={1500} rows={3} placeholder="What you sell, who your customers are, what makes you different" className={INPUT} />
+			</label>
 			<div className="mt-4 flex items-center gap-3">
 				<button type="submit" disabled={busy || url.trim().length < 4} className={BTN_PRIMARY}>
 					{busy ? 'John is reading your website…' : 'Let John learn it'}
