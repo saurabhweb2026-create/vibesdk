@@ -529,7 +529,7 @@ export function LoginModal({
 					<p className="text-center text-xs text-kumo-subtle">
 						By continuing, you agree to our{' '}
 						<a
-							href="https://www.cloudflare.com/website-terms/"
+							href="/terms"
 							target="_blank"
 							rel="noopener noreferrer"
 							className="underline hover:text-kumo-default"
@@ -538,7 +538,7 @@ export function LoginModal({
 						</a>{' '}
 						and{' '}
 						<a
-							href="https://www.cloudflare.com/privacypolicy/"
+							href="/privacy"
 							target="_blank"
 							rel="noopener noreferrer"
 							className="underline hover:text-kumo-default"

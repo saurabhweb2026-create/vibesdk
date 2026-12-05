@@ -286,7 +286,7 @@ class ApiClient {
 	 * Get authentication context message based on endpoint
 	 */
 	private getAuthContextForEndpoint(endpoint: string): string {
-		if (endpoint.includes('/api/agent')) return 'to create applications';
+		if (endpoint.includes('/api/agent')) return 'to start building your website';
 		if (endpoint.includes('/favorite')) return 'to favorite this app';
 		if (endpoint.includes('/star')) return 'to star this app';
 		// if (endpoint.includes('/fork')) return 'to fork this app';

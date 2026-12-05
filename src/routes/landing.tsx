@@ -6,7 +6,7 @@ import { SilkField } from '@/components/brand/silk-field';
 import { Bunting } from '@/components/brand/indian-skyline';
 import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
-import { PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
+import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
 import { LandingCrew } from './landing-sections/landing-crew';
 import { LandingShowcase } from './landing-sections/landing-showcase';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
@@ -78,7 +78,10 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	};
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
-		if (prompt.trim()) stash(PROMPT_STORAGE_KEY, prompt.trim());
+		if (prompt.trim()) {
+			stash(PROMPT_STORAGE_KEY, prompt.trim());
+			stash(AUTO_RUN_KEY, '1');
+		}
 		onEnter();
 	};
 	const signIn = () => showAuthModal('Sign in to meet your team', onEnter);
@@ -254,6 +257,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 							<div className="flex flex-col gap-2.5 text-[#4a443a]">
 								<span className="font-label text-xs text-[#8a5a12]">HELP</span>
 								<a href="#faq" className="hover:text-black">FAQ</a>
+								<a href="/privacy" className="hover:text-black">Privacy</a>
+								<a href="/terms" className="hover:text-black">Terms</a>
 								<button type="button" onClick={signIn} className="text-left hover:text-black">Sign in</button>
 							</div>
 						</div>

@@ -8,12 +8,12 @@ const LEAD = 'When you ask your team,';
 const QUESTION = 'Are you available?...';
 const FULL_TEXT = `${LEAD}\n${QUESTION}`;
 const STORAGE_KEY = 'alwaysbro-splash-seen';
-const TYPE_MS = 45;
-const BRAND_HOLD_MS = 3800;
+const TYPE_MS = 25;
+const BRAND_HOLD_MS = 1400;
 
 function alreadySeen(): boolean {
 	try {
-		return sessionStorage.getItem(STORAGE_KEY) === '1';
+		return localStorage.getItem(STORAGE_KEY) === '1';
 	} catch {
 		return false;
 	}
@@ -21,7 +21,7 @@ function alreadySeen(): boolean {
 
 function markSeen(): void {
 	try {
-		sessionStorage.setItem(STORAGE_KEY, '1');
+		localStorage.setItem(STORAGE_KEY, '1');
 	} catch {
 		// storage can be unavailable; the splash then simply shows again next load
 	}
@@ -41,6 +41,12 @@ export function SplashScreen() {
 		}, reduceMotion ? 10 : TYPE_MS);
 		return () => window.clearInterval(typer);
 	}, [visible, typingDone, reduceMotion]);
+
+	useEffect(() => {
+		if (!visible || !typingDone || showBrand) return;
+		const next = window.setTimeout(() => setShowBrand(true), 400);
+		return () => window.clearTimeout(next);
+	}, [visible, typingDone, showBrand]);
 
 	useEffect(() => {
 		if (!showBrand) return;
@@ -85,17 +91,6 @@ export function SplashScreen() {
 									{typed > LEAD.length + 1 && FULL_TEXT.slice(LEAD.length + 1, typed)}
 									<span className="ml-0.5 inline-block w-[2px] animate-pulse bg-[#8bf0c4] align-middle">&nbsp;</span>
 								</p>
-								<motion.button
-									type="button"
-									onClick={() => setShowBrand(true)}
-									disabled={!typingDone}
-									initial={{ opacity: 0, y: 8 }}
-									animate={typingDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
-									whileTap={{ scale: 0.98 }}
-									className="rounded-full bg-white px-8 py-3 text-sm font-medium text-black transition-colors hover:bg-white/85 disabled:pointer-events-none"
-								>
-									Click here
-								</motion.button>
 							</motion.div>
 						) : (
 							<motion.div

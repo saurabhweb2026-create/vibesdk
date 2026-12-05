@@ -75,7 +75,7 @@ export default function Home() {
 	const [query, setQuery] = useState(takeThemePrompt);
 	const autoRun = useRef<boolean | null>(null);
 	if (autoRun.current === null) autoRun.current = takeAutoRun();
-	const { user } = useAuth();
+	const { user, isLoading: authLoading } = useAuth();
 	const greetingName = firstNameOf(user);
 	const { isLoadingCapabilities, capabilities, getEnabledFeatures } =
 		useFeature();
@@ -194,7 +194,7 @@ export default function Home() {
 		if (
 			!requireAuth({
 				requireFullAuth: true,
-				actionContext: 'to create applications',
+				actionContext: 'to start building your website',
 				intendedUrl: intendedUrl,
 			})
 		) {
@@ -224,9 +224,10 @@ export default function Home() {
 		clearImages();
 	};
 
-	// A spoken request starts building as soon as the prompt is ready.
+	// A spoken or landing-page request starts building as soon as the prompt is ready;
+	// signed-out visitors go straight to sign-in with their request kept.
 	useEffect(() => {
-		if (!autoRun.current || !query.trim() || !user || usageLimitsLoading) return;
+		if (!autoRun.current || !query.trim() || authLoading || (user && usageLimitsLoading)) return;
 		autoRun.current = false;
 		handleCreateApp(query, projectMode);
 	});

@@ -100,7 +100,7 @@ interface Post {
 }
 
 const POSTS: Post[] = [
-	{ id: 1, day: 'Mon 02', kind: 'Picture', headline: 'Gone by noon', caption: 'Our sourdough sells out every day. Set an alarm and come early.', alt: 'Warm loaves, cold chai. Come before noon, they will not last.', tags: '#sourdough #freshbaked', time: 'Fri 7:30 pm', from: '#fbbf24', to: '#d97706', ink: '#1c1006' },
+	{ id: 1, day: 'Mon 02', kind: 'Picture', headline: 'Gone by noon', caption: 'Our fresh kaju katli sells out every day. Come early.', alt: 'Warm jalebi, hot chai. Come before noon, they will not last.', tags: '#mithai #freshsweets', time: 'Fri 7:30 pm', from: '#fbbf24', to: '#d97706', ink: '#1c1006' },
 	{ id: 2, day: 'Wed 04', kind: 'Reel', headline: '4 am at the oven', caption: 'Before the city wakes up, the oven is already singing.', alt: 'The quietest hour of the day is our busiest. Watch the first batch.', tags: '#behindthescenes #baker', time: 'Sat 6:00 pm', from: '#7c3aed', to: '#db2777', ink: '#ffffff' },
 	{ id: 3, day: 'Fri 06', kind: 'Picture', headline: 'Festival gift box', caption: 'Twelve sweets, one box, zero stress. Order before Thursday.', alt: 'Gifting made easy: a festival box that looks as good as it tastes.', tags: '#festivegifting #mithai', time: 'Sun 11:00 am', from: '#34d399', to: '#0f766e', ink: '#04201c' },
 	{ id: 4, day: 'Sat 07', kind: 'Reel', headline: 'Meet the baker', caption: 'Twenty years, one family recipe, still made by hand.', alt: 'Meet the hands behind every loaf, three generations in.', tags: '#smallbusiness #family', time: 'Mon 7:00 pm', from: '#f472b6', to: '#be123c', ink: '#ffffff' },
