@@ -98,7 +98,7 @@ export const PLAN_SPECS: readonly PlanSpec[] = [
 export const FREE_DAILY_CREDITS = 20;
 
 /** Builder steps every account gets free, once, so a first website can always be finished and previewed. */
-export const FIRST_SITE_FREE_STEPS = 40;
+export const FIRST_SITE_FREE_STEPS = 80;
 
 /** What an action costs in credits. 1 credit is about one rupee. */
 export interface CreditCost {

@@ -453,6 +453,18 @@ export class ThinkCodingBehavior
 		}
 	}
 
+	/** True once the agent has written any file for this app; a preview is worth building only then. */
+	private wroteFiles = false;
+
+	/**
+	 * A first website must always get a preview. When a turn ends (or is cut off by credits or an error)
+	 * with files written but nothing deployed, build the preview from what is in the workspace.
+	 */
+	private async ensurePreview(): Promise<void> {
+		if (this.state.lastDeployedCommit || !this.wroteFiles) return;
+		await this.deployCurrentBranch();
+	}
+
 	/** Main loop: drain pendingUserInputs by driving the ThinkAgent. */
 	async build(): Promise<void> {
 		if (!this.isMVPGenerated() && this.state.query && this.state.pendingUserInputs.length === 0) {
@@ -476,6 +488,7 @@ export class ThinkCodingBehavior
 					this.setState({ ...this.state, pendingUserInputs: [RESUME_PROMPT] });
 					continue;
 				}
+				await this.ensurePreview();
 				this.broadcast(WebSocketMessageResponses.ERROR, {
 					error: CPU_LIMIT_PATTERN.test(message)
 						? 'That step took longer than expected. Send "continue" and Jack will pick up where he stopped.'
@@ -484,6 +497,7 @@ export class ThinkCodingBehavior
 				break;
 			}
 
+			await this.ensurePreview();
 			if (!this.isMVPGenerated()) {
 				this.setMVPGenerated();
 			}
@@ -535,6 +549,7 @@ export class ThinkCodingBehavior
 		try {
 			await stub.chat(text, forwarder);
 		} finally {
+			if (seenWrittenFiles.size > 0) this.wroteFiles = true;
 			this.broadcast(WebSocketMessageResponses.USAGE_UPDATED, {
 				message: 'Usage data updated',
 			});
