@@ -1,4 +1,5 @@
 import { isCreditLimitMessage, openUpgrade } from '@/lib/upgrade';
+import { promptUpgradeAfterPreview } from './upgrade-after-preview';
 import type { WebSocket } from 'partysocket';
 import type { WebSocketMessage, BlueprintType, ConversationMessage, AgentState, PhasicState, BehaviorType, ProjectType, TemplateDetails, CloudflareDeploymentErrorCode } from '@/api-types';
 import { deduplicateMessages, isAssistantMessageDuplicate } from './deduplicate-messages';
@@ -690,6 +691,7 @@ export function createWebSocketMessageHandler(deps: HandleMessageDeps) {
                 setIsPreviewDeploying(false);
                 const finalPreviewURL = getPreviewUrl(message.previewURL, message.tunnelURL);
                 setPreviewUrl(finalPreviewURL);
+                void promptUpgradeAfterPreview();
                 break;
             }
 
