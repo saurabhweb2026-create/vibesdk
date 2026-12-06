@@ -76,22 +76,22 @@ export default function Legal() {
 	const { pathname } = useLocation();
 	const doc = DOCS[pathname.replace(/\/$/, '')] ?? DOCS['/privacy'];
 	return (
-		<main className="mx-auto max-w-2xl px-5 py-12 text-neutral-200">
-			<Link to="/" className="text-sm text-neutral-400 underline">AlwaysBro</Link>
-			<h1 className="mt-4 text-3xl font-semibold text-white">{doc.title}</h1>
-			<p className="mt-1 text-sm text-neutral-500">Last updated {doc.updated}</p>
+		<main className="mx-auto max-w-2xl px-5 py-12 text-text-secondary">
+			<Link to="/" className="text-sm text-text-tertiary underline hover:text-text-primary">AlwaysBro</Link>
+			<h1 className="mt-4 text-3xl font-semibold text-text-primary">{doc.title}</h1>
+			<p className="mt-1 text-sm text-text-tertiary">Last updated {doc.updated}</p>
 			{doc.sections.map((s) => (
 				<section key={s.heading} className="mt-8">
-					<h2 className="text-lg font-medium text-white">{s.heading}</h2>
+					<h2 className="text-lg font-medium text-text-primary">{s.heading}</h2>
 					{s.body.map((p) => (
 						<p key={p} className="mt-2 text-sm leading-relaxed">{p}</p>
 					))}
 				</section>
 			))}
-			<nav className="mt-12 flex gap-4 text-sm text-neutral-400">
-				<Link to="/privacy" className="underline">Privacy</Link>
-				<Link to="/terms" className="underline">Terms</Link>
-				<Link to="/data-deletion" className="underline">Data deletion</Link>
+			<nav className="mt-12 flex gap-4 text-sm text-text-tertiary">
+				<Link to="/privacy" className="underline hover:text-text-primary">Privacy</Link>
+				<Link to="/terms" className="underline hover:text-text-primary">Terms</Link>
+				<Link to="/data-deletion" className="underline hover:text-text-primary">Data deletion</Link>
 			</nav>
 		</main>
 	);
