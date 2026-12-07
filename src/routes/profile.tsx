@@ -1,4 +1,5 @@
 import React from 'react';
+import { Achievements } from './home-sections/achievements';
 import { useAuth } from '@/contexts/auth-context';
 import {
 	Badge,
@@ -269,6 +270,8 @@ export default function Profile() {
 						</div>
 					))}
 				</div>
+
+				<Achievements />
 
 				{/* Tabs + content */}
 				<div className="flex flex-col gap-6">

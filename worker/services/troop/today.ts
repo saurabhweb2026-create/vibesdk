@@ -96,3 +96,46 @@ export async function getToday(env: Env, userId: string): Promise<TodayData> {
 	}
 	return { streak, waitingPosts, scheduledPosts, nextPostAt, newLeads, lastPost, teamMissedYou: missed >= 2, festival: nextFestival(today, FESTIVAL_LOOKAHEAD_DAYS) };
 }
+
+export interface Achievement {
+	id: string;
+	title: string;
+	text: string;
+	earned: boolean;
+}
+
+async function longestStreak(env: Env, userId: string): Promise<number> {
+	try {
+		const { results } = await env.DB.prepare('SELECT day FROM troop_visits WHERE user_id = ?1 ORDER BY day').bind(userId).all<{ day: string }>();
+		let best = 0;
+		let run = 0;
+		let previous = Number.NaN;
+		for (const { day } of results) {
+			const n = dayNumber(day);
+			run = n === previous + 1 ? run + 1 : 1;
+			previous = n;
+			best = Math.max(best, run);
+		}
+		return best;
+	} catch {
+		return 0;
+	}
+}
+
+export async function getAchievements(env: Env, userId: string): Promise<Achievement[]> {
+	const [sites, posted, leads, connected, streak] = await Promise.all([
+		safeCount(env, 'SELECT COUNT(*) AS n FROM apps WHERE user_id = ?1', userId),
+		safeCount(env, "SELECT COUNT(*) AS n FROM meta_posts WHERE user_id = ?1 AND status = 'posted'", userId),
+		safeCount(env, 'SELECT COUNT(*) AS n FROM jack_leads WHERE app_id IN (SELECT id FROM apps WHERE user_id = ?1)', userId),
+		safeCount(env, 'SELECT COUNT(*) AS n FROM meta_connections WHERE user_id = ?1', userId),
+		longestStreak(env, userId),
+	]);
+	return [
+		{ id: 'first-site', title: 'First website', text: 'Built your first website.', earned: sites >= 1 },
+		{ id: 'connected', title: 'Connected', text: 'Linked Facebook and Instagram.', earned: connected >= 1 },
+		{ id: 'first-post', title: 'First post', text: 'John published your first post.', earned: posted >= 1 },
+		{ id: 'ten-posts', title: 'Regular poster', text: 'Ten posts published.', earned: posted >= 10 },
+		{ id: 'first-lead', title: 'First lead', text: 'Maria collected a contact.', earned: leads >= 1 },
+		{ id: 'streak-7', title: 'One week strong', text: 'Visited seven days in a row.', earned: streak >= 7 },
+	];
+}

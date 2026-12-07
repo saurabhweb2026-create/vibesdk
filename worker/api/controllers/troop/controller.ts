@@ -8,7 +8,7 @@ import { CouncilResult, holdCouncil } from '../../../services/troop/council';
 import { defaultGreeting } from '../../../services/troop/jack';
 import { buildImagePrompt, generateCreativeImage } from '../../../services/troop/louieImage';
 import { addXp } from '../../../services/troop/team';
-import { getToday, type TodayData } from '../../../services/troop/today';
+import { getAchievements, getToday, type Achievement, type TodayData } from '../../../services/troop/today';
 import { learnBrand, pickSitePicture, safeUrl } from '../../../services/troop/plan';
 import {
 	InboxConversation,
@@ -63,6 +63,15 @@ export class TroopController extends BaseController {
 		} catch (error) {
 			this.logger.error('Error building the Today card:', error);
 			return TroopController.createErrorResponse<TodayData>('Could not load your day', 500);
+		}
+	}
+
+	static async achievements(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<Achievement[]>>> {
+		try {
+			return TroopController.createSuccessResponse(await getAchievements(env, context.user!.id));
+		} catch (error) {
+			this.logger.error('Error loading achievements:', error);
+			return TroopController.createErrorResponse<Achievement[]>('Could not load achievements', 500);
 		}
 	}
 

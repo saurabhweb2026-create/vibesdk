@@ -1409,6 +1409,10 @@ class ApiClient {
 	// Troop: John (ads) and Maria (support)
 	// ===============================
 
+	async getTroopAchievements(): Promise<ApiResponse<TroopAchievement[]>> {
+		return this.request<TroopAchievement[]>('/api/troop/achievements');
+	}
+
 	async getTroopToday(): Promise<ApiResponse<TroopToday>> {
 		return this.request<TroopToday>('/api/troop/today');
 	}
@@ -1678,6 +1682,7 @@ export type BillingStatusData = {
 	ledger: Array<{ delta: number; reason: string; at: number }>;
 	canLaunch: boolean;
 };
+export type TroopAchievement = { id: string; title: string; text: string; earned: boolean };
 export type TroopToday = {
 	streak: number;
 	waitingPosts: number;
