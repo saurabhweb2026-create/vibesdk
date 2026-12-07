@@ -1409,6 +1409,10 @@ class ApiClient {
 	// Troop: John (ads) and Maria (support)
 	// ===============================
 
+	async getTroopToday(): Promise<ApiResponse<TroopToday>> {
+		return this.request<TroopToday>('/api/troop/today');
+	}
+
 	async getTroopSites(includeBusinesses = false): Promise<ApiResponse<TroopSitesData>> {
 		return this.request<TroopSitesData>(includeBusinesses ? '/api/troop/sites?businesses=1' : '/api/troop/sites');
 	}
@@ -1673,6 +1677,15 @@ export type BillingStatusData = {
 	media: { picturesLeft: number; reelsLeft: number; picturesIncluded: number; reelsIncluded: number };
 	ledger: Array<{ delta: number; reason: string; at: number }>;
 	canLaunch: boolean;
+};
+export type TroopToday = {
+	streak: number;
+	waitingPosts: number;
+	scheduledPosts: number;
+	nextPostAt: number | null;
+	newLeads: number;
+	lastPost: { message: string; likes: number | null; comments: number | null; publishedAt: number } | null;
+	teamMissedYou: boolean;
 };
 export type AdminOverviewData = {
 	users: { total: number; today: number; week: number; active24h: number; active7d: number };

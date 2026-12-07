@@ -8,6 +8,7 @@ import { CouncilResult, holdCouncil } from '../../../services/troop/council';
 import { defaultGreeting } from '../../../services/troop/jack';
 import { buildImagePrompt, generateCreativeImage } from '../../../services/troop/louieImage';
 import { addXp } from '../../../services/troop/team';
+import { getToday, type TodayData } from '../../../services/troop/today';
 import { learnBrand, pickSitePicture, safeUrl } from '../../../services/troop/plan';
 import {
 	InboxConversation,
@@ -55,6 +56,15 @@ function appIdFrom(request: Request): string {
 
 export class TroopController extends BaseController {
 	static logger = createLogger('TroopController');
+
+	static async today(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<TodayData>>> {
+		try {
+			return TroopController.createSuccessResponse(await getToday(env, context.user!.id));
+		} catch (error) {
+			this.logger.error('Error building the Today card:', error);
+			return TroopController.createErrorResponse<TodayData>('Could not load your day', 500);
+		}
+	}
 
 	static async listSites(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<SitesData>>> {
 		try {

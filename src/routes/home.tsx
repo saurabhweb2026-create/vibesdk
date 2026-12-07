@@ -20,6 +20,7 @@ import { usePaginatedApps } from '@/hooks/use-paginated-apps';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { AppCard } from '@/components/shared/AppCard';
 import { SidekickRow, ThemeChips } from './home-sections/home-playground';
+import { TodayCard } from './home-sections/today-card';
 import { LinkButton, cn } from '@cloudflare/kumo';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { useDragDrop } from '@/hooks/use-drag-drop';
@@ -401,6 +402,7 @@ export default function Home() {
 						</motion.section>
 					)}
 				</AnimatePresence>
+				<TodayCard />
 				<SidekickRow />
 			</LayoutGroup>
 
