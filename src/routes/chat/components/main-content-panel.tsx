@@ -8,6 +8,7 @@ import { RefreshCw } from 'lucide-react';
 import { Blueprint } from './blueprint';
 import { FileExplorer } from './file-explorer';
 import { PreviewIframe } from './preview-iframe';
+import { NextStepsBar } from './next-steps-bar';
 import { PreviewCompatBanner } from './preview-compat-banner';
 import { MarkdownDocsPreview } from './markdown-docs-preview';
 import { ViewContainer } from './view-container';
@@ -227,15 +228,18 @@ export function MainContentPanel(props: MainContentPanelProps) {
 				/>
 			</Suspense>
 		) : (
-			<PreviewIframe
-				src={previewUrl}
-				ref={previewRef}
-				className="flex-1 w-full h-full border-0"
-				title="Preview"
-				shouldRefreshPreview={shouldRefreshPreview}
-				manualRefreshTrigger={manualRefreshTrigger}
-				webSocket={websocket}
-			/>
+			<>
+				<PreviewIframe
+					src={previewUrl}
+					ref={previewRef}
+					className="flex-1 w-full h-full border-0"
+					title="Preview"
+					shouldRefreshPreview={shouldRefreshPreview}
+					manualRefreshTrigger={manualRefreshTrigger}
+					webSocket={websocket}
+				/>
+				<NextStepsBar previewUrl={previewUrl} />
+			</>
 		);
 
 		// Get lazy-loaded header actions component from feature registry
