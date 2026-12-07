@@ -4,6 +4,7 @@ import { TroopController } from '../controllers/troop/controller';
 import { DomainController } from '../controllers/domains/controller';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
+import { stopMorningNotes } from '../../services/troop/morning';
 import { OnboardingController } from '../controllers/onboarding/controller';
 import { AnniController } from '../controllers/anni/controller';
 import { PlanController } from '../controllers/plan/controller';
@@ -64,6 +65,10 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		const media = await readMedia(c.env, c.req.param('key'));
 		if (!media) return c.notFound();
 		return new Response(media.body, { headers: { 'content-type': media.type, 'cache-control': 'public, max-age=86400' } });
+	});
+	app.get('/api/troop/morning-off', setAuthLevel(AuthConfig.public), async (c) => {
+		const done = await stopMorningNotes(c.env, c.req.query('u') ?? '', c.req.query('t') ?? '');
+		return c.html(done ? '<p style="font-family:sans-serif;padding:2rem">Done. You will not get John\'s morning notes any more.</p>' : '<p style="font-family:sans-serif;padding:2rem">This link is not valid.</p>', done ? 200 : 400);
 	});
 	app.get('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.status));
 	app.post('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.save));

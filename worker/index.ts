@@ -10,6 +10,7 @@ import { isDev } from './utils/envs';
 import { proxyToSandbox } from './services/sandbox/request-handler';
 import { handleGitProtocolRequest, isGitProtocolRequest } from './api/handlers/git-protocol';
 import { sendDuePosts } from './services/meta/metaService';
+import { sendMorningNotes } from './services/troop/morning';
 import { appForHostname } from './services/domains/customDomains';
 import { handleJackPublic, isJackPublicPath } from './api/handlers/jack-public';
 import { acceptWebhook, verifyWebhook } from './services/troop/anni';
@@ -395,6 +396,7 @@ const worker = {
 	},
 	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
 		ctx.waitUntil(sendDuePosts(env));
+		ctx.waitUntil(sendMorningNotes(env));
 	},
 } satisfies ExportedHandler<Env>;
 
