@@ -1,5 +1,8 @@
 // The "Today" card: what needs the user now, plus a visit streak and the team's morale.
 
+import { nextFestival } from './festivals';
+
+const FESTIVAL_LOOKAHEAD_DAYS = 10;
 const DAY_MS = 86_400_000;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const LEAD_WINDOW_MS = 7 * DAY_MS;
@@ -17,6 +20,7 @@ export interface TodayData {
 	newLeads: number;
 	lastPost: { message: string; likes: number | null; comments: number | null; publishedAt: number } | null;
 	teamMissedYou: boolean;
+	festival: { name: string; inDays: number } | null;
 }
 
 /** Calendar day in Indian time, so a day does not change in the middle of the evening. */
@@ -90,5 +94,5 @@ export async function getToday(env: Env, userId: string): Promise<TodayData> {
 	} catch {
 		// no posts table or result columns yet
 	}
-	return { streak, waitingPosts, scheduledPosts, nextPostAt, newLeads, lastPost, teamMissedYou: missed >= 2 };
+	return { streak, waitingPosts, scheduledPosts, nextPostAt, newLeads, lastPost, teamMissedYou: missed >= 2, festival: nextFestival(today, FESTIVAL_LOOKAHEAD_DAYS) };
 }

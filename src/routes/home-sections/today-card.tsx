@@ -16,6 +16,10 @@ interface Item {
 
 function itemsFor(t: TroopToday): Item[] {
 	const items: Item[] = [];
+	if (t.festival) {
+		const when = t.festival.inDays === 0 ? 'is today' : t.festival.inDays === 1 ? 'is tomorrow' : `is in ${t.festival.inDays} days`;
+		items.push({ key: 'festival', to: '/john', color: '#a855f7', title: `${t.festival.name} ${when}`, text: 'Ask John for a festival post and offer.' });
+	}
 	if (t.waitingPosts > 0) {
 		items.push({ key: 'approve', to: '/john', color: '#ec4899', title: `${plural(t.waitingPosts, 'post')} waiting for you`, text: 'John has them ready. Approve them in one tap.' });
 	}

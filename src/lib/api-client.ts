@@ -1686,6 +1686,7 @@ export type TroopToday = {
 	newLeads: number;
 	lastPost: { message: string; likes: number | null; comments: number | null; publishedAt: number } | null;
 	teamMissedYou: boolean;
+	festival: { name: string; inDays: number } | null;
 };
 export type AdminOverviewData = {
 	users: { total: number; today: number; week: number; active24h: number; active7d: number };
