@@ -60,11 +60,26 @@ function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ i
 	};
 
 	const ready = Boolean(meta?.permissionsGranted);
+	const steps = [
+		{ label: 'Choose the website this number is for', done: Boolean(selectedId) },
+		{ label: 'Allow AlwaysBro on your Meta account', done: ready },
+		{ label: 'Type your WhatsApp Business number and link it', done: false },
+	];
+	const current = steps.findIndex((st) => !st.done);
 
 	return (
 		<div className={PANEL}>
 			<div className="text-sm font-medium text-white">Connect your WhatsApp Business number</div>
 			<p className="mt-1 text-[13px] text-white/60">Tell Anni which number your customers message. We find it in your Meta account and link it for you.</p>
+			<ol className="mt-3 space-y-1.5 text-[13px]">
+				{steps.map((st, i) => (
+					<li key={st.label} className={st.done ? 'text-white/45' : i === current ? 'font-medium text-white' : 'text-white/55'}>
+						<span className="mr-2 inline-block w-4 text-center">{st.done ? '\u2713' : i + 1}</span>
+						{st.label}
+					</li>
+				))}
+			</ol>
+			<p className="mt-2 text-[12px] text-white/50">Before you start: Meta usually needs a number that is not in use on the normal WhatsApp or WhatsApp Business phone app. If linking fails, remove the number from that app first.</p>
 			<div className="mt-3 space-y-2">
 				<SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} />
 				{!ready && meta?.configured !== false && (
