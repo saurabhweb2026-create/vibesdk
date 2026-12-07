@@ -1,4 +1,5 @@
 import { teamAccess } from './teamChoice';
+import { sendLeadAlert } from './leadAlert';
 
 // John (ads) and Maria (support) data. Tables are created on first use, so no migration step is needed.
 
@@ -280,6 +281,7 @@ export async function saveLead(env: Env, p: { appId: string; visitorId: string; 
 		.prepare('INSERT INTO jack_leads (app_id, visitor_id, contact, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)')
 		.bind(p.appId, p.visitorId, p.contact, p.note, Date.now())
 		.run();
+	await sendLeadAlert(env, p.appId, p);
 }
 
 export interface InboxConversation {
