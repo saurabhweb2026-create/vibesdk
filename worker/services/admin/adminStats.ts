@@ -44,7 +44,11 @@ export interface AdminOverview {
 	sites: { total: number; public: number };
 	meta: { connected: number };
 	creditsUsed: number;
+	/** Of the accounts old enough, how many were active again at least this many days after signing up. */
+	returns: Array<{ day: number; eligible: number; returned: number }>;
 }
+
+const RETURN_DAYS = [1, 7, 30];
 
 async function count(env: Env, sql: string, ...binds: unknown[]): Promise<number> {
 	const row = await env.DB.prepare(sql).bind(...binds).first<{ n: number }>();
@@ -73,6 +77,13 @@ export async function getOverview(env: Env): Promise<AdminOverview> {
 		safe(() => count(env, "SELECT COALESCE(SUM(amount_paise),0) AS n FROM credit_payments WHERE pack_id NOT LIKE 'plan:%'")),
 		safe(() => count(env, 'SELECT COALESCE(-SUM(delta),0) AS n FROM credit_ledger WHERE delta < 0')),
 	]);
+	const returns = await Promise.all(
+		RETURN_DAYS.map(async (day) => ({
+			day,
+			eligible: await count(env, 'SELECT COUNT(*) AS n FROM users WHERE deleted_at IS NULL AND created_at <= ?1', now - day * DAY),
+			returned: await count(env, 'SELECT COUNT(*) AS n FROM users WHERE deleted_at IS NULL AND created_at <= ?1 AND last_active_at >= created_at + ?2', now - day * DAY, day * DAY),
+		})),
+	);
 	let plans: Array<{ plan: string; count: number }> = [];
 	try {
 		const { results } = await env.DB.prepare("SELECT plan, COUNT(*) AS count FROM user_subs WHERE status IN ('active','cancelling') GROUP BY plan").all<{ plan: string; count: number }>();
@@ -87,6 +98,7 @@ export async function getOverview(env: Env): Promise<AdminOverview> {
 		sites: { total: sitesTotal, public: sitesPublic },
 		meta: { connected: metaConnected },
 		creditsUsed: used,
+		returns,
 	};
 }
 

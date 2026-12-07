@@ -34,6 +34,10 @@ export interface MetaPostRow {
 	scheduledAt: number | null;
 	publishedAt: number | null;
 	error: string | null;
+	/** Reactions on the live post, summed over Facebook and Instagram; null until Meta has been asked. */
+	likes: number | null;
+	comments: number | null;
+	shares: number | null;
 }
 
 export interface ConnectionRow {
@@ -59,6 +63,12 @@ interface PostRecord {
 	scheduled_at: number | null;
 	published_at: number | null;
 	error: string | null;
+	fb_post_id: string | null;
+	ig_media_id: string | null;
+	likes: number | null;
+	comments: number | null;
+	shares: number | null;
+	results_at: number | null;
 }
 
 interface SecretConfig {
@@ -83,6 +93,9 @@ async function ensureTables(env: Env): Promise<void> {
 	for (const column of ['user_token TEXT', 'ad_account_id TEXT', 'ad_account_name TEXT']) {
 		// Adding a column that already exists fails; that is the normal case after the first run.
 		await env.DB.prepare(`ALTER TABLE meta_connections ADD COLUMN ${column}`).run().catch(() => undefined);
+	}
+	for (const column of ['fb_post_id TEXT', 'ig_media_id TEXT', 'likes INTEGER', 'comments INTEGER', 'shares INTEGER', 'results_at INTEGER']) {
+		await env.DB.prepare(`ALTER TABLE meta_posts ADD COLUMN ${column}`).run().catch(() => undefined);
 	}
 	tablesReady = true;
 }
@@ -212,12 +225,72 @@ const toRow = (r: PostRecord): MetaPostRow => ({
 	scheduledAt: r.scheduled_at,
 	publishedAt: r.published_at,
 	error: r.error,
+	likes: r.likes,
+	comments: r.comments,
+	shares: r.shares,
 });
+
+const RESULTS_FRESH_MS = 15 * 60 * 1000;
+const RESULTS_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const RESULTS_PER_VIEW = 5;
+const RESULTS_TIMEOUT_MS = 4000;
+
+interface Reactions {
+	likes: number;
+	comments: number;
+	shares: number;
+}
+
+async function facebookReactions(id: string, token: string): Promise<Reactions> {
+	const fields = 'likes.summary(true).limit(0),comments.summary(true).limit(0),shares';
+	const res = await graph<{ likes?: { summary?: { total_count?: number } }; comments?: { summary?: { total_count?: number } }; shares?: { count?: number } }>(`${GRAPH}/${id}?fields=${fields}&access_token=${encodeURIComponent(token)}`);
+	return { likes: res.likes?.summary?.total_count ?? 0, comments: res.comments?.summary?.total_count ?? 0, shares: res.shares?.count ?? 0 };
+}
+
+async function instagramReactions(id: string, token: string): Promise<Reactions> {
+	const res = await graph<{ like_count?: number; comments_count?: number }>(`${GRAPH}/${id}?fields=like_count,comments_count&access_token=${encodeURIComponent(token)}`);
+	return { likes: res.like_count ?? 0, comments: res.comments_count ?? 0, shares: 0 };
+}
+
+/** Asks Meta how the newest live posts are doing and stores the answer; a failure leaves the old numbers. */
+async function refreshResults(env: Env, userId: string, posts: PostRecord[]): Promise<void> {
+	const now = Date.now();
+	const stale = posts
+		.filter((p) => p.status === 'posted' && (p.fb_post_id || p.ig_media_id) && (p.published_at ?? 0) > now - RESULTS_WINDOW_MS && (p.results_at ?? 0) < now - RESULTS_FRESH_MS)
+		.slice(0, RESULTS_PER_VIEW);
+	if (stale.length === 0) return;
+	const conn = await env.DB.prepare('SELECT page_token FROM meta_connections WHERE user_id = ?1').bind(userId).first<{ page_token: string }>();
+	if (!conn) return;
+	const token = await unseal(env, conn.page_token);
+	const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Meta took too long')), RESULTS_TIMEOUT_MS));
+	await Promise.all(
+		stale.map(async (post) => {
+			try {
+				const [fb, ig] = await Promise.race([
+					Promise.all([post.fb_post_id ? facebookReactions(post.fb_post_id, token).catch(() => null) : null, post.ig_media_id ? instagramReactions(post.ig_media_id, token).catch(() => null) : null]),
+					timeout,
+				]);
+				const found = [fb, ig].filter((r): r is Reactions => r !== null);
+				if (found.length === 0) throw new Error('Meta returned nothing');
+				const sum = (pick: (r: Reactions) => number) => found.reduce((total, r) => total + pick(r), 0);
+				post.likes = sum((r) => r.likes);
+				post.comments = sum((r) => r.comments);
+				post.shares = sum((r) => r.shares);
+				await env.DB.prepare('UPDATE meta_posts SET likes = ?2, comments = ?3, shares = ?4, results_at = ?5 WHERE id = ?1').bind(post.id, post.likes, post.comments, post.shares, now).run();
+			} catch {
+				// Asking again later is fine; remember the attempt so a view does not retry every time.
+				post.results_at = now;
+				await env.DB.prepare('UPDATE meta_posts SET results_at = ?2 WHERE id = ?1').bind(post.id, now).run();
+			}
+		}),
+	);
+}
 
 export async function getStatus(env: Env, userId: string): Promise<MetaStatus> {
 	await ensureTables(env);
 	const conn = await env.DB.prepare('SELECT page_name, ig_name, user_token, ad_account_name FROM meta_connections WHERE user_id = ?1').bind(userId).first<{ page_name: string; ig_name: string | null; user_token: string | null; ad_account_name: string | null }>();
 	const posts = await env.DB.prepare('SELECT * FROM meta_posts WHERE user_id = ?1 ORDER BY COALESCE(scheduled_at, published_at, created_at) DESC LIMIT 20').bind(userId).all<PostRecord>();
+	await refreshResults(env, userId, posts.results).catch(() => undefined);
 	return {
 		configured: metaConfigured(env),
 		connected: Boolean(conn),
@@ -299,23 +372,24 @@ export async function cancelPost(env: Env, userId: string, id: string): Promise<
 	await env.DB.prepare("UPDATE meta_posts SET status = 'cancelled' WHERE id = ?1 AND user_id = ?2 AND status = 'scheduled'").bind(id, userId).run();
 }
 
-async function publishToFacebook(pageId: string, token: string, message: string, mediaUrl: string | null, isVideo: boolean): Promise<void> {
+async function publishToFacebook(pageId: string, token: string, message: string, mediaUrl: string | null, isVideo: boolean): Promise<string | null> {
 	const body = new URLSearchParams({ access_token: token });
 	if (mediaUrl && isVideo) {
 		body.set('file_url', mediaUrl);
 		body.set('description', message);
-		await graph(`${GRAPH}/${pageId}/videos`, { method: 'POST', body });
+		return (await graph<{ id?: string }>(`${GRAPH}/${pageId}/videos`, { method: 'POST', body })).id ?? null;
 	} else if (mediaUrl) {
 		body.set('url', mediaUrl);
 		body.set('caption', message);
-		await graph(`${GRAPH}/${pageId}/photos`, { method: 'POST', body });
+		const photo = await graph<{ id?: string; post_id?: string }>(`${GRAPH}/${pageId}/photos`, { method: 'POST', body });
+		return photo.post_id ?? photo.id ?? null;
 	} else {
 		body.set('message', message);
-		await graph(`${GRAPH}/${pageId}/feed`, { method: 'POST', body });
+		return (await graph<{ id?: string }>(`${GRAPH}/${pageId}/feed`, { method: 'POST', body })).id ?? null;
 	}
 }
 
-async function publishToInstagram(igId: string, token: string, message: string, mediaUrl: string, isVideo: boolean): Promise<void> {
+async function publishToInstagram(igId: string, token: string, message: string, mediaUrl: string, isVideo: boolean): Promise<string | null> {
 	const fields = isVideo ? { media_type: 'REELS', video_url: mediaUrl, share_to_feed: 'true' } : { image_url: mediaUrl };
 	const create = await graph<{ id: string }>(`${GRAPH}/${igId}/media`, {
 		method: 'POST',
@@ -331,7 +405,8 @@ async function publishToInstagram(igId: string, token: string, message: string, 
 		else await new Promise((resolve) => setTimeout(resolve, isVideo ? 3000 : 1500));
 	}
 	if (!ready && isVideo) throw new Error('Instagram is still processing the video. Try again in a minute.');
-	await graph(`${GRAPH}/${igId}/media_publish`, { method: 'POST', body: new URLSearchParams({ creation_id: create.id, access_token: token }) });
+	const published = await graph<{ id?: string }>(`${GRAPH}/${igId}/media_publish`, { method: 'POST', body: new URLSearchParams({ creation_id: create.id, access_token: token }) });
+	return published.id ?? null;
 }
 
 /** Sends one stored post. The status moves to posted or failed; a failure keeps the reason. */
@@ -344,12 +419,14 @@ async function publish(env: Env, id: string): Promise<void> {
 		const token = await unseal(env, conn.page_token);
 		const publicUrl = post.media_key ? mediaUrl(env, post.media_key) : null;
 		const isVideo = Boolean(post.media_key?.endsWith('.mp4'));
-		if (post.target !== 'instagram') await publishToFacebook(conn.page_id, token, post.message, publicUrl, isVideo);
+		let fbId: string | null = null;
+		let igMediaId: string | null = null;
+		if (post.target !== 'instagram') fbId = await publishToFacebook(conn.page_id, token, post.message, publicUrl, isVideo);
 		if (post.target !== 'facebook') {
 			if (!conn.ig_id || !publicUrl) throw new Error('Instagram needs a linked account and a picture or video');
-			await publishToInstagram(conn.ig_id, token, post.message, publicUrl, isVideo);
+			igMediaId = await publishToInstagram(conn.ig_id, token, post.message, publicUrl, isVideo);
 		}
-		await env.DB.prepare("UPDATE meta_posts SET status = 'posted', published_at = ?2, error = NULL WHERE id = ?1").bind(id, Date.now()).run();
+		await env.DB.prepare("UPDATE meta_posts SET status = 'posted', published_at = ?2, error = NULL, fb_post_id = ?3, ig_media_id = ?4 WHERE id = ?1").bind(id, Date.now(), fbId, igMediaId).run();
 	} catch (error) {
 		const reason = error instanceof Error ? error.message.slice(0, 300) : 'Meta refused the post';
 		await env.DB.prepare("UPDATE meta_posts SET status = 'failed', error = ?2 WHERE id = ?1").bind(id, reason).run();

@@ -112,6 +112,14 @@ export default function Admin() {
 				<Card label="Plan revenue" value={formatRupees(overview.revenue.subscriptionsInr)} note="total received" />
 				<Card label="Top-ups" value={formatRupees(overview.revenue.topUpsInr)} note="total received" />
 				<Card label="Credits used" value={overview.creditsUsed.toLocaleString('en-IN')} note="paid credits" />
+				{overview.returns.map((r) => (
+					<Card
+						key={r.day}
+						label={`Came back after day ${r.day}`}
+						value={r.eligible > 0 ? `${Math.round((r.returned / r.eligible) * 100)}%` : 'n/a'}
+						note={`${r.returned} of ${r.eligible} accounts`}
+					/>
+				))}
 				<Card label="Paying plans" value={overview.plans.reduce((n, p) => n + p.count, 0)} note={overview.plans.map((p) => `${p.plan} ${p.count}`).join(', ') || 'none yet'} />
 			</div>
 

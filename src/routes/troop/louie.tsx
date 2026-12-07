@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { apiClient, type MetaStatus } from '@/lib/api-client';
+import { apiClient, type MetaPostRow, type MetaStatus } from '@/lib/api-client';
 import { canListen, useListen } from '@/lib/voice';
 import { useMetaStatus } from '@/components/meta-post-dialog';
 import { MarketingCouncil } from './marketing-council';
@@ -104,7 +104,7 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 						<div key={p.id} className="flex items-center justify-between gap-3 text-sm">
 							<span className="line-clamp-1 text-white/80">{p.message}</span>
 							<span className="flex shrink-0 items-center gap-2 text-[13px] text-white/55">
-								{p.status === 'scheduled' && p.scheduledAt ? `Scheduled ${new Date(p.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : p.status === 'failed' ? `Failed: ${p.error ?? 'unknown'}` : 'Posted'}
+								{p.status === 'scheduled' && p.scheduledAt ? `Scheduled ${new Date(p.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : p.status === 'failed' ? `Failed: ${p.error ?? 'unknown'}` : resultsLine(p)}
 								{p.status === 'scheduled' && <button type="button" onClick={() => void cancel(p.id)} className="underline">Cancel</button>}
 							</span>
 						</div>
@@ -113,6 +113,14 @@ function MetaPanel({ status, refresh }: { status: MetaStatus | null; refresh: ()
 			)}
 		</div>
 	);
+}
+
+/** Posted, with how many people reacted once Meta has answered. */
+function resultsLine(p: MetaPostRow): string {
+	if (p.likes === null && p.comments === null) return 'Posted';
+	const parts = [`${p.likes ?? 0} likes`, `${p.comments ?? 0} comments`];
+	if (p.shares) parts.push(`${p.shares} shares`);
+	return `Posted · ${parts.join(' · ')}`;
 }
 
 export default function LouiePage() {

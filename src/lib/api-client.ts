@@ -1681,6 +1681,7 @@ export type AdminOverviewData = {
 	sites: { total: number; public: number };
 	meta: { connected: number };
 	creditsUsed: number;
+	returns: Array<{ day: number; eligible: number; returned: number }>;
 };
 export type AdminLogin = { at: number; email: string; name: string; device: string };
 export type AdminUserRow = { id: string; email: string; name: string; provider: string; verified: boolean; createdAt: number; lastActiveAt: number | null; sites: number; plans: string[]; credits: number };
@@ -1713,7 +1714,7 @@ export type LouieAdContent = {
 };
 export type LouiePack = { id: string; appId: string; goal: string | null; budgetInr: number | null; createdAt: number; content: LouieAdContent };
 export type MetaTarget = 'facebook' | 'instagram' | 'both';
-export type MetaPostRow = { id: string; appId: string; target: MetaTarget; message: string; hasImage: boolean; hasVideo: boolean; status: 'scheduled' | 'publishing' | 'posted' | 'failed' | 'cancelled'; scheduledAt: number | null; publishedAt: number | null; error: string | null };
+export type MetaPostRow = { id: string; appId: string; target: MetaTarget; message: string; hasImage: boolean; hasVideo: boolean; status: 'scheduled' | 'publishing' | 'posted' | 'failed' | 'cancelled'; scheduledAt: number | null; publishedAt: number | null; error: string | null; likes: number | null; comments: number | null; shares: number | null };
 export type MetaStatus = { configured: boolean; connected: boolean; pageName: string | null; instagramName: string | null; permissionsGranted: boolean; adsReady: boolean; adAccountName: string | null; posts: MetaPostRow[] };
 export type EditMethodId = 'reshape' | 'look' | 'text' | 'trim' | 'mute' | 'caption';
 export type EditOption = { id: EditMethodId; label: string; what: string; why: string; recommended: boolean };
