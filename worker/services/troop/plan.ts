@@ -108,7 +108,7 @@ export function safeUrl(raw: string): URL {
 const HEX = /#([0-9a-f]{6})\b/gi;
 
 /** Picks the most used colourful hex values; greys and near-white or near-black are skipped. */
-function brandColors(html: string): string[] {
+export function brandColors(html: string): string[] {
 	const counts = new Map<string, number>();
 	const theme = /<meta[^>]+name=["']theme-color["'][^>]+content=["'](#[0-9a-f]{6})["']/i.exec(html)?.[1];
 	if (theme) counts.set(theme.toLowerCase(), 50);
@@ -127,10 +127,10 @@ function brandColors(html: string): string[] {
 	return [...counts.entries()].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([hex]) => hex);
 }
 
-const BROWSER_UA = 'Mozilla/5.0 (compatible; AlwaysBroBot/1.0; +https://alwaysbro.com) AppleWebKit/537.36 Chrome/124 Safari/537.36';
+export const BROWSER_UA = 'Mozilla/5.0 (compatible; AlwaysBroBot/1.0; +https://alwaysbro.com) AppleWebKit/537.36 Chrome/124 Safari/537.36';
 
 /** Title, description and social tags: the words a page that draws itself in the browser still gives to link previews. */
-function pageMeta(html: string): string {
+export function pageMeta(html: string): string {
 	const tag = (re: RegExp) => re.exec(html)?.[1]?.trim() ?? '';
 	const parts = [
 		tag(/<title[^>]*>([^<]{2,200})<\/title>/i),
