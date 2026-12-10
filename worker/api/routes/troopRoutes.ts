@@ -5,6 +5,8 @@ import { DomainController } from '../controllers/domains/controller';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
 import { stopMorningNotes } from '../../services/troop/morning';
+import { scanSite } from '../../services/troop/scan';
+import { takeUsage } from '../../services/troop/troopStore';
 import { OnboardingController } from '../controllers/onboarding/controller';
 import { AnniController } from '../controllers/anni/controller';
 import { PlanController } from '../controllers/plan/controller';
@@ -70,6 +72,16 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/troop/morning-off', setAuthLevel(AuthConfig.public), async (c) => {
 		const done = await stopMorningNotes(c.env, c.req.query('u') ?? '', c.req.query('t') ?? '');
 		return c.html(done ? '<p style="font-family:sans-serif;padding:2rem">Done. You will not get John\'s morning notes any more.</p>' : '<p style="font-family:sans-serif;padding:2rem">This link is not valid.</p>', done ? 200 : 400);
+	});
+	app.post('/api/scan', setAuthLevel(AuthConfig.public), async (c) => {
+		const ip = c.req.header('cf-connecting-ip') ?? 'unknown';
+		if (!(await takeUsage(c.env, `scan:${ip}`, 5))) return c.json({ success: false, error: 'You have scanned 5 websites today. Come back tomorrow, or sign up to keep going.' }, 429);
+		const body = await c.req.json<{ link?: string }>().catch(() => ({ link: '' }));
+		try {
+			return c.json({ success: true, data: await scanSite(c.env, body.link ?? '') });
+		} catch (error) {
+			return c.json({ success: false, error: error instanceof Error ? error.message : 'Scan failed' }, 400);
+		}
 	});
 	app.get('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.status));
 	app.post('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.save));

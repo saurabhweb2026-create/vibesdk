@@ -1409,6 +1409,10 @@ class ApiClient {
 	// Troop: John (ads) and Maria (support)
 	// ===============================
 
+	async scanSite(link: string): Promise<ApiResponse<BroScan>> {
+		return this.request<BroScan>('/api/scan', { method: 'POST', body: { link } });
+	}
+
 	async getTroopAchievements(): Promise<ApiResponse<TroopAchievement[]>> {
 		return this.request<TroopAchievement[]>('/api/troop/achievements');
 	}
@@ -1681,6 +1685,20 @@ export type BillingStatusData = {
 	media: { picturesLeft: number; reelsLeft: number; picturesIncluded: number; reelsIncluded: number };
 	ledger: Array<{ delta: number; reason: string; at: number }>;
 	canLaunch: boolean;
+};
+export type BroScan = {
+	url: string;
+	name: string;
+	tagline: string;
+	about: string;
+	tone: string;
+	audience: string;
+	category: string;
+	colors: string[];
+	logo: string;
+	products: Array<{ name: string; price: string }>;
+	gaps: Array<{ id: string; title: string; why: string; lossPct: [number, number] }>;
+	estimate: { enquiriesLow: number; enquiriesHigh: number; valueLowInr: number; valueHighInr: number; assumptions: string[] } | null;
 };
 export type TroopAchievement = { id: string; title: string; text: string; earned: boolean };
 export type TroopToday = {

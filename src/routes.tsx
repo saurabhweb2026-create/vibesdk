@@ -41,6 +41,7 @@ const routes = [
 			{ path: 'privacy', lazy: page(() => import('./routes/legal')) },
 			{ path: 'terms', lazy: page(() => import('./routes/legal')) },
 			{ path: 'data-deletion', lazy: page(() => import('./routes/legal')) },
+			{ path: 'scan', lazy: page(() => import('./routes/scan')) },
 			{ path: 'discover', lazy: page(() => import('./routes/discover')) },
 			guarded('john', () => import('./routes/troop/louie')),
 			guarded('admin', () => import('./routes/admin'), dark),
