@@ -74,8 +74,8 @@ export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, bra
 		{ role: 'user', content: message },
 	];
 
-	// A reply may only quote prices and offers that are in the knowledge, or that the customer said first.
-	const allowed = `${knowledge}\n${message}`;
+	// A reply may only quote prices and offers from the knowledge, never one the customer suggested.
+	const allowed = knowledge;
 	for (let attempt = 0; attempt < 2; attempt += 1) {
 		const text = await troopComplete(env, messages, { maxTokens: 500, temperature: attempt === 0 ? 0.4 : 0.1 });
 		const raw = parseJsonObject(text);
