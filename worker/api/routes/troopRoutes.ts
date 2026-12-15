@@ -10,6 +10,7 @@ import { takeUsage } from '../../services/troop/troopStore';
 import { OnboardingController } from '../controllers/onboarding/controller';
 import { AnniController } from '../controllers/anni/controller';
 import { PlanController } from '../controllers/plan/controller';
+import { GrowthController } from '../controllers/growth/controller';
 import { TeamController } from '../controllers/team/controller';
 import { VoiceController } from '../controllers/voice/controller';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
@@ -83,6 +84,10 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 			return c.json({ success: false, error: error instanceof Error ? error.message : 'Scan failed' }, 400);
 		}
 	});
+	app.post('/api/growth/:appId/leo', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.leo));
+	app.post('/api/growth/:appId/rita/reply', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.ritaReply));
+	app.post('/api/growth/:appId/rita/watch', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.ritaWatch));
+	app.post('/api/scan/save', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.saveScan));
 	app.get('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.status));
 	app.post('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.save));
 	app.post('/api/onboarding/recommend', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.recommend));

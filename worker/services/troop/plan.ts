@@ -24,6 +24,8 @@ export interface Brand {
 	logo?: string;
 	/** Which picture-finding method produced `images`; older brands are refreshed on first use. */
 	imagesVersion?: number;
+	/** The owner's UPI ID, so Maria, Anni and the website can take payments. Only ever set by the owner. */
+	upiId?: string;
 }
 
 const IMAGES_VERSION = 3;
@@ -208,13 +210,36 @@ export interface BrandEdits {
 	tone: string;
 	audience: string;
 	products: Array<{ name: string; price: string }>;
+	upiId?: string;
+	/** Set when the profile comes from Bro Scan rather than the owner's typing. */
+	url?: string;
+	colors?: string[];
+}
+
+const UPI_ID = /^[a-z0-9._-]{2,64}@[a-z0-9]{2,32}$/i;
+
+/** A UPI ID as the owner typed it, or an error the owner can act on. Empty means "no UPI". */
+export function cleanUpiId(raw: string): string {
+	const id = raw.trim();
+	if (!id) return '';
+	if (!UPI_ID.test(id)) throw new Error('That UPI ID does not look right. It should look like yourname@okhdfcbank.');
+	return id.toLowerCase();
+}
+
+/** A tap-to-pay link that opens any UPI app; the customer types the amount. */
+export function upiLink(upiId: string, payee: string): string {
+	return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee.slice(0, 50))}&cu=INR`;
 }
 
 /** Saves the owner's corrections to the profile. The owner's words replace what was learned and are kept until the next "learn again". */
 export async function saveBrandEdits(env: Env, userId: string, site: SiteInfo, edits: BrandEdits): Promise<Brand> {
 	const current = await getBrand(env, userId, site.id);
+	const upiId = edits.upiId === undefined ? current?.upiId : cleanUpiId(edits.upiId);
 	const next: Brand = {
 		...(current ?? { url: '', colors: [] }),
+		...(edits.url ? { url: safeUrl(edits.url).toString() } : {}),
+		...(edits.colors ? { colors: edits.colors.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 3) } : {}),
+		upiId: upiId || undefined,
 		about: str(edits.about, 500),
 		tone: str(edits.tone, 120),
 		audience: str(edits.audience, 200),
@@ -231,7 +256,7 @@ export async function saveBrandEdits(env: Env, userId: string, site: SiteInfo, e
 }
 
 /** The profile as plain lines, for any teammate's prompt. Empty when nothing is known yet. */
-export function brandFacts(brand: Brand | null): string {
+export function brandFacts(brand: Brand | null, businessName = ''): string {
 	if (!brand) return '';
 	const products = brand.products.map((p) => (p.price ? `${p.name}: ${p.price}` : p.name)).join('; ');
 	return [
@@ -240,6 +265,7 @@ export function brandFacts(brand: Brand | null): string {
 		brand.tone ? `How the brand talks: ${brand.tone}` : '',
 		products ? `Products and prices: ${products}` : '',
 		brand.url ? `Website: ${brand.url}` : '',
+		brand.upiId ? `Payment: customers can pay by UPI to ${brand.upiId}. Tap-to-pay link for phones: ${upiLink(brand.upiId, businessName || 'Payment')}` : '',
 	]
 		.filter(Boolean)
 		.join('\n');
@@ -284,6 +310,9 @@ export async function learnBrand(env: Env, userId: string, site: SiteInfo, link:
 	const shots = isBusinessId(site.id) && !usesOwnSite ? await captureScreenshots(env, site.id, url).catch(() => [] as string[]) : [];
 	const brand = toBrand(raw, url.toString(), page.colors, { images: [...shots, ...page.images].slice(0, 12), logo: page.logo });
 	brand.imagesVersion = IMAGES_VERSION;
+	// Learning again rewrites what was read from the website, never the payment details the owner typed.
+	const previousUpi = (await getBrand(env, userId, site.id))?.upiId;
+	if (previousUpi) brand.upiId = previousUpi;
 	await env.DB.prepare('INSERT INTO troop_brand (app_id, user_id, profile, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(app_id) DO UPDATE SET profile = ?3, updated_at = ?4')
 		.bind(site.id, userId, JSON.stringify(brand), Date.now())
 		.run();

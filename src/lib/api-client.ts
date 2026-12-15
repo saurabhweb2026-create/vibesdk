@@ -1413,6 +1413,23 @@ class ApiClient {
 		return this.request<BroScan>('/api/scan', { method: 'POST', body: { link } });
 	}
 
+	async leoPlan(appId: string, area: string): Promise<ApiResponse<LeoPlan>> {
+		return this.request<LeoPlan>(`/api/growth/${encodeURIComponent(appId)}/leo`, { method: 'POST', body: { area } });
+	}
+
+	async ritaReply(appId: string, review: string, rating: number | null): Promise<ApiResponse<RitaReply>> {
+		return this.request<RitaReply>(`/api/growth/${encodeURIComponent(appId)}/rita/reply`, { method: 'POST', body: { review, rating } });
+	}
+
+	async ritaWatch(appId: string, competitors: string[]): Promise<ApiResponse<RitaWatch>> {
+		return this.request<RitaWatch>(`/api/growth/${encodeURIComponent(appId)}/rita/watch`, { method: 'POST', body: { competitors } });
+	}
+
+	async saveScan(scan: BroScan): Promise<ApiResponse<{ siteId: string; brand: PlanBrand }>> {
+		const { name, url, about, tone, audience, products, colors } = scan;
+		return this.request<{ siteId: string; brand: PlanBrand }>('/api/scan/save', { method: 'POST', body: { name, url, about, tone, audience, products, colors } });
+	}
+
 	async getTroopAchievements(): Promise<ApiResponse<TroopAchievement[]>> {
 		return this.request<TroopAchievement[]>('/api/troop/achievements');
 	}
@@ -1517,7 +1534,7 @@ class ApiClient {
 		return this.request<{ brand: PlanBrand }>(`/api/plan/${encodeURIComponent(appId)}/brand`, { method: 'POST', body: { link } });
 	}
 
-	async saveBrand(appId: string, edits: Pick<PlanBrand, 'about' | 'tone' | 'audience' | 'products'>): Promise<ApiResponse<{ brand: PlanBrand }>> {
+	async saveBrand(appId: string, edits: Pick<PlanBrand, 'about' | 'tone' | 'audience' | 'products' | 'upiId'>): Promise<ApiResponse<{ brand: PlanBrand }>> {
 		return this.request<{ brand: PlanBrand }>(`/api/plan/${encodeURIComponent(appId)}/brand`, { method: 'PUT', body: edits });
 	}
 
@@ -1690,6 +1707,16 @@ export type BillingStatusData = {
 	ledger: Array<{ delta: number; reason: string; at: number }>;
 	canLaunch: boolean;
 };
+export type LeoPlan = {
+	idealCustomer: { who: string; problems: string[]; whereTheyAre: string[] };
+	channels: Array<{ name: string; why: string; firstStep: string }>;
+	searches: string[];
+	partners: Array<{ type: string; pitch: string }>;
+	messages: Array<{ channel: string; text: string }>;
+	research: string;
+};
+export type RitaReply = { reply: string; sentiment: 'positive' | 'mixed' | 'negative'; ownerNote: string };
+export type RitaWatch = { notes: string; ideas: string[] };
 export type BroScan = {
 	url: string;
 	name: string;
@@ -1767,7 +1794,7 @@ export type MetaAdRequest = { appId: string; message: string; image: string; dai
 export type AnniChat = { id: string; waId: string; name: string; source: 'ad' | 'direct'; adHeadline: string | null; needsHuman: boolean; lastMessage: string; lastAt: number; unread: number };
 export type AnniMessage = { id: string; from: 'customer' | 'anni' | 'team'; body: string; at: number };
 export type AnniStatus = { connected: boolean; displayNumber: string | null; appId: string | null; autoReply: boolean; webhookUrl: string; verifyToken: string | null; chats: AnniChat[] };
-export type PlanBrand = { url: string; about: string; tone: string; audience: string; colors: string[]; products: Array<{ name: string; price: string }>; images?: string[]; logo?: string };
+export type PlanBrand = { url: string; about: string; tone: string; audience: string; colors: string[]; products: Array<{ name: string; price: string }>; images?: string[]; logo?: string; upiId?: string };
 export type ReelStyle = { mood: 'chill' | 'upbeat' | 'beat' | 'desi' | 'warm'; layout: 'bold' | 'subtitle' | 'lowerthird' | 'headline'; hook: string };
 export type PlanShot = { seconds: number; text: string; imagePrompt: string; camera?: 'push' | 'pull' | 'left' | 'right' };
 export type PlanItem = {

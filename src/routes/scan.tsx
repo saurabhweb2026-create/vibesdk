@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { apiClient, type BroScan } from '@/lib/api-client';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -9,6 +10,20 @@ export default function ScanPage() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [scan, setScan] = useState<BroScan | null>(null);
+	const [saving, setSaving] = useState(false);
+	const { requireAuth } = useAuthGuard();
+	const navigate = useNavigate();
+
+	const keep = async (result: BroScan) => {
+		setSaving(true);
+		try {
+			const res = await apiClient.saveScan(result);
+			if (res.data) navigate(`/john?site=${encodeURIComponent(res.data.siteId)}`);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : 'Could not save. Try again.');
+		}
+		setSaving(false);
+	};
 
 	const run = async () => {
 		setBusy(true);
@@ -91,7 +106,18 @@ export default function ScanPage() {
 						</section>
 					)}
 
-					<Link to="/" className="inline-block rounded-xl bg-kumo-strong px-6 py-3 text-sm font-medium text-kumo-base">Let AlwaysBro fix this and build you a better site</Link>
+					<div className="flex flex-wrap gap-3">
+						<button
+							type="button"
+							disabled={saving}
+							onClick={() => requireAuth({ actionContext: 'to save your business', onSuccess: () => void keep(scan) })}
+							className="rounded-xl bg-kumo-strong px-6 py-3 text-sm font-medium text-kumo-base disabled:opacity-40"
+						>
+							{saving ? 'Saving…' : 'Save as my business and meet my team'}
+						</button>
+						<Link to="/" className="inline-block rounded-xl border border-kumo-line px-6 py-3 text-sm font-medium">Build me a better site</Link>
+					</div>
+					<p className="text-[13px] text-kumo-subtle">Saving gives John, Maria and Anni this profile to work from. You can edit it any time.</p>
 				</div>
 			)}
 		</main>

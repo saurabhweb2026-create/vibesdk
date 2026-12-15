@@ -50,6 +50,7 @@ const routes = [
 			guarded('wardrobe', () => import('./routes/troop/wardrobe')),
 			guarded('jack', () => import('./routes/troop/jack')),
 			guarded('anni', () => import('./routes/troop/anni')),
+			guarded('grow', () => import('./routes/troop/growth')),
 		],
 	},
 ] satisfies RouteObject[];

@@ -1,4 +1,4 @@
-// John's morning note: one short email a day, only when there is something to act on.
+// The team's morning standup: one short email a day, each teammate reporting only what needs the owner.
 
 import { hashCode } from '../auth/emailCode';
 
@@ -68,29 +68,40 @@ export async function sendMorningNotes(env: Env): Promise<void> {
 	}
 }
 
+const OWNED_SITES = 'SELECT id FROM apps WHERE user_id = ?1 UNION SELECT id FROM troop_businesses WHERE user_id = ?1';
+
 async function sendOne(env: Env, user: Candidate): Promise<void> {
-	const [waiting, leads, scheduled] = await Promise.all([
+	const since = Date.now() - LEAD_WINDOW_MS;
+	const [waiting, leads, scheduled, siteChatsWaiting, whatsappWaiting, adsRunning] = await Promise.all([
 		count(env, "SELECT COUNT(*) AS n FROM troop_plan WHERE user_id = ?1 AND status = 'draft'", user.id),
-		count(env, 'SELECT COUNT(*) AS n FROM jack_leads WHERE created_at > ?2 AND app_id IN (SELECT id FROM apps WHERE user_id = ?1)', user.id, Date.now() - LEAD_WINDOW_MS),
+		count(env, `SELECT COUNT(*) AS n FROM jack_leads WHERE created_at > ?2 AND app_id IN (${OWNED_SITES})`, user.id, since),
 		count(env, "SELECT COUNT(*) AS n FROM meta_posts WHERE user_id = ?1 AND status = 'scheduled'", user.id),
+		count(env, `SELECT COUNT(DISTINCT visitor_id) AS n FROM jack_messages WHERE needs_human = 1 AND created_at > ?2 AND app_id IN (${OWNED_SITES})`, user.id, since),
+		count(env, 'SELECT COUNT(*) AS n FROM wa_chats WHERE user_id = ?1 AND needs_human = 1', user.id),
+		count(env, "SELECT COUNT(*) AS n FROM meta_ads WHERE user_id = ?1 AND status = 'active'", user.id),
 	]);
 	const lines: string[] = [];
-	if (waiting > 0) lines.push(`${waiting} ${waiting === 1 ? 'post is' : 'posts are'} ready for you to approve.`);
-	if (leads > 0) lines.push(`${leads} new ${leads === 1 ? 'contact' : 'contacts'} came in since yesterday.`);
-	if (waiting === 0 && scheduled === 0) lines.push('Nothing is scheduled to go out. A quick post today keeps your name in front of people.');
+	if (waiting > 0) lines.push(`John: ${waiting} ${waiting === 1 ? 'post is' : 'posts are'} ready for you to approve.`);
+	else if (scheduled === 0) lines.push('John: nothing is scheduled to go out. A quick post today keeps your name in front of people.');
+	if (adsRunning > 0) lines.push(`John: ${adsRunning} ${adsRunning === 1 ? 'ad is' : 'ads are'} running.`);
+	if (leads > 0) lines.push(`Maria and Anni: ${leads} new ${leads === 1 ? 'contact' : 'contacts'} came in since yesterday.`);
+	if (siteChatsWaiting > 0) lines.push(`Maria: ${siteChatsWaiting} website ${siteChatsWaiting === 1 ? 'visitor is' : 'visitors are'} waiting for a person to reply.`);
+	if (whatsappWaiting > 0) lines.push(`Anni: ${whatsappWaiting} WhatsApp ${whatsappWaiting === 1 ? 'chat needs' : 'chats need'} you.`);
+	const needsOwner = waiting + leads + siteChatsWaiting + whatsappWaiting;
 	if (lines.length === 0) return;
 
 	const first = (user.name ?? '').trim().split(/\s+/)[0] || 'there';
 	const stop = `${ORIGIN}/api/troop/morning-off?u=${encodeURIComponent(user.id)}&t=${await unsubscribeToken(env, user.id)}`;
+	const subject = needsOwner > 0 ? `Team standup: ${needsOwner} ${needsOwner === 1 ? 'thing needs' : 'things need'} you today` : 'Team standup from your AlwaysBro team';
 	try {
 		await env.EMAIL.send({
 			to: user.email,
-			from: { email: 'noreply@alwaysbro.com', name: 'John at AlwaysBro' },
-			subject: waiting > 0 ? `${waiting} ${waiting === 1 ? 'post is' : 'posts are'} waiting for you` : 'Your morning note from John',
-			text: `Good morning ${first},\n\n${lines.join('\n')}\n\nOpen AlwaysBro: ${ORIGIN}\n\nStop these emails: ${stop}`,
-			html: `<p>Good morning ${escapeHtml(first)},</p>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}<p><a href="${ORIGIN}">Open AlwaysBro</a></p><p style="color:#888;font-size:12px"><a href="${stop}">Stop these emails</a></p>`,
+			from: { email: 'noreply@alwaysbro.com', name: 'Your AlwaysBro team' },
+			subject,
+			text: `Good morning ${first}, here is today's standup.\n\n${lines.join('\n')}\n\nOpen AlwaysBro: ${ORIGIN}\n\nStop these emails: ${stop}`,
+			html: `<p>Good morning ${escapeHtml(first)}, here is today's standup.</p>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}<p><a href="${ORIGIN}">Open AlwaysBro</a></p><p style="color:#888;font-size:12px"><a href="${stop}">Stop these emails</a></p>`,
 		});
 	} catch (error) {
-		console.error('Morning note failed for one user', error);
+		console.error('Morning standup failed for one user', error);
 	}
 }

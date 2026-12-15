@@ -25,8 +25,11 @@ const DEFAULT_APP_DAILY_LIMIT = 300;
 const VISITOR_DAILY_LIMIT = 60;
 const MAX_MESSAGE_LENGTH = 500;
 
+const LEAD_SITE_DAILY_LIMIT = 200;
+const LEAD_SENDER_DAILY_LIMIT = 10;
+
 export function isJackPublicPath(pathname: string): boolean {
-	return pathname === '/api/jack/widget.js' || pathname === '/api/jack/public/chat';
+	return pathname === '/api/jack/widget.js' || pathname === '/api/jack/public/chat' || pathname === '/api/jack/public/lead';
 }
 
 function json(body: unknown, status = 200): Response {
@@ -125,11 +128,43 @@ async function handleChat(env: Env, request: Request): Promise<Response> {
 	}
 }
 
+const field = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/** An enquiry form on a website Jack built: the details go to the owner's leads, the same as a lead Maria collects. */
+async function handleLead(env: Env, request: Request): Promise<Response> {
+	let body: { site?: unknown; name?: unknown; phone?: unknown; email?: unknown; message?: unknown };
+	try {
+		body = (await request.json()) as typeof body;
+	} catch {
+		return json({ error: 'Bad request' }, 400);
+	}
+	const siteId = safeId(body.site);
+	const name = field(body.name, 80);
+	const phone = field(body.phone, 30);
+	const email = field(body.email, 120);
+	const message = field(body.message, MAX_MESSAGE_LENGTH);
+	if (!siteId || (!phone && !email)) return json({ error: 'Please add a phone number or an email so we can reach you.' }, 400);
+	if (phone && !/^[+\d][\d\s()-]{6,}$/.test(phone)) return json({ error: 'Please check the phone number.' }, 400);
+	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please check the email address.' }, 400);
+
+	const site = await getSiteById(env, siteId);
+	if (!site) return json({ error: 'This form is not connected yet.' }, 404);
+	const sender = request.headers.get('cf-connecting-ip') ?? 'unknown';
+	const withinSite = await takeUsage(env, `lead-site:${siteId}`, LEAD_SITE_DAILY_LIMIT);
+	const withinSender = await takeUsage(env, `lead-sender:${sender}`, LEAD_SENDER_DAILY_LIMIT);
+	if (!withinSite || !withinSender) return json({ error: 'Too many messages today. Please call or try again tomorrow.' }, 429);
+
+	const contact = [name, phone, email].filter(Boolean).join(' · ');
+	await saveLead(env, { appId: siteId, visitorId: `form-${crypto.randomUUID().slice(0, 12)}`, contact, note: message || 'Sent the enquiry form' });
+	return json({ ok: true });
+}
+
 export async function handleJackPublic(env: Env, request: Request): Promise<Response> {
 	if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 	const { pathname } = new URL(request.url);
 	if (pathname === '/api/jack/widget.js' && request.method === 'GET') return handleWidget(env, request);
 	if (pathname === '/api/jack/public/chat' && request.method === 'POST') return handleChat(env, request);
+	if (pathname === '/api/jack/public/lead' && request.method === 'POST') return handleLead(env, request);
 	return json({ error: 'Not found' }, 404);
 }
 

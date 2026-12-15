@@ -7,6 +7,7 @@ import {
 	LockKeyIcon,
 	MagnifyingGlassIcon,
 	PlusIcon,
+	TrendUpIcon,
 	UsersThreeIcon,
 } from '@phosphor-icons/react';
 import { isValid } from 'date-fns';
@@ -449,6 +450,16 @@ export function AppSidebar() {
 								onClick={() => navigate('/anni')}
 							>
 								Anni · WhatsApp chats
+							</Sidebar.MenuButton>
+							<Sidebar.MenuButton
+								className="text-sm"
+								active={pathname === '/grow'}
+								icon={<TrendUpIcon className="size-5" />}
+								id="grow-link"
+								tooltip="Leo and Rita, growth"
+								onClick={() => navigate('/grow')}
+							>
+								Leo and Rita · Grow
 							</Sidebar.MenuButton>
 							<Sidebar.MenuButton
 								className="text-sm"

@@ -31,19 +31,21 @@ export function BusinessProfileCard({ appId, profile, accent, onSaved }: Props) 
 	const [tone, setTone] = useState(profile.tone);
 	const [audience, setAudience] = useState(profile.audience);
 	const [products, setProducts] = useState(toLines(profile.products));
+	const [upiId, setUpiId] = useState(profile.upiId ?? '');
 
 	const startEditing = () => {
 		setAbout(profile.about);
 		setTone(profile.tone);
 		setAudience(profile.audience);
 		setProducts(toLines(profile.products));
+		setUpiId(profile.upiId ?? '');
 		setEditing(true);
 	};
 
 	const save = async () => {
 		setSaving(true);
 		try {
-			const res = await apiClient.saveBrand(appId, { about, tone, audience, products: fromLines(products) });
+			const res = await apiClient.saveBrand(appId, { about, tone, audience, products: fromLines(products), upiId });
 			if (res.data) onSaved(res.data.brand);
 			setEditing(false);
 			toast.success('Saved. John, Maria and Anni now use this profile.');
@@ -66,6 +68,7 @@ export function BusinessProfileCard({ appId, profile, accent, onSaved }: Props) 
 					Voice: {profile.tone}
 					{profile.audience ? ` · For: ${profile.audience}` : ''}
 					{profile.products.length ? ` · ${profile.products.length} products` : ''}
+					{profile.upiId ? ` · UPI: ${profile.upiId}` : ''}
 				</p>
 				<p className="mt-1 text-[12px] text-white/40">John, Maria and Anni all work from this profile.</p>
 			</div>
@@ -89,6 +92,10 @@ export function BusinessProfileCard({ appId, profile, accent, onSaved }: Props) 
 			<label className="block text-[12px] text-white/50">
 				Products and prices, one per line, like "Bridal makeup - Rs 15,000"
 				<textarea value={products} onChange={(e) => setProducts(e.target.value)} rows={4} className={`${INPUT} mt-1 w-full`} />
+			</label>
+			<label className="block text-[12px] text-white/50">
+				Your UPI ID, so Maria and Anni can share a pay link (optional)
+				<input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="yourname@okhdfcbank" maxLength={100} className={`${INPUT} mt-1 w-full`} />
 			</label>
 			<div className="flex gap-2 pt-1">
 				<button type="button" disabled={saving} onClick={() => void save()} className="rounded-full px-5 py-2 text-sm font-medium text-black disabled:opacity-60" style={{ background: accent }}>

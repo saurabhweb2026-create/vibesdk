@@ -144,7 +144,7 @@ export async function generateAdPack(env: Env, site: SiteInfo, brand: Brand | nu
 	const brief = [
 		`Business website: ${site.title}`,
 		site.description ? `About: ${site.description}` : '',
-		brandFacts(brand),
+		brandFacts(brand, site.title),
 		`Original idea: ${site.originalPrompt.slice(0, 600)}`,
 		`Goal: ${req.goal}`,
 		`Monthly budget: Rs ${req.budgetInr}`,

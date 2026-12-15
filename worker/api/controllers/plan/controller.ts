@@ -2,7 +2,7 @@ import { BaseController } from '../baseController';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
-import { canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
+import { addBusiness, canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import type { MetaTarget } from '../../../services/meta/metaService';
 import { suggestEdits, type EditPlan, type MediaKind } from '../../../services/troop/editSkill';
 import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, remakePlanItem, saveBrandEdits, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
@@ -58,7 +58,7 @@ export class PlanController extends BaseController {
 		return this.handle(context, async (userId) => {
 			const site = await getOwnedSite(env, userId, context.pathParams?.appId ?? '');
 			if (!site) throw new Error('Website not found');
-			const body = (await request.json().catch(() => ({}))) as { about?: unknown; tone?: unknown; audience?: unknown; products?: unknown };
+			const body = (await request.json().catch(() => ({}))) as { about?: unknown; tone?: unknown; audience?: unknown; products?: unknown; upiId?: unknown };
 			const products = Array.isArray(body.products)
 				? body.products
 						.filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
@@ -70,9 +70,36 @@ export class PlanController extends BaseController {
 					tone: String(body.tone ?? ''),
 					audience: String(body.audience ?? ''),
 					products,
+					upiId: typeof body.upiId === 'string' ? body.upiId : undefined,
 				}),
 			};
 		}, 'Could not save the business profile');
+	}
+
+	/** Keeps a Bro Scan result as a business of the signed-in user, so every teammate starts from it. */
+	static async saveScan(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ siteId: string; brand: Brand }>>> {
+		return this.handle(context, async (userId) => {
+			if (!(await takeUsage(env, `scan-save:${userId}`, 10))) throw new Error('You have saved enough scans for today.');
+			const body = (await request.json().catch(() => ({}))) as { name?: unknown; url?: unknown; about?: unknown; tone?: unknown; audience?: unknown; products?: unknown; colors?: unknown };
+			const url = String(body.url ?? '').trim();
+			const name = String(body.name ?? '').trim().slice(0, 80) || new URL(url).hostname;
+			const business = await addBusiness(env, userId, name, url);
+			const products = Array.isArray(body.products)
+				? body.products
+						.filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
+						.map((p) => ({ name: String(p.name ?? ''), price: String(p.price ?? '') }))
+				: [];
+			const colors = Array.isArray(body.colors) ? body.colors.map((c) => String(c)) : [];
+			const brand = await saveBrandEdits(env, userId, business, {
+				about: String(body.about ?? ''),
+				tone: String(body.tone ?? ''),
+				audience: String(body.audience ?? ''),
+				products,
+				url,
+				colors,
+			});
+			return { siteId: business.id, brand };
+		}, 'Could not save the scan');
 	}
 
 	static async generate(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<PlanData>>> {
