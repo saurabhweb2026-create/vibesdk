@@ -39,7 +39,7 @@ export default function LeadsPage() {
 	const thisWeek = (leads ?? []).filter((l) => l.createdAt > Date.now() - 7 * 86_400_000).length;
 
 	return (
-		<main className="mx-auto w-full max-w-4xl px-5 py-10">
+		<main data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<h1 className="text-3xl font-medium tracking-[-0.02em] text-white">Your leads</h1>
 			<p className="mt-2 text-sm text-white/55">Everyone who left their details with Maria, on a website form or with Anni on WhatsApp. {leads ? `${leads.length} in total, ${thisWeek} this week.` : ''}</p>
 

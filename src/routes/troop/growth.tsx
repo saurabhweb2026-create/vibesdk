@@ -197,7 +197,7 @@ export default function GrowthPage() {
 	const { error, sites, selectedId, select } = useTroopSites(true);
 
 	return (
-		<main className="mx-auto w-full max-w-3xl px-5 py-10">
+		<main data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<h1 className="text-3xl font-medium tracking-[-0.02em] text-white">Grow with Leo and Rita</h1>
 			<p className="mt-2 text-sm text-white/55">Leo finds where your next customers are. Rita answers reviews and keeps an eye on your competitors. Both work from your business profile.</p>
 			{error && <p className="mt-4 text-sm text-red-300">{error}</p>}
