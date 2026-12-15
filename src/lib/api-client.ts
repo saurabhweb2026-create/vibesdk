@@ -1434,6 +1434,10 @@ class ApiClient {
 		return this.request<TroopAchievement[]>('/api/troop/achievements');
 	}
 
+	async getOwnerLeads(): Promise<ApiResponse<{ leads: OwnerLead[] }>> {
+		return this.request<{ leads: OwnerLead[] }>('/api/troop/leads');
+	}
+
 	async getTroopToday(): Promise<ApiResponse<TroopToday>> {
 		return this.request<TroopToday>('/api/troop/today');
 	}
@@ -1707,6 +1711,7 @@ export type BillingStatusData = {
 	ledger: Array<{ delta: number; reason: string; at: number }>;
 	canLaunch: boolean;
 };
+export type OwnerLead = { siteId: string; siteTitle: string; contact: string; note: string; source: 'chat' | 'form' | 'whatsapp'; createdAt: number };
 export type LeoPlan = {
 	idealCustomer: { who: string; problems: string[]; whereTheyAre: string[] };
 	channels: Array<{ name: string; why: string; firstStep: string }>;

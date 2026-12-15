@@ -327,3 +327,37 @@ export async function loadInbox(env: Env, appId: string): Promise<{ conversation
 		leads: leadRows.map((l) => ({ visitorId: l.visitor_id, contact: l.contact, note: l.note ?? '', createdAt: l.created_at })),
 	};
 }
+
+export interface OwnerLead {
+	siteId: string;
+	siteTitle: string;
+	contact: string;
+	note: string;
+	/** Where the lead came from: the website chat (Maria), an enquiry form, or WhatsApp (Anni). */
+	source: 'chat' | 'form' | 'whatsapp';
+	createdAt: number;
+}
+
+/** Every lead across the owner's websites and businesses, newest first. */
+export async function listOwnerLeads(env: Env, userId: string, limit = 300): Promise<OwnerLead[]> {
+	await ensureTables(env);
+	const { results } = await env.DB
+		.prepare(
+			`SELECT l.app_id AS siteId, COALESCE(a.title, b.name, '') AS siteTitle, l.visitor_id AS visitorId, l.contact AS contact, COALESCE(l.note, '') AS note, l.created_at AS createdAt
+			 FROM jack_leads l
+			 LEFT JOIN apps a ON a.id = l.app_id AND a.user_id = ?1
+			 LEFT JOIN troop_businesses b ON b.id = l.app_id AND b.user_id = ?1
+			 WHERE a.id IS NOT NULL OR b.id IS NOT NULL
+			 ORDER BY l.created_at DESC LIMIT ?2`,
+		)
+		.bind(userId, limit)
+		.all<{ siteId: string; siteTitle: string; visitorId: string; contact: string; note: string; createdAt: number }>();
+	return results.map((r) => ({
+		siteId: r.siteId,
+		siteTitle: r.siteTitle,
+		contact: r.contact,
+		note: r.note,
+		source: r.visitorId.startsWith('wa-') ? 'whatsapp' : r.visitorId.startsWith('form-') ? 'form' : 'chat',
+		createdAt: r.createdAt,
+	}));
+}

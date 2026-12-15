@@ -6,6 +6,7 @@ import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
 import { stopMorningNotes } from '../../services/troop/morning';
 import { scanSite } from '../../services/troop/scan';
+import { errorResponse } from '../responses';
 import { takeUsage } from '../../services/troop/troopStore';
 import { OnboardingController } from '../controllers/onboarding/controller';
 import { AnniController } from '../controllers/anni/controller';
@@ -21,6 +22,7 @@ import { AuthConfig, setAuthLevel } from '../../middleware/auth/routeAuth';
 export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	// Everything here needs a signed-in user; ownership of the website is checked in the controller.
 	app.get('/api/troop/today', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.today));
+	app.get('/api/troop/leads', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.leads));
 	app.get('/api/troop/achievements', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.achievements));
 	app.get('/api/troop/sites', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.listSites));
 	app.post('/api/troop/business', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.addBusiness));
@@ -76,12 +78,12 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	});
 	app.post('/api/scan', setAuthLevel(AuthConfig.public), async (c) => {
 		const ip = c.req.header('cf-connecting-ip') ?? 'unknown';
-		if (!(await takeUsage(c.env, `scan:${ip}`, 5))) return c.json({ success: false, error: 'You have scanned 5 websites today. Come back tomorrow, or sign up to keep going.' }, 429);
+		if (!(await takeUsage(c.env, `scan:${ip}`, 5))) return errorResponse('You have scanned 5 websites today. Come back tomorrow, or sign up to keep going.', 429);
 		const body = await c.req.json<{ link?: string }>().catch(() => ({ link: '' }));
 		try {
 			return c.json({ success: true, data: await scanSite(c.env, body.link ?? '') });
 		} catch (error) {
-			return c.json({ success: false, error: error instanceof Error ? error.message : 'Scan failed' }, 400);
+			return errorResponse(error instanceof Error ? error.message : 'Scan failed', 400);
 		}
 	});
 	app.post('/api/growth/:appId/leo', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.leo));

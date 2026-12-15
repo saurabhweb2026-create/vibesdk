@@ -84,7 +84,10 @@ const firstPrice = (products: Array<{ price: string }>): number | null => {
 export async function scanSite(env: Env, link: string): Promise<ScanResult> {
 	const url = safeUrl(link.trim());
 	const res = await fetch(url.toString(), { headers: { 'user-agent': BROWSER_UA, accept: 'text/html', 'accept-language': 'en-IN,en;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(10_000) });
-	if (!res.ok) throw new Error(`We could not open that website (it answered ${res.status}). Check the link.`);
+	if (!res.ok) {
+		const reason = res.status >= 520 && res.status <= 530 ? 'its server did not answer properly' : `it answered ${res.status}`;
+		throw new Error(`We could not open that website (${reason}). Check the link, or try the Instagram page or another page of the site.`);
+	}
 	const html = (await res.text()).slice(0, 400_000);
 	const body = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 	const text = `${pageMeta(html)} ${body}`.trim().slice(0, PAGE_CHARS);

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	AddressBookIcon,
 	BookmarkSimpleIcon,
 	CaretRightIcon,
 	CompassIcon,
@@ -460,6 +461,16 @@ export function AppSidebar() {
 								onClick={() => navigate('/grow')}
 							>
 								Leo and Rita · Grow
+							</Sidebar.MenuButton>
+							<Sidebar.MenuButton
+								className="text-sm"
+								active={pathname === '/leads'}
+								icon={<AddressBookIcon className="size-5" />}
+								id="leads-link"
+								tooltip="All your leads"
+								onClick={() => navigate('/leads')}
+							>
+								Leads
 							</Sidebar.MenuButton>
 							<Sidebar.MenuButton
 								className="text-sm"

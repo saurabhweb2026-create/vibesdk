@@ -13,6 +13,7 @@ import { getBrand, learnBrand, pickSitePicture, safeUrl } from '../../../service
 import {
 	InboxConversation,
 	InboxLead,
+	OwnerLead,
 	SavedAdPack,
 	SiteInfo,
 	addBusiness,
@@ -20,6 +21,7 @@ import {
 	getBot,
 	getOwnedSite,
 	listAdPacks,
+	listOwnerLeads,
 	listSites,
 	loadInbox,
 	saveAdPack,
@@ -63,6 +65,15 @@ export class TroopController extends BaseController {
 		} catch (error) {
 			this.logger.error('Error building the Today card:', error);
 			return TroopController.createErrorResponse<TodayData>('Could not load your day', 500);
+		}
+	}
+
+	static async leads(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ leads: OwnerLead[] }>>> {
+		try {
+			return TroopController.createSuccessResponse({ leads: await listOwnerLeads(env, context.user!.id) });
+		} catch (error) {
+			this.logger.error('Error loading leads:', error);
+			return TroopController.createErrorResponse<{ leads: OwnerLead[] }>('Could not load your leads', 500);
 		}
 	}
 
