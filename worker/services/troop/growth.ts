@@ -39,8 +39,9 @@ function businessBrief(site: SiteInfo, brand: Brand | null): string {
 		.join('\n');
 }
 
-async function askJson(env: Env, system: string, user: string, maxTokens: number, who: string): Promise<Record<string, unknown>> {
-	for (let attempt = 0; attempt < 2; attempt += 1) {
+async function askJson(env: Env, system: string, user: string, maxTokens: number, who: string, complete: (raw: Record<string, unknown>) => boolean = () => true): Promise<Record<string, unknown>> {
+	let partial: Record<string, unknown> | null = null;
+	for (let attempt = 0; attempt < 3; attempt += 1) {
 		const text = await troopComplete(
 			env,
 			[
@@ -50,8 +51,10 @@ async function askJson(env: Env, system: string, user: string, maxTokens: number
 			{ maxTokens, temperature: attempt === 0 ? 0.6 : 0.3 },
 		).catch(() => '');
 		const raw = parseJsonObject(text);
-		if (raw) return raw;
+		if (raw && complete(raw)) return raw;
+		if (raw) partial = raw;
 	}
+	if (partial) return partial;
 	throw new Error(`${who} could not finish this time. Please try again.`);
 }
 
@@ -75,6 +78,7 @@ channels: 4 items. partners: 3 items. messages: 3 items.`,
 		`${brief}\nArea: ${place}${research ? `\n\nResearch notes from the web:\n${research}` : ''}`,
 		2200,
 		'Leo',
+		(r) => objList(r.channels, 5).length >= 3 && objList(r.messages, 4).length >= 2 && strList(r.searches, 6, 120).length >= 3,
 	);
 	const ideal = (raw.idealCustomer ?? {}) as Record<string, unknown>;
 	return {
