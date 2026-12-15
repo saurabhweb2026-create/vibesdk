@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inventsOffer, inventsPrice, makesPromise, wordCount } from '../../../../worker/services/troop/claimGuards';
+import { inventsContact, inventsOffer, inventsPrice, makesPromise, wordCount } from '../../../../worker/services/troop/claimGuards';
 
 const brief = 'Business: Glow Studio\nProducts and prices: Bridal HD makeup: Rs 15,000; Party makeup: Rs 3,500';
 
@@ -26,6 +26,15 @@ describe('claim guards', () => {
 		expect(makesPromise('We will give you a full refund')).toBe(true);
 		expect(makesPromise('Your next visit is free')).toBe(true);
 		expect(makesPromise('Please feel free to message us')).toBe(false);
+	});
+
+	it('flags emails, phones and links that are not in the brief', () => {
+		const withContact = 'Website: https://www.naturals.in/\nCall 98765 43210';
+		expect(inventsContact('Email us at info@naturals.in', withContact)).toBe(true);
+		expect(inventsContact('Visit https://www.naturals.in/book', withContact)).toBe(false);
+		expect(inventsContact('Call +91 98765 43210', withContact)).toBe(false);
+		expect(inventsContact('Call 90000 11111', withContact)).toBe(true);
+		expect(inventsContact('Please message us here', withContact)).toBe(false);
 	});
 
 	it('counts words', () => {

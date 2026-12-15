@@ -1,6 +1,6 @@
 import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from './troopLlm';
 import { brandFacts, type Brand } from './plan';
-import { inventsOffer, inventsPrice } from './claimGuards';
+import { inventsContact, inventsOffer, inventsPrice } from './claimGuards';
 import type { ChatTurn, JackBot, SiteInfo } from './troopStore';
 
 export interface JackAnswer {
@@ -81,8 +81,8 @@ export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, bra
 		const raw = parseJsonObject(text);
 		const reply = readReply(text);
 		if (!reply) continue;
-		if (inventsPrice(reply, allowed) || inventsOffer(reply, allowed)) {
-			console.warn(`${persona.name} quoted a price or offer that is not in the knowledge; asking again`);
+		if (inventsPrice(reply, allowed) || inventsOffer(reply, allowed) || inventsContact(reply, allowed)) {
+			console.warn(`${persona.name} quoted a price, offer or contact that is not in the knowledge; asking again`);
 			continue;
 		}
 		return {

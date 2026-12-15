@@ -23,3 +23,20 @@ export function inventsPrice(text: string, brief: string): boolean {
 
 /** True when a public reply promises a refund, discount, voucher or free service. */
 export const makesPromise = (text: string): boolean => PROMISE_WORDS.test(text);
+
+const EMAILS = /[\w.+-]+@[\w-]+\.[\w.]+/g;
+const PHONES = /\+?\d[\d\s-]{8,}\d/g;
+const LINKS = /\bhttps?:\/\/[^\s)]+|\bwww\.[^\s)]+/gi;
+const hostOf = (link: string): string => link.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0].toLowerCase();
+
+/** True when the text gives an email, phone number or website that is not in the brief. */
+export function inventsContact(text: string, brief: string): boolean {
+	const known = brief.toLowerCase();
+	const knownDigits = new Set([...brief.matchAll(PHONES)].map((m) => digits(m[0]).slice(-10)));
+	const knownHosts = new Set([...brief.matchAll(LINKS)].map((m) => hostOf(m[0])));
+	return (
+		[...text.matchAll(EMAILS)].some((m) => !known.includes(m[0].toLowerCase())) ||
+		[...text.matchAll(PHONES)].some((m) => !knownDigits.has(digits(m[0]).slice(-10))) ||
+		[...text.matchAll(LINKS)].some((m) => !knownHosts.has(hostOf(m[0])))
+	);
+}

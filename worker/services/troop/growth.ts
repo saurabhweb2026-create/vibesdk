@@ -4,7 +4,7 @@
 import { brandFacts, type Brand } from './plan';
 import { parseJsonObject, troopComplete } from './troopLlm';
 import { searchWeb } from './trends';
-import { inventsOffer, inventsPrice, makesPromise, wordCount } from './claimGuards';
+import { inventsContact, inventsOffer, inventsPrice, makesPromise, wordCount } from './claimGuards';
 import type { SiteInfo } from './troopStore';
 
 export interface LeoPlan {
@@ -36,7 +36,7 @@ const objList = (v: unknown, items: number): Array<Record<string, unknown>> =>
 
 /** A ready-to-send message is usable when it is long enough to say something and adds no offer or price. */
 function usableMessage(text: string, brief: string): boolean {
-	return wordCount(text) >= 15 && !inventsOffer(text, brief) && !inventsPrice(text, brief);
+	return wordCount(text) >= 15 && !inventsOffer(text, brief) && !inventsPrice(text, brief) && !inventsContact(text, brief);
 }
 
 function businessBrief(site: SiteInfo, brand: Brand | null): string {
@@ -107,19 +107,20 @@ export async function replyToReview(env: Env, site: SiteInfo, brand: Brand | nul
 	const raw = await askJson(
 		env,
 		`You are Rita, who looks after the reputation of a small business in India. Write the owner's public reply to a customer review.
-Rules: thank the customer by what they actually said; for a complaint, acknowledge the specific problem in one line, apologise once, and invite them to continue privately using contact details from the brief only; never argue, never blame the customer, never promise refunds, discounts or outcomes, never reveal private details, and never invent facts. Write 30 to 80 words, in the brand's voice from the brief, in the language of the review. Sign off with the business name. Example of the shape (not the content): "Thank you, Meena, for telling us about the wait. Keeping you 40 minutes past your time is not okay, and we are sorry. We are glad the cut itself worked for you. Please message us on WhatsApp so the manager can make your next visit right. Team Lotus Tailors"
+Rules: thank the customer by what they actually said; for a complaint, acknowledge the specific problem in one line, apologise once, and invite them to continue privately: use an email, phone or website only if the brief gives one, otherwise say "please message us"; never argue, never blame the customer, never promise refunds, discounts or outcomes, never reveal private details, and never invent facts. Write 30 to 80 words, in the brand's voice from the brief, in the language of the review. Sign off with the business name. Example of the shape (not the content): "Thank you, Meena, for telling us about the wait. Keeping you 40 minutes past your time is not okay, and we are sorry. We are glad the cut itself worked for you. Please message us on WhatsApp so the manager can make your next visit right. Team Lotus Tailors"
 Answer with ONE JSON object only, no markdown: {"reply": "the public reply", "sentiment": "positive" | "mixed" | "negative", "ownerNote": "one line for the owner: what to fix or follow up, or empty"}`,
 		`${businessBrief(site, brand)}\n\nStars: ${rating ?? 'not given'}\nReview:\n${review.trim().slice(0, 2000)}`,
 		700,
 		'Rita',
 		(r) => {
 			const text = str(r.reply, 800);
-			return wordCount(text) >= 15 && !makesPromise(text) && !inventsPrice(text, businessBrief(site, brand));
+			const known = businessBrief(site, brand);
+			return wordCount(text) >= 15 && !makesPromise(text) && !inventsPrice(text, known) && !inventsContact(text, known);
 		},
 	);
 	const sentiment = raw.sentiment === 'positive' || raw.sentiment === 'negative' ? raw.sentiment : 'mixed';
 	const reply = str(raw.reply, 800);
-	if (!reply || makesPromise(reply)) throw new Error('Rita could not write a safe reply this time. Please try again.');
+	if (!reply || makesPromise(reply) || inventsContact(reply, businessBrief(site, brand))) throw new Error('Rita could not write a safe reply this time. Please try again.');
 	return { reply, sentiment, ownerNote: str(raw.ownerNote, 300) };
 }
 
