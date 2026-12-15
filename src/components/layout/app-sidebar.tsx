@@ -157,6 +157,15 @@ function ownerFirstName(user: { displayName?: string | null; email?: string | nu
 	return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
+/** A teammate-coloured round icon, sized like the teammate faces beside it. */
+function TintedIcon({ color, Icon }: { color: string; Icon: typeof TrendUpIcon }) {
+	return (
+		<span className="-mr-1 flex size-7 items-center justify-center rounded-full ring-1 ring-white/15" style={{ background: `${color}26` }}>
+			<Icon className="size-4" weight="bold" style={{ color }} />
+		</span>
+	);
+}
+
 export function AppSidebar() {
 	const { user } = useAuth();
 	const teamLabel = user?.displayName?.trim() || user?.email ? `${ownerFirstName(user)}'s team page` : 'Your team page';
@@ -455,7 +464,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/grow'}
-								icon={<TrendUpIcon className="size-5" />}
+								icon={<TintedIcon color="#f59e0b" Icon={TrendUpIcon} />}
 								id="grow-link"
 								tooltip="Leo and Rita, growth"
 								onClick={() => navigate('/grow')}
@@ -465,7 +474,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/leads'}
-								icon={<AddressBookIcon className="size-5" />}
+								icon={<TintedIcon color="#14b8a6" Icon={AddressBookIcon} />}
 								id="leads-link"
 								tooltip="All your leads"
 								onClick={() => navigate('/leads')}

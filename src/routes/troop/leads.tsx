@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiClient, type OwnerLead } from '@/lib/api-client';
-import { BTN_GHOST, INPUT, PANEL } from './troop-shared';
+import { BTN_GHOST, INPUT, PANEL, PanelEyebrow, TEAM_COLOR, TroopHeader } from './troop-shared';
+
+const MARIA = TEAM_COLOR.maria;
 
 const SOURCE: Record<OwnerLead['source'], string> = { chat: 'Maria, website chat', form: 'Website form', whatsapp: 'Anni, WhatsApp' };
+const SOURCE_COLOR: Record<OwnerLead['source'], string> = { chat: TEAM_COLOR.maria, form: TEAM_COLOR.jack, whatsapp: TEAM_COLOR.anni };
 const when = (ms: number) => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
@@ -40,10 +43,12 @@ export default function LeadsPage() {
 
 	return (
 		<main data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
-			<h1 className="text-3xl font-medium tracking-[-0.02em] text-white">Your leads</h1>
-			<p className="mt-2 text-sm text-white/55">Everyone who left their details with Maria, on a website form or with Anni on WhatsApp. {leads ? `${leads.length} in total, ${thisWeek} this week.` : ''}</p>
+			<title>Leads - AlwaysBro</title>
+			<TroopHeader person="maria" name="Maria" color={MARIA} role="Leads" line="Everyone who reached out to you, in one place." />
 
-			<div className={`${PANEL} mt-6`}>
+			<div className={PANEL}>
+				<PanelEyebrow color={MARIA}>{leads ? `${leads.length} in total / ${thisWeek} this week` : 'Your leads'}</PanelEyebrow>
+				<p className="mb-4 text-sm text-white/55">People who left their details with Maria on your website, on an enquiry form, or with Anni on WhatsApp.</p>
 				<div className="flex flex-col gap-2 sm:flex-row">
 					<input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, phone, note" className={INPUT} />
 					<select value={source} onChange={(e) => setSource(e.target.value as OwnerLead['source'] | '')} className={`${INPUT} sm:max-w-[220px]`}>
@@ -80,7 +85,12 @@ export default function LeadsPage() {
 										<td className="whitespace-nowrap py-2 pr-4 text-white/55">{when(l.createdAt)}</td>
 										<td className="py-2 pr-4">{l.contact}</td>
 										<td className="py-2 pr-4 text-white/70">{l.note}</td>
-										<td className="whitespace-nowrap py-2 pr-4 text-white/55">{SOURCE[l.source]}</td>
+										<td className="whitespace-nowrap py-2 pr-4">
+											<span className="inline-flex items-center gap-1.5 text-white/70">
+												<span className="size-1.5 rounded-full" style={{ background: SOURCE_COLOR[l.source] }} />
+												{SOURCE[l.source]}
+											</span>
+										</td>
 										<td className="py-2 text-white/55">{l.siteTitle}</td>
 									</tr>
 								))}

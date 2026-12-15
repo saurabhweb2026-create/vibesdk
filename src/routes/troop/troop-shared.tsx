@@ -77,7 +77,15 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 	);
 }
 
-export function TroopHeader({ person, name, color, role, line }: { person: TroopPerson; name: string; color: string; role: string; line: string }) {
+/** Teammate colours used across the troop pages. */
+export const TEAM_COLOR = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa' } as const;
+
+/** The teammate's colour as a filled button, the way John's and Maria's pages show their main action. */
+export const accentButton = (color: string) => ({ background: color });
+export const BTN_ACCENT = 'rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-50';
+
+/** The header every teammate page opens with. Teammates without artwork yet show only the words. */
+export function TroopHeader({ person, name, color, role, line }: { person?: TroopPerson; name: string; color: string; role: string; line: string }) {
 	return (
 		<div className="relative mb-8 overflow-hidden rounded-[2rem] border border-white/10 bg-[#0e0f12] px-6 pt-8 sm:px-10">
 			<SilkField intensity={0.9} />
@@ -91,9 +99,11 @@ export function TroopHeader({ person, name, color, role, line }: { person: Troop
 					</div>
 					<h1 className="mt-4 text-3xl font-medium leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl">{line}</h1>
 				</div>
-				<div className="hidden shrink-0 sm:block">
-					<WavingCharacter person={person} color={color} className="h-52" />
-				</div>
+				{person && (
+					<div className="hidden shrink-0 sm:block">
+						<WavingCharacter person={person} color={color} className="h-52" />
+					</div>
+				)}
 			</div>
 		</div>
 	);

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { apiClient, type LeoPlan, type RitaReply, type RitaWatch } from '@/lib/api-client';
-import { BTN_GHOST, BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, PANEL, PanelEyebrow, SitePicker, useTroopSites } from './troop-shared';
+import { BTN_ACCENT, BTN_GHOST, CopyButton, FIELD_LABEL, INPUT, PANEL, PanelEyebrow, SitePicker, TEAM_COLOR, TroopHeader, accentButton, useTroopSites } from './troop-shared';
 
-const LEO = '#f59e0b';
-const RITA = '#a78bfa';
+const LEO = TEAM_COLOR.leo;
+const RITA = TEAM_COLOR.rita;
 const STARS = [5, 4, 3, 2, 1];
 
 function List({ items }: { items: string[] }) {
@@ -38,11 +38,11 @@ function LeoPanel({ appId }: { appId: string }) {
 	return (
 		<section className={PANEL}>
 			<PanelEyebrow color={LEO}>Leo / finds customers</PanelEyebrow>
-			<h2 className="text-xl font-medium text-white">Where your next customers are</h2>
+			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">Where your next customers are</h2>
 			<p className="mt-1 text-sm text-white/55">Leo reads your business profile, searches the web for your area and gives you a plan for this week with messages ready to send.</p>
 			<div className="mt-4 flex flex-col gap-2 sm:flex-row">
 				<input value={area} onChange={(e) => setArea(e.target.value)} placeholder="Your area, like Indiranagar, Bengaluru" maxLength={120} className={INPUT} />
-				<button type="button" disabled={busy} onClick={() => void run()} className={BTN_PRIMARY}>
+				<button type="button" disabled={busy} onClick={() => void run()} className={`${BTN_ACCENT} shrink-0`} style={accentButton(LEO)}>
 					{busy ? 'Leo is looking…' : 'Find my customers'}
 				</button>
 			</div>
@@ -143,18 +143,18 @@ function RitaPanel({ appId }: { appId: string }) {
 	return (
 		<section className={PANEL}>
 			<PanelEyebrow color={RITA}>Rita / reputation</PanelEyebrow>
-			<h2 className="text-xl font-medium text-white">Reviews and competitors</h2>
+			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">Reviews and competitors</h2>
 
 			<div className="mt-4">
 				<span className={FIELD_LABEL}>Paste a Google, Instagram or Facebook review</span>
 				<textarea value={review} onChange={(e) => setReview(e.target.value)} rows={4} maxLength={2000} className={INPUT} />
 				<div className="mt-2 flex flex-wrap items-center gap-2">
 					{STARS.map((s) => (
-						<button key={s} type="button" onClick={() => setRating(rating === s ? null : s)} className={`rounded-full border px-3 py-1 text-xs ${rating === s ? 'border-white bg-white text-black' : 'border-white/20 text-white/70'}`}>
+						<button key={s} type="button" onClick={() => setRating(rating === s ? null : s)} className={`rounded-full border px-3 py-1 text-xs transition-colors ${rating === s ? 'text-black' : 'border-white/20 text-white/70 hover:bg-white/10'}`} style={rating === s ? { background: RITA, borderColor: RITA } : undefined}>
 							{s} star{s === 1 ? '' : 's'}
 						</button>
 					))}
-					<button type="button" disabled={busy !== '' || review.trim().length < 3} onClick={() => void answer()} className={`${BTN_PRIMARY} ml-auto`}>
+					<button type="button" disabled={busy !== '' || review.trim().length < 3} onClick={() => void answer()} className={`${BTN_ACCENT} ml-auto`} style={accentButton(RITA)}>
 						{busy === 'reply' ? 'Writing…' : 'Write my reply'}
 					</button>
 				</div>
@@ -198,12 +198,10 @@ export default function GrowthPage() {
 
 	return (
 		<main data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
-			<h1 className="text-3xl font-medium tracking-[-0.02em] text-white">Grow with Leo and Rita</h1>
-			<p className="mt-2 text-sm text-white/55">Leo finds where your next customers are. Rita answers reviews and keeps an eye on your competitors. Both work from your business profile.</p>
-			{error && <p className="mt-4 text-sm text-red-300">{error}</p>}
-			<div className="mt-6">
-				<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
-			</div>
+			<title>Leo and Rita - AlwaysBro</title>
+			<TroopHeader name="Leo and Rita" color={LEO} role="Growth" line="We find your next customers and look after your name online." />
+			{error && <div className={PANEL}>{error}</div>}
+			<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
 			{selectedId && (
 				<div className="space-y-6">
 					<LeoPanel appId={selectedId} />
