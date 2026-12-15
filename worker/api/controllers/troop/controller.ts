@@ -9,7 +9,7 @@ import { defaultGreeting } from '../../../services/troop/jack';
 import { buildImagePrompt, generateCreativeImage } from '../../../services/troop/louieImage';
 import { addXp } from '../../../services/troop/team';
 import { getAchievements, getToday, type Achievement, type TodayData } from '../../../services/troop/today';
-import { learnBrand, pickSitePicture, safeUrl } from '../../../services/troop/plan';
+import { getBrand, learnBrand, pickSitePicture, safeUrl } from '../../../services/troop/plan';
 import {
 	InboxConversation,
 	InboxLead,
@@ -158,7 +158,7 @@ export class TroopController extends BaseController {
 				return TroopController.createErrorResponse<SavedAdPack>('John needs 15 credits to write an ad pack. Top up to continue.', 402);
 			}
 
-			const pack: AdPack = await generateAdPack(env, site, {
+			const pack: AdPack = await generateAdPack(env, site, await getBrand(env, user.id, site.id), {
 				goal,
 				budgetInr,
 				audience: String(body.audience ?? '').trim().slice(0, 200),

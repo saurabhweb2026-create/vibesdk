@@ -1,4 +1,5 @@
 import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from './troopLlm';
+import { brandFacts, type Brand } from './plan';
 import type { ChatTurn, JackBot, SiteInfo } from './troopStore';
 
 export interface JackAnswer {
@@ -25,10 +26,11 @@ export function defaultGreeting(businessName: string): string {
 	return `Hi! I am Maria from ${businessName || 'our team'}. How can I help you today?`;
 }
 
-function buildSystem(bot: JackBot, site: SiteInfo | null, persona: Persona): string {
+function buildSystem(bot: JackBot, site: SiteInfo | null, brand: Brand | null, persona: Persona): string {
 	const name = bot.businessName || site?.title || 'this business';
 	const knowledge = [
 		bot.knowledge.trim(),
+		brandFacts(brand),
 		site?.description ? `About the website: ${site.description}` : '',
 		site?.originalPrompt ? `What the website is for: ${site.originalPrompt.slice(0, 500)}` : '',
 	]
@@ -57,9 +59,9 @@ ${knowledge || '(nothing added yet)'}
 Answer with ONE JSON object only, no markdown: {"reply": "text for the customer", "needs_human": false, "contact": ""}`;
 }
 
-export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, history: ChatTurn[], message: string, persona: Persona = MARIA): Promise<JackAnswer> {
+export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, brand: Brand | null, history: ChatTurn[], message: string, persona: Persona = MARIA): Promise<JackAnswer> {
 	const messages: TroopChatMessage[] = [
-		{ role: 'system', content: buildSystem(bot, site, persona) },
+		{ role: 'system', content: buildSystem(bot, site, brand, persona) },
 		...history.map((t) => ({ role: t.role, content: t.content })),
 		{ role: 'user', content: message },
 	];

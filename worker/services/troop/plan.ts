@@ -196,6 +196,55 @@ export async function getBrand(env: Env, userId: string, appId: string): Promise
 	return row ? (JSON.parse(row.profile) as Brand) : null;
 }
 
+/** The brand profile of a website for the people who serve its customers (Maria, Anni); no owner check, so call it only after one. */
+export async function getSiteBrand(env: Env, appId: string): Promise<Brand | null> {
+	await ensureTables(env);
+	const row = await env.DB.prepare('SELECT profile FROM troop_brand WHERE app_id = ?1').bind(appId).first<{ profile: string }>();
+	return row ? (JSON.parse(row.profile) as Brand) : null;
+}
+
+export interface BrandEdits {
+	about: string;
+	tone: string;
+	audience: string;
+	products: Array<{ name: string; price: string }>;
+}
+
+/** Saves the owner's corrections to the profile. The owner's words replace what was learned and are kept until the next "learn again". */
+export async function saveBrandEdits(env: Env, userId: string, site: SiteInfo, edits: BrandEdits): Promise<Brand> {
+	const current = await getBrand(env, userId, site.id);
+	const next: Brand = {
+		...(current ?? { url: '', colors: [] }),
+		about: str(edits.about, 500),
+		tone: str(edits.tone, 120),
+		audience: str(edits.audience, 200),
+		products: edits.products
+			.slice(0, 20)
+			.map((p) => ({ name: str(p.name, 80), price: str(p.price, 30) }))
+			.filter((p) => p.name),
+	};
+	await env.DB.prepare('INSERT INTO troop_brand (app_id, user_id, profile, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(app_id) DO UPDATE SET profile = ?3, updated_at = ?4')
+		.bind(site.id, userId, JSON.stringify(next), Date.now())
+		.run();
+	if (isBusinessId(site.id) && next.about) await setBusinessAbout(env, site.id, next.about);
+	return next;
+}
+
+/** The profile as plain lines, for any teammate's prompt. Empty when nothing is known yet. */
+export function brandFacts(brand: Brand | null): string {
+	if (!brand) return '';
+	const products = brand.products.map((p) => (p.price ? `${p.name}: ${p.price}` : p.name)).join('; ');
+	return [
+		brand.about ? `About the business: ${brand.about}` : '',
+		brand.audience ? `Who buys: ${brand.audience}` : '',
+		brand.tone ? `How the brand talks: ${brand.tone}` : '',
+		products ? `Products and prices: ${products}` : '',
+		brand.url ? `Website: ${brand.url}` : '',
+	]
+		.filter(Boolean)
+		.join('\n');
+}
+
 /** Reads the business link (or, without one, the website description) and keeps what John needs to write in the brand's voice. */
 export async function learnBrand(env: Env, userId: string, site: SiteInfo, link: string, about = ''): Promise<Brand> {
 	await ensureTables(env);

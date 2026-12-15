@@ -1,5 +1,6 @@
 // Craft rules adapted from coreyhaines31/marketingskills (MIT). See THIRD_PARTY_NOTICES.md.
 import { parseJsonObject, troopComplete } from './troopLlm';
+import { brandFacts, type Brand } from './plan';
 import type { SiteInfo } from './troopStore';
 
 export interface AdPack {
@@ -139,10 +140,11 @@ const MEDIA_SCHEMA = `Answer with ONE JSON object only, no markdown, with exactl
 videoScripts must have 2 items, each with 4 or 5 shots whose seconds add up to between 6 and 10. creatives must have 4 items.
 Match the requested tone and use the offer exactly as given. Fill only the content types the user asked for; use empty arrays for the rest.`;
 
-export async function generateAdPack(env: Env, site: SiteInfo, req: AdRequest): Promise<AdPack> {
+export async function generateAdPack(env: Env, site: SiteInfo, brand: Brand | null, req: AdRequest): Promise<AdPack> {
 	const brief = [
 		`Business website: ${site.title}`,
 		site.description ? `About: ${site.description}` : '',
+		brandFacts(brand),
 		`Original idea: ${site.originalPrompt.slice(0, 600)}`,
 		`Goal: ${req.goal}`,
 		`Monthly budget: Rs ${req.budgetInr}`,

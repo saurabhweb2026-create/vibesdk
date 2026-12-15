@@ -5,7 +5,7 @@ import { createLogger } from '../../../logger';
 import { canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import type { MetaTarget } from '../../../services/meta/metaService';
 import { suggestEdits, type EditPlan, type MediaKind } from '../../../services/troop/editSkill';
-import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, remakePlanItem, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
+import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, remakePlanItem, saveBrandEdits, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
 
 export interface PlanData {
 	brand: Brand | null;
@@ -51,6 +51,28 @@ export class PlanController extends BaseController {
 			const body = (await request.json().catch(() => ({}))) as { link?: string };
 			return { brand: await learnBrand(env, userId, site, String(body.link ?? '')) };
 		}, 'John could not learn your business');
+	}
+
+	/** The owner corrects the shared business profile. Any teammate's owner may do this, so it needs no John plan. */
+	static async saveBrand(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ brand: Brand }>>> {
+		return this.handle(context, async (userId) => {
+			const site = await getOwnedSite(env, userId, context.pathParams?.appId ?? '');
+			if (!site) throw new Error('Website not found');
+			const body = (await request.json().catch(() => ({}))) as { about?: unknown; tone?: unknown; audience?: unknown; products?: unknown };
+			const products = Array.isArray(body.products)
+				? body.products
+						.filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
+						.map((p) => ({ name: String(p.name ?? ''), price: String(p.price ?? '') }))
+				: [];
+			return {
+				brand: await saveBrandEdits(env, userId, site, {
+					about: String(body.about ?? ''),
+					tone: String(body.tone ?? ''),
+					audience: String(body.audience ?? ''),
+					products,
+				}),
+			};
+		}, 'Could not save the business profile');
 	}
 
 	static async generate(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<PlanData>>> {

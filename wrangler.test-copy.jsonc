@@ -1,0 +1,189 @@
+/**
+ * AlwaysBro test copy, served at test.alwaysbro.com.
+ * Same code as the live site (wrangler.jsonc) with its own database and storage,
+ * no scheduled jobs (so it never posts to real Meta pages) and no live payment key:
+ * set the Razorpay test key and the other secrets on this Worker in the dashboard.
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "alwaysbro-test",
+	"main": "worker/index.ts",
+	"alias": {
+		"artifacts-viewer": "./packages/artifacts-viewer/packages/artifacts-viewer/src/index.ts",
+		"artifacts-viewer/server/cache": "./packages/artifacts-viewer/packages/artifacts-viewer/src/server/cache-adapters.ts"
+	},
+	"compatibility_date": "2026-05-23",
+	"compatibility_flags": ["nodejs_compat"],
+	"keep_vars": true,
+	"limits": {
+		"cpu_ms": 300000
+	},
+	"rules": [
+		{ "type": "Text", "globs": ["**/*.md", "**/*.md?raw"], "fallthrough": true }
+	],
+	"version_metadata": {
+		"binding": "CF_VERSION_METADATA"
+	},
+	"assets": {
+		"directory": "dist/client",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": true,
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 0.1,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": true
+		},
+		"traces": {
+			"enabled": false
+		}
+	},
+	"unsafe": {
+		"bindings": [
+			{
+				"name": "API_RATE_LIMITER",
+				"type": "ratelimit",
+				"namespace_id": "2101",
+				"simple": { "limit": 10000, "period": 60 }
+			},
+			{
+				"name": "AUTH_RATE_LIMITER",
+				"type": "ratelimit",
+				"namespace_id": "2102",
+				"simple": { "limit": 1000, "period": 60 }
+			}
+		]
+	},
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	"browser": {
+		"binding": "BROWSER",
+		"remote": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "alwaysbro-test-db",
+			"database_id": "2a44fc90-1bef-48ba-b532-18c3f5a92971",
+			"migrations_dir": "migrations"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "CodeGeneratorAgent",
+				"name": "CodeGenObject"
+			},
+			{
+				"class_name": "DORateLimitStore",
+				"name": "DORateLimitStore"
+			},
+			{
+				"class_name": "UserSecretsStore",
+				"name": "UserSecretsStore"
+			},
+			{
+				"class_name": "ThinkAgent",
+				"name": "THINK_DO"
+			},
+			{
+				"class_name": "SpaceDO",
+				"name": "SPACE_DO"
+			}
+		]
+	},
+	"worker_loaders": [
+		{
+			"binding": "LOADER"
+		}
+	],
+	// Sends sign-in codes from noreply@alwaysbro.com (Cloudflare Email Service)
+	"send_email": [
+		{ "name": "EMAIL" }
+	],
+	"r2_buckets": [
+		{
+			"binding": "TEMPLATES_BUCKET",
+			"bucket_name": "0code-templates"
+		}
+	],
+	"triggers": {
+		"crons": []
+	},
+	"kv_namespaces": [
+		{
+			"binding": "VibecoderStore",
+			"id": "235b9b515ee64e189f281bf06bf6ae9e"
+		}
+	],
+	"migrations": [
+		{
+			"new_sqlite_classes": [
+				"CodeGeneratorAgent",
+				"UserAppSandboxService"
+			],
+			"tag": "v1"
+		},
+		{
+			"new_sqlite_classes": [
+				"DORateLimitStore"
+			],
+			"tag": "v2"
+		},
+		{
+			"new_sqlite_classes": [
+				"UserSecretsStore"
+			],
+			"tag": "v3"
+		},
+		{
+			"new_sqlite_classes": [
+				"SpaceDO"
+			],
+			"tag": "v5"
+		},
+		{
+			"new_sqlite_classes": [
+				"ThinkAgent"
+			],
+			"tag": "v6"
+		}
+	],
+	"vars": {
+		"META_APP_ID": "1013186861253891",
+		"TEMPLATES_REPOSITORY": "https://github.com/cloudflare/vibesdk-templates",
+		"CLOUDFLARE_ACCOUNT_ID": "d189e2100261fc9cdafc7fc8a337f6f6",
+		"CLOUDFLARE_AI_GATEWAY": "monkeytrooprs-v2-gateway",
+		"ENABLE_CLOUDFLARE_LIMITS": "true",
+		"ENABLE_EMAIL_AUTH": "true",
+		"PLATFORM_CAPABILITIES": {
+			"features": {
+				"app": {
+					"enabled": true
+				},
+				"presentation": {
+					"enabled": false
+				},
+				"general": {
+					"enabled": false
+				}
+			},
+			"version": "1.0.0"
+		},
+		"CUSTOM_DOMAIN": "test.alwaysbro.com",
+		"MAX_SANDBOX_INSTANCES": "10",
+		"SANDBOX_INSTANCE_TYPE": "standard-3",
+		"DEV_BROWSER_SIDECAR_URL": "http://127.0.0.1:9223",
+		"DEV_BROWSER_PREVIEW_ORIGIN": "http://localhost:5173",
+		"TROOP_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+		"THINK_MODEL": "@cf/zai-org/glm-5.3"
+	},
+	"workers_dev": true,
+	"routes": [{ "pattern": "test.alwaysbro.com", "custom_domain": true }],
+	"preview_urls": false
+}

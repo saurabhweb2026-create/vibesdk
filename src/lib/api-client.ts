@@ -1513,6 +1513,10 @@ class ApiClient {
 		return this.request<{ brand: PlanBrand }>(`/api/plan/${encodeURIComponent(appId)}/brand`, { method: 'POST', body: { link } });
 	}
 
+	async saveBrand(appId: string, edits: Pick<PlanBrand, 'about' | 'tone' | 'audience' | 'products'>): Promise<ApiResponse<{ brand: PlanBrand }>> {
+		return this.request<{ brand: PlanBrand }>(`/api/plan/${encodeURIComponent(appId)}/brand`, { method: 'PUT', body: edits });
+	}
+
 	async generatePlan(appId: string, focus: string): Promise<ApiResponse<PlanData>> {
 		return this.request<PlanData>(`/api/plan/${encodeURIComponent(appId)}/generate`, { method: 'POST', body: { focus } });
 	}
