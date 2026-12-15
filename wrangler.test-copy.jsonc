@@ -1,6 +1,6 @@
 /**
  * AlwaysBro test copy, served at alwaysbro-test.saurabh-web2026.workers.dev
- * (the live Worker owns every alwaysbro.com address through its */* route).
+ * (the live Worker has a catch-all route on alwaysbro.com).
  * Same code as the live site (wrangler.jsonc) with its own database and storage,
  * no scheduled jobs (so it never posts to real Meta pages) and no live payment key:
  * set the Razorpay test key and the other secrets on this Worker in the dashboard.
