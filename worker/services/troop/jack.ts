@@ -1,5 +1,6 @@
 import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from './troopLlm';
 import { brandFacts, type Brand } from './plan';
+import { inventsOffer, inventsPrice } from './claimGuards';
 import type { ChatTurn, JackBot, SiteInfo } from './troopStore';
 
 export interface JackAnswer {
@@ -26,9 +27,9 @@ export function defaultGreeting(businessName: string): string {
 	return `Hi! I am Maria from ${businessName || 'our team'}. How can I help you today?`;
 }
 
-function buildSystem(bot: JackBot, site: SiteInfo | null, brand: Brand | null, persona: Persona): string {
+function knowledgeFor(bot: JackBot, site: SiteInfo | null, brand: Brand | null): string {
 	const name = bot.businessName || site?.title || 'this business';
-	const knowledge = [
+	return [
 		bot.knowledge.trim(),
 		brandFacts(brand, name),
 		site?.description ? `About the website: ${site.description}` : '',
@@ -36,7 +37,10 @@ function buildSystem(bot: JackBot, site: SiteInfo | null, brand: Brand | null, p
 	]
 		.filter(Boolean)
 		.join('\n\n');
+}
 
+function buildSystem(bot: JackBot, site: SiteInfo | null, knowledge: string, persona: Persona): string {
+	const name = bot.businessName || site?.title || 'this business';
 	return `You are ${persona.name}, the customer support assistant of ${name}. You chat with ${persona.audience}.
 Tone: ${TONES[bot.tone] ?? TONES.friendly}. Reply in the language the customer writes in. Keep answers under 80 words.
 How you support customers:
@@ -60,20 +64,32 @@ ${knowledge || '(nothing added yet)'}
 Answer with ONE JSON object only, no markdown: {"reply": "text for the customer", "needs_human": false, "contact": ""}`;
 }
 
+const PASS_TO_TEAM = 'Let me check that with the team so I give you the right answer. Could you share your name and a phone number or email? They will get back to you soon.';
+
 export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, brand: Brand | null, history: ChatTurn[], message: string, persona: Persona = MARIA): Promise<JackAnswer> {
+	const knowledge = knowledgeFor(bot, site, brand);
 	const messages: TroopChatMessage[] = [
-		{ role: 'system', content: buildSystem(bot, site, brand, persona) },
+		{ role: 'system', content: buildSystem(bot, site, knowledge, persona) },
 		...history.map((t) => ({ role: t.role, content: t.content })),
 		{ role: 'user', content: message },
 	];
 
-	const text = await troopComplete(env, messages, { maxTokens: 500, temperature: 0.4 });
-	const raw = parseJsonObject(text);
-	const reply = readReply(text);
-	if (!reply) return { reply: 'Sorry, I could not answer that. Could you rephrase it, or leave your phone number so the team can call you?', needsHuman: true, contact: '' };
-	return {
-		reply: reply.slice(0, 600),
-		needsHuman: raw ? raw.needs_human === true : /"needs_human"\s*:\s*true/.test(text),
-		contact: raw && typeof raw.contact === 'string' ? raw.contact.trim().slice(0, 120) : '',
-	};
+	// A reply may only quote prices and offers that are in the knowledge, or that the customer said first.
+	const allowed = `${knowledge}\n${message}`;
+	for (let attempt = 0; attempt < 2; attempt += 1) {
+		const text = await troopComplete(env, messages, { maxTokens: 500, temperature: attempt === 0 ? 0.4 : 0.1 });
+		const raw = parseJsonObject(text);
+		const reply = readReply(text);
+		if (!reply) continue;
+		if (inventsPrice(reply, allowed) || inventsOffer(reply, allowed)) {
+			console.warn(`${persona.name} quoted a price or offer that is not in the knowledge; asking again`);
+			continue;
+		}
+		return {
+			reply: reply.slice(0, 600),
+			needsHuman: raw ? raw.needs_human === true : /"needs_human"\s*:\s*true/.test(text),
+			contact: raw && typeof raw.contact === 'string' ? raw.contact.trim().slice(0, 120) : '',
+		};
+	}
+	return { reply: PASS_TO_TEAM, needsHuman: true, contact: '' };
 }

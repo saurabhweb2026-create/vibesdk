@@ -4,6 +4,7 @@
 import { brandFacts, type Brand } from './plan';
 import { parseJsonObject, troopComplete } from './troopLlm';
 import { searchWeb } from './trends';
+import { inventsOffer, inventsPrice, makesPromise, wordCount } from './claimGuards';
 import type { SiteInfo } from './troopStore';
 
 export interface LeoPlan {
@@ -32,6 +33,11 @@ const strList = (v: unknown, items: number, max: number): string[] =>
 	Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, items) : [];
 const objList = (v: unknown, items: number): Array<Record<string, unknown>> =>
 	Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)).slice(0, items) : [];
+
+/** A ready-to-send message is usable when it is long enough to say something and adds no offer or price. */
+function usableMessage(text: string, brief: string): boolean {
+	return wordCount(text) >= 15 && !inventsOffer(text, brief) && !inventsPrice(text, brief);
+}
 
 function businessBrief(site: SiteInfo, brand: Brand | null): string {
 	return [`Business: ${site.title}`, brandFacts(brand, site.title) || (site.description ? `About: ${site.description}` : ''), `What the owner told us: ${site.originalPrompt.slice(0, 500)}`]
@@ -73,12 +79,16 @@ Answer with ONE JSON object only, no markdown:
  "channels": [{"name": "channel", "why": "one sentence", "firstStep": "one concrete action for this week"}],
  "searches": ["5 Google or Instagram searches the owner can type to find these customers or the businesses that serve them"],
  "partners": [{"type": "kind of local business to partner with", "pitch": "one-line offer to them"}],
- "messages": [{"channel": "WhatsApp | Instagram DM | Email", "text": "a ready-to-send message under 60 words"}]}
-channels: 4 items. partners: 3 items. messages: 3 items.`,
+ "messages": [{"channel": "WhatsApp | Instagram DM | Email", "text": "a ready-to-send message of 25 to 60 words"}]}
+channels: 4 items. partners: 3 items. messages: 3 items, one per channel.
+Every message: a friendly greeting, the business name, one specific service from the brief (with its price only if the brief gives one), and one clear next step such as "reply to book" or "call us". Never mention a discount, a free item, an offer or a price that the brief does not state. Example of the shape (not the content): "Hi! This is Asha from Lotus Tailors in Jayanagar. We stitch blouses in 5 days, from Rs 650. If you have a wedding coming up, reply here and we will book a fitting time that suits you."`,
 		`${brief}\nArea: ${place}${research ? `\n\nResearch notes from the web:\n${research}` : ''}`,
 		2200,
 		'Leo',
-		(r) => objList(r.channels, 5).length >= 3 && objList(r.messages, 4).length >= 2 && strList(r.searches, 6, 120).length >= 3,
+		(r) =>
+			objList(r.channels, 5).length >= 3 &&
+			strList(r.searches, 6, 120).length >= 3 &&
+			objList(r.messages, 4).filter((m) => usableMessage(str(m.text, 600), brief)).length >= 2,
 	);
 	const ideal = (raw.idealCustomer ?? {}) as Record<string, unknown>;
 	return {
@@ -86,7 +96,9 @@ channels: 4 items. partners: 3 items. messages: 3 items.`,
 		channels: objList(raw.channels, 5).map((c) => ({ name: str(c.name, 60), why: str(c.why, 240), firstStep: str(c.firstStep, 240) })),
 		searches: strList(raw.searches, 6, 120),
 		partners: objList(raw.partners, 4).map((p) => ({ type: str(p.type, 80), pitch: str(p.pitch, 240) })),
-		messages: objList(raw.messages, 4).map((m) => ({ channel: str(m.channel, 40), text: str(m.text, 600) })),
+		messages: objList(raw.messages, 4)
+			.map((m) => ({ channel: str(m.channel, 40), text: str(m.text, 600) }))
+			.filter((m) => usableMessage(m.text, brief)),
 		research,
 	};
 }
@@ -95,15 +107,19 @@ export async function replyToReview(env: Env, site: SiteInfo, brand: Brand | nul
 	const raw = await askJson(
 		env,
 		`You are Rita, who looks after the reputation of a small business in India. Write the owner's public reply to a customer review.
-Rules: thank the customer by what they actually said; for a complaint, acknowledge the specific problem in one line, apologise once, and invite them to continue privately using contact details from the brief only; never argue, never blame the customer, never promise refunds, discounts or outcomes, never reveal private details, and never invent facts. Under 80 words, in the brand's voice from the brief, in the language of the review.
+Rules: thank the customer by what they actually said; for a complaint, acknowledge the specific problem in one line, apologise once, and invite them to continue privately using contact details from the brief only; never argue, never blame the customer, never promise refunds, discounts or outcomes, never reveal private details, and never invent facts. Write 30 to 80 words, in the brand's voice from the brief, in the language of the review. Sign off with the business name. Example of the shape (not the content): "Thank you, Meena, for telling us about the wait. Keeping you 40 minutes past your time is not okay, and we are sorry. We are glad the cut itself worked for you. Please message us on WhatsApp so the manager can make your next visit right. Team Lotus Tailors"
 Answer with ONE JSON object only, no markdown: {"reply": "the public reply", "sentiment": "positive" | "mixed" | "negative", "ownerNote": "one line for the owner: what to fix or follow up, or empty"}`,
 		`${businessBrief(site, brand)}\n\nStars: ${rating ?? 'not given'}\nReview:\n${review.trim().slice(0, 2000)}`,
 		700,
 		'Rita',
+		(r) => {
+			const text = str(r.reply, 800);
+			return wordCount(text) >= 15 && !makesPromise(text) && !inventsPrice(text, businessBrief(site, brand));
+		},
 	);
 	const sentiment = raw.sentiment === 'positive' || raw.sentiment === 'negative' ? raw.sentiment : 'mixed';
 	const reply = str(raw.reply, 800);
-	if (!reply) throw new Error('Rita could not write a reply this time. Please try again.');
+	if (!reply || makesPromise(reply)) throw new Error('Rita could not write a safe reply this time. Please try again.');
 	return { reply, sentiment, ownerNote: str(raw.ownerNote, 300) };
 }
 
