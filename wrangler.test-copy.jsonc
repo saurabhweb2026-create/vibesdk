@@ -1,5 +1,6 @@
 /**
- * AlwaysBro test copy, served at test.alwaysbro.com.
+ * AlwaysBro test copy, served at alwaysbro-test.saurabh-web2026.workers.dev
+ * (the live Worker owns every alwaysbro.com address through its */* route).
  * Same code as the live site (wrangler.jsonc) with its own database and storage,
  * no scheduled jobs (so it never posts to real Meta pages) and no live payment key:
  * set the Razorpay test key and the other secrets on this Worker in the dashboard.
@@ -175,7 +176,7 @@
 			},
 			"version": "1.0.0"
 		},
-		"CUSTOM_DOMAIN": "test.alwaysbro.com",
+		"CUSTOM_DOMAIN": "alwaysbro-test.saurabh-web2026.workers.dev",
 		"MAX_SANDBOX_INSTANCES": "10",
 		"SANDBOX_INSTANCE_TYPE": "standard-3",
 		"DEV_BROWSER_SIDECAR_URL": "http://127.0.0.1:9223",
@@ -184,6 +185,5 @@
 		"THINK_MODEL": "@cf/zai-org/glm-5.3"
 	},
 	"workers_dev": true,
-	"routes": [{ "pattern": "test.alwaysbro.com", "custom_domain": true }],
 	"preview_urls": false
 }
