@@ -5,6 +5,7 @@ import { ReelPlayer } from '@/components/reel-player';
 import { blobToDataUrl, cutReel, drawPicture } from '@/lib/make-media';
 import { toJpegDataUrl } from '@/components/meta-post-dialog';
 import { INPUT, PANEL } from './troop-shared';
+import { BusinessProfileCard } from './BusinessProfileCard';
 
 const PINK = '#ec4899';
 
@@ -234,16 +235,7 @@ export function ContentCalendar({ appId, brand, meta, onPosted }: Props) {
 			{note && <p className="mt-2 rounded-xl border border-pink-400/30 bg-pink-500/10 p-3 text-sm text-white/90"><span className="font-semibold" style={{ color: PINK }}>John: </span>{note}</p>}
 			<p className="mt-1 text-[13px] text-white/45">Filled from the website you selected. John reads your project directly, so it does not need to be public. Paste another link to teach him from a different page.</p>
 
-			{profile && (
-				<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white/80">
-					<p>{profile.about}</p>
-					<p className="mt-1 text-[13px] text-white/50">
-						Voice: {profile.tone}
-						{profile.audience ? ` · For: ${profile.audience}` : ''}
-						{profile.products.length ? ` · ${profile.products.length} products noticed` : ''}
-					</p>
-				</div>
-			)}
+			{profile && <BusinessProfileCard appId={appId} profile={profile} accent={PINK} onSaved={setProfile} />}
 
 			{profile && (
 				<div className="mt-4 flex flex-wrap gap-2">

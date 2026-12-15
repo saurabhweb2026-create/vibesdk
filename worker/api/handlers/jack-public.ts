@@ -1,5 +1,6 @@
 import { chargeReply } from '../../services/credits/purchasedCredits';
 import { askJack, defaultGreeting } from '../../services/troop/jack';
+import { getSiteBrand } from '../../services/troop/plan';
 import {
 	canUseTroop,
 	getBot,
@@ -110,8 +111,8 @@ async function handleChat(env: Env, request: Request): Promise<Response> {
 	}
 
 	try {
-		const [history, site] = await Promise.all([recentTurns(env, botId, visitorId, 10), getSiteById(env, botId)]);
-		const answer = await askJack(env, bot, site, history, message);
+		const [history, site, brand] = await Promise.all([recentTurns(env, botId, visitorId, 10), getSiteById(env, botId), getSiteBrand(env, botId)]);
+		const answer = await askJack(env, bot, site, brand, history, message);
 		await saveTurn(env, { appId: botId, visitorId, role: 'user', content: message });
 		await saveTurn(env, { appId: botId, visitorId, role: 'assistant', content: answer.reply, needsHuman: answer.needsHuman });
 		if (answer.contact) {

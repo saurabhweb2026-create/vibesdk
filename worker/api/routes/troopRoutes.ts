@@ -86,6 +86,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/plan/:appId/edit-options', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.editOptions));
 	app.get('/api/plan/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.get));
 	app.post('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.learn));
+	app.put('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.saveBrand));
 	app.post('/api/plan/:appId/generate', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.generate));
 	app.patch('/api/plan/item/:id', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.edit));
 	app.post('/api/plan/:appId/item/:id/remake', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.remake));

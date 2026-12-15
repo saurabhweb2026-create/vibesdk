@@ -4,6 +4,7 @@ import { chargeReply } from '../credits/purchasedCredits';
 import { GRAPH, graph, seal, sign, unseal } from '../meta/metaGraph';
 import { getConnection } from '../meta/metaService';
 import { ANNI, askJack } from './jack';
+import { getSiteBrand } from './plan';
 import { getBot, getOwnedSite, getSiteById, saveLead, type ChatTurn, type JackBot } from './troopStore';
 
 export interface AnniChat {
@@ -273,10 +274,9 @@ async function handleMessage(env: Env, conn: ConnectionRow, message: WaMessage, 
 		reply = 'Thanks for your message. Our team will reply to you shortly.';
 		needsHuman = true;
 	} else if (isText) {
-		const site = await getSiteById(env, conn.app_id);
-		const stored = await getBot(env, conn.app_id);
+		const [site, stored, brand] = await Promise.all([getSiteById(env, conn.app_id), getBot(env, conn.app_id), getSiteBrand(env, conn.app_id)]);
 		const bot: JackBot = stored ?? { appId: conn.app_id, userId: conn.user_id, businessName: '', knowledge: '', tone: 'friendly', greeting: '', enabled: true };
-		const answer = await askJack(env, bot, site, await history(env, chatId, `wamid:${message.id}`), text, ANNI);
+		const answer = await askJack(env, bot, site, brand, await history(env, chatId, `wamid:${message.id}`), text, ANNI);
 		reply = answer.reply;
 		needsHuman = answer.needsHuman;
 		contact = answer.contact;
