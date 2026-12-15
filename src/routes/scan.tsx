@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiClient, type BroScan } from '@/lib/api-client';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { OrangeButton } from '@/components/shared/OrangeButton';
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -51,9 +52,9 @@ export default function ScanPage() {
 				}}
 			>
 				<input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://yourbusiness.com" className="min-w-0 flex-1 rounded-xl border border-kumo-line bg-kumo-base px-4 py-3 text-sm" />
-				<button type="submit" disabled={busy || link.trim().length < 4} className="rounded-xl bg-kumo-strong px-6 py-3 text-sm font-medium text-kumo-base disabled:opacity-40">
+				<OrangeButton type="submit" disabled={busy || link.trim().length < 4} className="justify-center">
 					{busy ? 'Scanning…' : 'Scan my website'}
-				</button>
+				</OrangeButton>
 			</form>
 			{error && <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3 text-sm">{error}</p>}
 
@@ -107,14 +108,9 @@ export default function ScanPage() {
 					)}
 
 					<div className="flex flex-wrap gap-3">
-						<button
-							type="button"
-							disabled={saving}
-							onClick={() => requireAuth({ actionContext: 'to save your business', onSuccess: () => void keep(scan) })}
-							className="rounded-xl bg-kumo-strong px-6 py-3 text-sm font-medium text-kumo-base disabled:opacity-40"
-						>
+						<OrangeButton type="button" disabled={saving} onClick={() => requireAuth({ actionContext: 'to save your business', onSuccess: () => void keep(scan) })}>
 							{saving ? 'Saving…' : 'Save as my business and meet my team'}
-						</button>
+						</OrangeButton>
 						<Link to="/" className="inline-block rounded-xl border border-kumo-line px-6 py-3 text-sm font-medium">Build me a better site</Link>
 					</div>
 					<p className="text-[13px] text-kumo-subtle">Saving gives John, Maria and Anni this profile to work from. You can edit it any time.</p>
