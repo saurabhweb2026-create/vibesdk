@@ -6,24 +6,12 @@ import { apiClient } from '@/lib/api-client';
 import type { BillingStatusData } from '@/lib/api-client';
 import { onUpgrade, PLAN_PICK_KEY, type UpgradeReason } from '@/lib/upgrade';
 import { OrangeButton } from '@/components/shared/OrangeButton';
+import { loadRazorpay, type CheckoutSuccess } from '@/lib/razorpay';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-
-interface CheckoutSuccess {
-	razorpay_payment_id: string;
-	razorpay_subscription_id?: string;
-	razorpay_order_id?: string;
-	razorpay_signature: string;
-}
-
-declare global {
-	interface Window {
-		Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-	}
-}
 
 const REASON_TEXT: Record<UpgradeReason, { title: string; body: string }> = {
 	launch: { title: 'Launch your website', body: 'Your preview is ready. The Jack plan puts it live on the internet without the AlwaysBro watermark.' },
-	domain: { title: 'Use your own domain', body: 'Connecting your own address like www.yourbusiness.com is part of the Jack plan.' },
+	domain: { title: 'Use your own domain', body: 'A new domain free for the first year, or connecting one you already own, is part of the Jack plan.' },
 	credits: { title: 'You are out of credits', body: 'Top up credits or take a plan that comes with credits every month.' },
 	plans: { title: 'Pick your team', body: 'Start with one teammate or take everyone. Change any time.' },
 };
@@ -31,17 +19,6 @@ const REASON_TEXT: Record<UpgradeReason, { title: string; body: string }> = {
 const ACCENT = '#8bf0c4';
 
 const ORDER: PaidPlanId[] = ['basic', 'louie', 'jack', 'anni', 'pro'];
-
-function loadRazorpay(): Promise<boolean> {
-	if (window.Razorpay) return Promise.resolve(true);
-	return new Promise((resolve) => {
-		const script = document.createElement('script');
-		script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-		script.onload = () => resolve(true);
-		script.onerror = () => resolve(false);
-		document.body.appendChild(script);
-	});
-}
 
 const fail = (error: unknown, fallback: string) =>
 	error instanceof Error && error.message && error.message.length < 160 ? error.message : fallback;

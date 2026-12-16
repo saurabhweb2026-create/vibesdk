@@ -47,7 +47,7 @@ export function normalizeHostname(input: string): string {
 	return input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 }
 
-async function cf<T>(env: Env, path: string, init: RequestInit = {}): Promise<T> {
+export async function cf<T>(env: Env, path: string, init: RequestInit = {}): Promise<T> {
 	const token = (env.CLOUDFLARE_API_TOKEN ?? '').trim();
 	if (!token) throw new Error('Custom domains are not switched on for this platform yet');
 	const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
@@ -80,7 +80,8 @@ function toState(row: { hostname: string; status: string }, h: CfHostname | null
 	for (const r of h?.ssl?.validation_records ?? []) {
 		if (r.txt_name && r.txt_value) records.push({ type: 'TXT', name: r.txt_name, value: r.txt_value });
 	}
-	const active = h?.status === 'active' && h.ssl?.status === 'active';
+	// Domains bought through AlwaysBro have no custom hostname: they are served directly and are live once stored as active.
+	const active = h ? h.status === 'active' && h.ssl?.status === 'active' : row.status === 'active';
 	const failed = h?.status === 'blocked' || h?.status === 'deleted';
 	return {
 		hostname: row.hostname,
@@ -95,13 +96,13 @@ function toState(row: { hostname: string; status: string }, h: CfHostname | null
 /** The connected hostname of a website, once it is active. */
 export async function activeHostname(env: Env, userId: string, appId: string): Promise<string | null> {
 	await ensureTables(env);
-	const row = await env.DB.prepare("SELECT hostname FROM app_domains WHERE app_id = ?1 AND user_id = ?2 AND status = 'active'").bind(appId, userId).first<{ hostname: string }>();
+	const row = await env.DB.prepare("SELECT hostname FROM app_domains WHERE app_id = ?1 AND user_id = ?2 AND status = 'active' ORDER BY LENGTH(hostname)").bind(appId, userId).first<{ hostname: string }>();
 	return row?.hostname ?? null;
 }
 
 export async function getDomain(env: Env, userId: string, appId: string, refresh = true): Promise<DomainState | null> {
 	await ensureTables(env);
-	const row = await env.DB.prepare('SELECT hostname, cf_id, status FROM app_domains WHERE app_id = ?1 AND user_id = ?2').bind(appId, userId).first<{ hostname: string; cf_id: string | null; status: string }>();
+	const row = await env.DB.prepare('SELECT hostname, cf_id, status FROM app_domains WHERE app_id = ?1 AND user_id = ?2 ORDER BY LENGTH(hostname)').bind(appId, userId).first<{ hostname: string; cf_id: string | null; status: string }>();
 	if (!row) return null;
 	if (!row.cf_id) return toState(row, null, env);
 	const zone = await platformZoneId(env);
@@ -146,7 +147,20 @@ export async function removeDomain(env: Env, userId: string, appId: string): Pro
 			console.error('Could not remove the custom hostname', error);
 		}
 	}
-	await env.DB.prepare('DELETE FROM app_domains WHERE hostname = ?1').bind(row.hostname).run();
+	await env.DB.prepare('DELETE FROM app_domains WHERE app_id = ?1 AND user_id = ?2').bind(appId, userId).run();
+}
+
+/** Points a domain bought through AlwaysBro (and its www) at a website. It needs no DNS work from the owner. */
+export async function attachPurchasedDomain(env: Env, userId: string, appId: string, domain: string): Promise<void> {
+	await ensureTables(env);
+	const mine = await env.DB.prepare('SELECT hostname FROM app_domains WHERE app_id = ?1').bind(appId).first<{ hostname: string }>();
+	if (mine && mine.hostname !== domain) await removeDomain(env, userId, appId);
+	const now = Date.now();
+	await env.DB.batch(
+		[domain, `www.${domain}`].map((host) =>
+			env.DB.prepare('INSERT OR REPLACE INTO app_domains (hostname, app_id, user_id, cf_id, status, created_at) VALUES (?1, ?2, ?3, NULL, ?4, ?5)').bind(host, appId, userId, 'active', now),
+		),
+	);
 }
 
 /** The website behind a connected domain, or null when the host is unknown or not yet active. */

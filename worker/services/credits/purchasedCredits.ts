@@ -279,23 +279,63 @@ function authHeader(env: Env): { header: string; keyId: string } {
 	return { header: 'Basic ' + btoa(`${keyId}:${secret}`), keyId };
 }
 
-export async function createRazorpayOrder(env: Env, userId: string, pack: CreditPack) {
+/** A one-time Razorpay order for any amount; the notes come back on the payment and in the webhook. */
+export async function createOneTimeOrder(env: Env, input: { amountInr: number; receipt: string; notes: Record<string, string> }) {
 	const { header, keyId } = authHeader(env);
 	const res = await fetch('https://api.razorpay.com/v1/orders', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', Authorization: header },
-		body: JSON.stringify({
-			amount: Math.round(pack.priceInr * 100),
-			currency: 'INR',
-			receipt: `cr_${Date.now()}`,
-			notes: { user_id: userId, pack_id: pack.id, credits: String(pack.credits) },
-		}),
+		body: JSON.stringify({ amount: Math.round(input.amountInr * 100), currency: 'INR', receipt: input.receipt, notes: input.notes }),
 	});
 	if (!res.ok) throw new Error(`Razorpay order failed (${res.status})`);
 	const order = (await res.json()) as { id: string; amount: number; currency: string };
 	return { orderId: order.id, amount: order.amount, currency: order.currency, keyId };
 }
 
+export async function createRazorpayOrder(env: Env, userId: string, pack: CreditPack) {
+	return createOneTimeOrder(env, {
+		amountInr: pack.priceInr,
+		receipt: `cr_${Date.now()}`,
+		notes: { user_id: userId, pack_id: pack.id, credits: String(pack.credits) },
+	});
+}
+
+export interface PaidOrder {
+	id: string;
+	status: string;
+	amount: number;
+	amount_paid: number;
+	notes?: Record<string, string | undefined>;
+}
+
+/** Checks the signature from the Razorpay window, then reads the order back from Razorpay. */
+export async function verifyOrderPayment(env: Env, input: { paymentId: string; orderId: string; signature: string }): Promise<PaidOrder> {
+	const secret = vars(env).RAZORPAY_KEY_SECRET;
+	if (!secret) throw new Error('Payments are not configured');
+	const expected = await hmacHex(secret.trim(), `${input.orderId}|${input.paymentId}`);
+	if (!safeEqual(expected, input.signature)) throw new Error('Payment could not be verified');
+	const { header } = authHeader(env);
+	const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(input.orderId)}`, { headers: { Authorization: header } });
+	if (!res.ok) throw new Error('Payment could not be verified');
+	return (await res.json()) as PaidOrder;
+}
+
+/** Gives the money back for a payment that could not be turned into what was bought. */
+export async function refundPayment(env: Env, paymentId: string, notes: Record<string, string>): Promise<boolean> {
+	try {
+		const { header } = authHeader(env);
+		const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Authorization: header },
+			body: JSON.stringify({ speed: 'normal', notes }),
+		});
+		if (!res.ok) console.error('Refund failed', paymentId, res.status);
+		return res.ok;
+	} catch (e) {
+		console.error('Refund failed', paymentId, e);
+		return false;
+	}
+}
 
 // Razorpay explains refusals in the response body; keep that text so the cause is visible instead of a bare status.
 async function razorpayFailure(label: string, res: Response): Promise<Error> {
@@ -410,15 +450,7 @@ export async function confirmPackPayment(
 	userId: string,
 	input: { paymentId: string; orderId: string; signature: string },
 ): Promise<number> {
-	const v = vars(env);
-	if (!v.RAZORPAY_KEY_SECRET) throw new Error('Payments are not configured');
-	const expected = await hmacHex(v.RAZORPAY_KEY_SECRET.trim(), `${input.orderId}|${input.paymentId}`);
-	if (!safeEqual(expected, input.signature)) throw new Error('Payment could not be verified');
-
-	const { header } = authHeader(env);
-	const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(input.orderId)}`, { headers: { Authorization: header } });
-	if (!res.ok) throw new Error('Payment could not be verified');
-	const order = (await res.json()) as { id: string; status: string; amount: number; amount_paid: number; notes?: { user_id?: string; pack_id?: string; credits?: string } };
+	const order = await verifyOrderPayment(env, input);
 	const pack = getPacks(env).find((p) => p.id === order.notes?.pack_id);
 	if (!pack || order.notes?.user_id !== userId) throw new Error('Payment could not be verified');
 	if (order.status !== 'paid' || order.amount_paid < Math.round(pack.priceInr * 100)) throw new Error('Payment is still being processed');
@@ -603,6 +635,12 @@ export async function handleRazorpayWebhook(env: Env, request: Request): Promise
 		// one-time credit packs
 		if (type === 'payment.captured') {
 			const pay = event.payload?.payment?.entity;
+			// a domain bought from the website builder: finish the registration if the browser did not
+			if (pay?.notes?.kind === 'domain' && pay?.order_id && pay?.id) {
+				const { completePaidDomain } = await import('../domains/registrar');
+				await completePaidDomain(env, { orderId: String(pay.order_id), paymentId: String(pay.id), amountPaise: Number(pay.amount) || 0 });
+				return new Response('ok', { status: 200 });
+			}
 			const credits = Number(pay?.notes?.credits);
 			if (!pay?.id || !pay?.notes?.user_id || !Number.isInteger(credits) || credits <= 0 || credits > 100000) {
 				return new Response('ignored', { status: 200 }); // e.g. a subscription payment: handled below

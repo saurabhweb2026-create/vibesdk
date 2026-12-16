@@ -1566,6 +1566,22 @@ class ApiClient {
 		return this.request<{ domain: DomainState }>(`/api/domains/${encodeURIComponent(appId)}`, { method: 'POST', body: { hostname } });
 	}
 
+	async searchDomainShop(q: string): Promise<ApiResponse<{ offers: DomainOffer[]; freeYear: boolean }>> {
+		return this.request<{ offers: DomainOffer[]; freeYear: boolean }>(`/api/domain-shop/search?q=${encodeURIComponent(q)}`);
+	}
+
+	async buyDomain(appId: string, domain: string, contact: RegistrantContact): Promise<ApiResponse<DomainBuyResult>> {
+		return this.request<DomainBuyResult>('/api/domain-shop/buy', { method: 'POST', body: { appId, domain, contact } });
+	}
+
+	async confirmDomainPayment(paymentId: string, orderId: string, signature: string): Promise<ApiResponse<{ domain: OwnedDomain }>> {
+		return this.request<{ domain: OwnedDomain }>('/api/domain-shop/confirm', { method: 'POST', body: { paymentId, orderId, signature } });
+	}
+
+	async getMyDomains(): Promise<ApiResponse<{ domains: OwnedDomain[] }>> {
+		return this.request<{ domains: OwnedDomain[] }>('/api/domain-shop/mine');
+	}
+
 	async removeDomain(appId: string): Promise<ApiResponse<{ ok: boolean }>> {
 		return this.request<{ ok: boolean }>(`/api/domains/${encodeURIComponent(appId)}`, { method: 'DELETE' });
 	}
@@ -1820,6 +1836,12 @@ export type PlanItem = {
 };
 export type PlanData = { brand: PlanBrand | null; items: PlanItem[]; siteLink: string };
 export type MetaPostRequest = { appId: string; message: string; target: MetaTarget; image?: string; video?: string; scheduleAt?: number };
+export type DomainOffer = { domain: string; available: boolean; priceInr: number | null; renewalInr: number | null; free: boolean; note: string };
+export type RegistrantContact = { name: string; organization?: string; email: string; phone: string; street: string; city: string; state: string; postalCode: string };
+export type OwnedDomain = { domain: string; appId: string; status: 'awaiting_payment' | 'registering' | 'succeeded' | 'failed' | 'refunded'; free: boolean; renewalInr: number; expiresAt: number | null; error: string | null };
+export type DomainBuyResult =
+	| { kind: 'pay'; orderId: string; amount: number; currency: string; keyId: string; domain: string }
+	| { kind: 'done'; domain: OwnedDomain };
 export type DomainState = { hostname: string; status: 'pending' | 'active' | 'failed'; records: Array<{ type: 'CNAME' | 'TXT'; name: string; value: string }>; note: string };
 export type SkinData = { balance: number; skins: Array<{ id: string; name: string; price: number }>; owned: string[]; active: string };
 export type CouncilResult = {

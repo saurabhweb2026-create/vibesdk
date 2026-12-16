@@ -39,6 +39,10 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/skins', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.getSkins));
 	app.post('/api/skins/buy', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.buySkin));
 	app.post('/api/skins/equip', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.equipSkin));
+	app.get('/api/domain-shop/search', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.search));
+	app.get('/api/domain-shop/mine', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.mine));
+	app.post('/api/domain-shop/buy', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.buy));
+	app.post('/api/domain-shop/confirm', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.confirm));
 	app.get('/api/domains/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.get));
 	app.post('/api/domains/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.connect));
 	app.delete('/api/domains/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(DomainController, DomainController.remove));

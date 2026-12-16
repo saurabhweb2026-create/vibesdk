@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { apiClient, ApiError, type DomainState } from '@/lib/api-client';
 import { openUpgrade } from '@/lib/upgrade';
 import { maskVendorNames } from '@/routes/chat/utils/vendor-mask';
+import { DomainShop } from './domain-shop';
 
 /** Connect a website to the owner's own domain. Shows the DNS records to add and the live status. */
 export function DomainButton({ appId }: { appId: string }) {
@@ -13,6 +14,7 @@ export function DomainButton({ appId }: { appId: string }) {
 	const [input, setInput] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
+	const [mode, setMode] = useState<'buy' | 'own'>('buy');
 
 	const load = useCallback(async () => {
 		try {
@@ -99,12 +101,29 @@ export function DomainButton({ appId }: { appId: string }) {
 							<div className="flex items-start justify-between gap-3">
 								<div>
 									<h2 className="font-display text-2xl font-bold">Your own domain</h2>
-									<p className="mt-1 text-sm text-white/60">Show this website on an address you own, like www.mybakery.com.</p>
+									<p className="mt-1 text-sm text-white/60">Show this website on its own address, like www.mybakery.com.</p>
 								</div>
 								<button type="button" onClick={() => setOpen(false)} className="rounded-full bg-white/10 px-3 py-1 text-sm hover:bg-white/20">Done</button>
 							</div>
 
-							{!domain ? (
+							{!domain && (
+								<div className="mt-5 inline-flex rounded-xl bg-white/5 p-1 text-sm">
+									{([['buy', 'Get a new domain'], ['own', 'I already have one']] as const).map(([id, label]) => (
+										<button
+											key={id}
+											type="button"
+											onClick={() => setMode(id)}
+											className={`rounded-lg px-3 py-1.5 font-medium ${mode === id ? 'bg-white/15 text-white' : 'text-white/55 hover:text-white'}`}
+										>
+											{label}
+										</button>
+									))}
+								</div>
+							)}
+
+							{!domain && mode === 'buy' ? (
+								<DomainShop appId={appId} onDone={() => void load()} />
+							) : !domain ? (
 								<div className="mt-5 flex flex-wrap gap-2">
 									<input
 										value={input}

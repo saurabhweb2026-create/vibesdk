@@ -12,6 +12,7 @@ import { handleGitProtocolRequest, isGitProtocolRequest } from './api/handlers/g
 import { sendDuePosts } from './services/meta/metaService';
 import { sendMorningNotes } from './services/troop/morning';
 import { appForHostname } from './services/domains/customDomains';
+import { sendDomainRenewalReminders } from './services/domains/registrar';
 import { handleJackPublic, isJackPublicPath } from './api/handlers/jack-public';
 import { acceptWebhook, verifyWebhook } from './services/troop/anni';
 import { handleRazorpayWebhook } from './services/credits/purchasedCredits';
@@ -397,6 +398,7 @@ const worker = {
 	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
 		ctx.waitUntil(sendDuePosts(env));
 		ctx.waitUntil(sendMorningNotes(env));
+		ctx.waitUntil(sendDomainRenewalReminders(env));
 	},
 } satisfies ExportedHandler<Env>;
 
