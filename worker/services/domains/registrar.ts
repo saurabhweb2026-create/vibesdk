@@ -56,7 +56,7 @@ interface WorkflowStatus {
 
 function accountPath(env: Env, path: string): string {
 	const account = (env.CLOUDFLARE_ACCOUNT_ID ?? '').trim();
-	if (!account) throw new Error('Domains are not switched on yet');
+	if (!account || !(env.CLOUDFLARE_API_TOKEN ?? '').trim()) throw new Error('Buying domains is not switched on yet');
 	return `/accounts/${account}/registrar${path}`;
 }
 
