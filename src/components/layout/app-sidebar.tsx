@@ -8,7 +8,6 @@ import {
 	LockKeyIcon,
 	MagnifyingGlassIcon,
 	PlusIcon,
-	TrendUpIcon,
 	UsersThreeIcon,
 } from '@phosphor-icons/react';
 import { isValid } from 'date-fns';
@@ -157,8 +156,18 @@ function ownerFirstName(user: { displayName?: string | null; email?: string | nu
 	return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
+/** Two teammate faces overlapping, in the space of one icon. */
+function PairFaces({ left, right }: { left: string; right: string }) {
+	return (
+		<span className="relative -mr-1 flex size-7 shrink-0">
+			<img src={`/troop/${left}-face.webp`} alt="" draggable={false} className="absolute left-0 top-0 size-[1.15rem] rounded-full bg-[#1a1b20] object-cover ring-1 ring-white/15" />
+			<img src={`/troop/${right}-face.webp`} alt="" draggable={false} className="absolute bottom-0 right-0 size-[1.15rem] rounded-full bg-[#1a1b20] object-cover ring-1 ring-white/15" />
+		</span>
+	);
+}
+
 /** A teammate-coloured round icon, sized like the teammate faces beside it. */
-function TintedIcon({ color, Icon }: { color: string; Icon: typeof TrendUpIcon }) {
+function TintedIcon({ color, Icon }: { color: string; Icon: typeof AddressBookIcon }) {
 	return (
 		<span className="-mr-1 flex size-7 items-center justify-center rounded-full ring-1 ring-white/15" style={{ background: `${color}26` }}>
 			<Icon className="size-4" weight="bold" style={{ color }} />
@@ -464,7 +473,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/grow'}
-								icon={<TintedIcon color="#f59e0b" Icon={TrendUpIcon} />}
+								icon={<PairFaces left="leo" right="rita" />}
 								id="grow-link"
 								tooltip="Leo and Rita, growth"
 								onClick={() => navigate('/grow')}

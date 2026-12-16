@@ -5,7 +5,7 @@ import { PLAN_SPECS, formatRupees, type PaidPlanId } from 'shared/pricing';
 import { apiClient, type TroopSitesData } from '@/lib/api-client';
 import { openUpgrade } from '@/lib/upgrade';
 import { SilkField } from '@/components/brand/silk-field';
-import { WavingCharacter, type TroopPerson } from '@/components/brand/waving-character';
+import { GuestCharacter, WavingCharacter, type GuestPerson, type TroopPerson } from '@/components/brand/waving-character';
 
 export const PANEL = 'rounded-[1.75rem] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.02] p-6 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.9)]';
 export const INPUT =
@@ -15,10 +15,14 @@ export const BTN_PRIMARY = 'rounded-full bg-white px-6 py-2.5 text-sm font-mediu
 export const BTN_GHOST = 'rounded-full border border-white/20 px-5 py-2.5 text-sm text-white transition-colors hover:bg-white/10 disabled:opacity-50';
 
 /** Small mono label above a panel's heading, in the teammate's colour. */
-export function PanelEyebrow({ color, children }: { color: string; children: string }) {
+export function PanelEyebrow({ color, children, face }: { color: string; children: string; face?: string }) {
 	return (
 		<div className="font-label mb-3 flex items-center gap-2 text-[11px]" style={{ color }}>
-			<span className="size-1.5 rounded-full" style={{ background: color }} />
+			{face ? (
+				<img src={`/troop/${face}-face.webp`} alt="" draggable={false} className="size-7 rounded-full bg-[#1a1b20] object-cover" style={{ boxShadow: `0 0 0 1px ${color}66` }} />
+			) : (
+				<span className="size-1.5 rounded-full" style={{ background: color }} />
+			)}
 			{children}
 		</div>
 	);
@@ -85,7 +89,22 @@ export const accentButton = (color: string) => ({ background: color });
 export const BTN_ACCENT = 'rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-50';
 
 /** The header every teammate page opens with. Teammates without artwork yet show only the words. */
-export function TroopHeader({ person, name, color, role, line }: { person?: TroopPerson; name: string; color: string; role: string; line: string }) {
+export function TroopHeader({
+	person,
+	guests,
+	name,
+	color,
+	role,
+	line,
+}: {
+	person?: TroopPerson;
+	/** Teammates without a wardrobe, shown side by side. */
+	guests?: GuestPerson[];
+	name: string;
+	color: string;
+	role: string;
+	line: string;
+}) {
 	return (
 		<div className="relative mb-8 overflow-hidden rounded-[2rem] border border-white/10 bg-[#0e0f12] px-6 pt-8 sm:px-10">
 			<SilkField intensity={0.9} />
@@ -102,6 +121,13 @@ export function TroopHeader({ person, name, color, role, line }: { person?: Troo
 				{person && (
 					<div className="hidden shrink-0 sm:block">
 						<WavingCharacter person={person} color={color} className="h-52" />
+					</div>
+				)}
+				{guests && guests.length > 0 && (
+					<div className="hidden shrink-0 items-end gap-1 sm:flex">
+						{guests.map((g, i) => (
+							<GuestCharacter key={g} person={g} color={TEAM_COLOR[g]} className="h-52" delay={i * 0.6} />
+						))}
 					</div>
 				)}
 			</div>

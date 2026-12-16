@@ -37,7 +37,7 @@ function LeoPanel({ appId }: { appId: string }) {
 
 	return (
 		<section className={PANEL}>
-			<PanelEyebrow color={LEO}>Leo / finds customers</PanelEyebrow>
+			<PanelEyebrow color={LEO} face="leo">Leo / finds customers</PanelEyebrow>
 			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">Where your next customers are</h2>
 			<p className="mt-1 text-sm text-white/55">Leo reads your business profile, searches the web for your area and gives you a plan for this week with messages ready to send.</p>
 			<div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -142,7 +142,7 @@ function RitaPanel({ appId }: { appId: string }) {
 
 	return (
 		<section className={PANEL}>
-			<PanelEyebrow color={RITA}>Rita / reputation</PanelEyebrow>
+			<PanelEyebrow color={RITA} face="rita">Rita / reputation</PanelEyebrow>
 			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">Reviews and competitors</h2>
 
 			<div className="mt-4">
@@ -199,7 +199,7 @@ export default function GrowthPage() {
 	return (
 		<main data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Leo and Rita - AlwaysBro</title>
-			<TroopHeader name="Leo and Rita" color={LEO} role="Growth" line="We find your next customers and look after your name online." />
+			<TroopHeader guests={["leo", "rita"]} name="Leo and Rita" color={LEO} role="Growth" line="We find your next customers and look after your name online." />
 			{error && <div className={PANEL}>{error}</div>}
 			<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
 			{selectedId && (

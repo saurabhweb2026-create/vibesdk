@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
 import { fitsHeadGear, setArt, useOutfit, type Look, type TroopPerson } from '@/lib/outfits';
@@ -104,13 +105,12 @@ interface WavingCharacterProps {
  * Transparent full-body character that sways gently from the feet. Hover adds a wave-back.
  * Clothes are tinted onto the photo with blend modes, so folds and lighting stay.
  */
-export function WavingCharacter({ person, color, look, className = 'h-72', delay = 0 }: WavingCharacterProps) {
-	const reduce = useReducedMotion();
-	const { lookFor } = useOutfit();
-	const worn = look ?? lookFor(person);
-	const art = setArt(worn);
-	const glow = { filter: `drop-shadow(0 0 18px ${color}88)` };
+/** Teammates drawn without the wardrobe: they wear their everyday picture only. */
+export type GuestPerson = 'leo' | 'rita';
 
+/** Sways gently from the feet; hover adds a wave-back. */
+function Sway({ delay, children }: { delay: number; children: ReactNode }) {
+	const reduce = useReducedMotion();
 	return (
 		<motion.div
 			className="relative isolate inline-block"
@@ -119,9 +119,35 @@ export function WavingCharacter({ person, color, look, className = 'h-72', delay
 			whileHover={reduce ? undefined : { scale: 1.06, rotate: [0, -3, 3, -2, 0], transition: { duration: 0.7 } }}
 			transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay }}
 		>
-			<img src={`/troop/${person}${art}-wave.webp`} alt={person} draggable={false} className={`w-auto ${className}`} style={glow} />
+			{children}
+		</motion.div>
+	);
+}
+
+const glowOf = (color: string) => ({ filter: `drop-shadow(0 0 18px ${color}88)` });
+
+/**
+ * Transparent full-body character that sways gently from the feet.
+ * Clothes are tinted onto the photo with blend modes, so folds and lighting stay.
+ */
+export function WavingCharacter({ person, color, look, className = 'h-72', delay = 0 }: WavingCharacterProps) {
+	const { lookFor } = useOutfit();
+	const worn = look ?? lookFor(person);
+	const art = setArt(worn);
+
+	return (
+		<Sway delay={delay}>
+			<img src={`/troop/${person}${art}-wave.webp`} alt={person} draggable={false} className={`w-auto ${className}`} style={glowOf(color)} />
 			{!worn.set && (['bottom', 'top', 'shoes'] as const).map((slot) => worn[slot] && <Tint key={slot} person={person} region={slot} color={worn[slot].color} />)}
 			{worn.head && fitsHeadGear(worn) && <HeadGear person={person} item={worn.head.id} />}
-		</motion.div>
+		</Sway>
+	);
+}
+
+export function GuestCharacter({ person, color, className = 'h-72', delay = 0 }: { person: GuestPerson; color: string; className?: string; delay?: number }) {
+	return (
+		<Sway delay={delay}>
+			<img src={`/troop/${person}-wave.webp`} alt={person} draggable={false} className={`w-auto ${className}`} style={glowOf(color)} />
+		</Sway>
 	);
 }
