@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
 import type { AdminLogin, AdminOverviewData, AdminUserDetail, AdminUserRow } from '@/lib/api-client';
 import { formatRupees } from 'shared/pricing';
@@ -84,6 +85,15 @@ export default function Admin() {
 			else tab?.close();
 		} catch {
 			tab?.close();
+		}
+	};
+
+	const rebuildSite = async (appId: string) => {
+		try {
+			const res = await apiClient.rebuildAdminAppPreview(appId);
+			toast[res.data?.built ? 'success' : 'error'](res.data?.built ? 'Preview built. Press Open.' : 'Nothing to build yet for this website.');
+		} catch {
+			// the API client already shows the reason
 		}
 	};
 
@@ -199,6 +209,7 @@ export default function Admin() {
 								<div key={a.id} className="flex items-center justify-between gap-3 py-1.5">
 									<div className="min-w-0"><div className="truncate">{a.title}</div><div className="text-xs text-white/45">{a.visibility} · {stamp(a.createdAt)}</div></div>
 									<button type="button" onClick={() => void openSite(a.id)} className="shrink-0 rounded-lg border border-[#8bf0c4]/50 px-3 py-1 text-xs text-[#8bf0c4] hover:bg-[#8bf0c4] hover:text-black">Open</button>
+									<button type="button" onClick={() => void rebuildSite(a.id)} className="shrink-0 rounded-lg border border-white/25 px-3 py-1 text-xs text-white/80 hover:bg-white/10">Rebuild</button>
 								</div>
 							))}
 						</div>

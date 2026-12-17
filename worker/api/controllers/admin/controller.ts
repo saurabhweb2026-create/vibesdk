@@ -1,6 +1,7 @@
 import { BaseController } from '../baseController';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
+import { getAgentStub } from '../../../agents';
 import { createLogger } from '../../../logger';
 import { AdminOverview, AdminUserDetail, AdminUserRow, getOverview, buildAdminPreviewUrl, getUserDetail, isAdmin, listUsers, recentLogins, RecentLogin } from '../../../services/admin/adminStats';
 
@@ -56,6 +57,22 @@ export class AdminController extends BaseController {
 				return { url };
 			},
 			'Could not open the website',
+		);
+	}
+
+	/** Builds the preview for a website that never got one, from the files already in its workspace. */
+	static async rebuildPreview(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ built: boolean }>>> {
+		const appId = context.pathParams?.id ?? '';
+		return this.guard(
+			env,
+			context,
+			async () => {
+				const exists = await env.DB.prepare('SELECT 1 AS ok FROM apps WHERE id = ?1').bind(appId).first();
+				if (!exists) throw new Error(NOT_FOUND);
+				const stub = await getAgentStub(env, appId);
+				return { built: !!(await stub.deployToSandbox()) };
+			},
+			'Could not build the preview',
 		);
 	}
 }

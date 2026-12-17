@@ -1393,6 +1393,10 @@ class ApiClient {
 		return this.request<{ users: AdminUserRow[]; total: number }>(`/api/admin/users?q=${encodeURIComponent(query)}&offset=${offset}`);
 	}
 
+	async rebuildAdminAppPreview(appId: string): Promise<ApiResponse<{ built: boolean }>> {
+		return this.request<{ built: boolean }>(`/api/admin/apps/${encodeURIComponent(appId)}/rebuild`, { method: 'POST' });
+	}
+
 	async getAdminAppPreview(appId: string): Promise<ApiResponse<{ url: string }>> {
 		return this.request<{ url: string }>(`/api/admin/apps/${encodeURIComponent(appId)}/preview`);
 	}
