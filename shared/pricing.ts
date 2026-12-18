@@ -34,7 +34,7 @@ export const PLAN_SPECS: readonly PlanSpec[] = [
 		reels: 0,
 		agents: ['caesar'],
 		headline: 'A live website, static or dynamic',
-		includes: ['Your website live on the internet, with forms that save, logins and stored data', 'No AlwaysBro watermark', 'Connect your own domain', '100 credits a month for changes and extra pages'],
+		includes: ['Your website live on the internet, with forms that save, logins and stored data', 'No AlwaysBro watermark', 'A .com domain free for the first year, or connect your own', '100 credits a month for changes and extra pages'],
 		color: '#3b82f6',
 	},
 	{
