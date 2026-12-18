@@ -21,23 +21,31 @@ export const VIBE_APP_MODULE = "__vibe_app__.js"
 
 /**
  * Build the wrapper source. `userMainModule` is the key in `modules`
- * holding the LLM's compiled main (which must `export class App
- * extends DurableObject`).
+ * holding the LLM's compiled main (normally `export class App
+ * extends DurableObject`; a stand-in is added when it has none).
  */
 export function buildInspectorWrapperSource(userMainModule: string): string {
-  return `import * as __vibeUserModule from ${JSON.stringify(userMainModule)}
+  return `import { DurableObject as __vibeDurableObject } from "cloudflare:workers"
+import * as __vibeUserModule from ${JSON.stringify(userMainModule)}
 
 // Re-export everything from the user's module first. We then shadow the
 // \`App\` export below with the subclass.
 export * from ${JSON.stringify(userMainModule)}
 
-const __VIBE_UserApp = __vibeUserModule.App
-if (typeof __VIBE_UserApp !== "function") {
-  throw new Error(
-    "Your main module must export a class named \`App\` extending DurableObject. " +
-    "See the cloudflare-bundler-apps skill for the required app structure."
-  )
-}
+// A site that does not export \`App\` (a plain fetch handler, or static pages only) still gets a
+// working preview: a stand-in App forwards requests to its default handler, or answers 404 so
+// the static files are served.
+const __VIBE_Default = __vibeUserModule.default
+const __VIBE_UserApp = typeof __vibeUserModule.App === "function"
+  ? __vibeUserModule.App
+  : class extends __vibeDurableObject {
+      async fetch(request) {
+        if (__VIBE_Default && typeof __VIBE_Default.fetch === "function") {
+          return __VIBE_Default.fetch(request, this.env, this.ctx)
+        }
+        return new Response("Not found", { status: 404 })
+      }
+    }
 
 const __VIBE_IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/
 const __VIBE_MAX_PAGE_SIZE = 200
