@@ -123,7 +123,7 @@ function Stage({ step }: { step: number }) {
 
 			<AnimatePresence>
 				{step === 2 && (
-					<Card className="right-[5%] top-[9%] w-48" color="#8bf0c4">
+					<Card className="left-[34%] top-[50%] w-52" color="#8bf0c4">
 						<div className="flex items-center gap-1.5 text-xs text-[#8bf0c4]"><Check className="size-3.5" strokeWidth={3} /> Domain registered</div>
 						<div className="mt-1 text-sm font-medium text-white">priyasbakes.com</div>
 						<div className="text-[11px] text-white/50">In Priya's name · first year free</div>
@@ -150,7 +150,7 @@ function Stage({ step }: { step: number }) {
 			{/* Maria and Anni */}
 			<AnimatePresence>
 				{step === 4 && (
-					<Card className="left-[36%] top-[42%] w-52" color="#14b8a6">
+					<Card className="left-[30%] top-[42%] w-48" color="#14b8a6">
 						<div className="font-label text-[9px] text-[#5eead4]">Website chat · Maria</div>
 						<div className="mt-1.5 rounded-xl rounded-br-sm bg-white/10 px-2.5 py-1.5 text-[11px] text-white/85">Do you have eggless chocolate cake?</div>
 						<div className="mt-1.5 rounded-xl rounded-bl-sm bg-[#14b8a6]/25 px-2.5 py-1.5 text-[11px] text-white">Yes! 1 kg is ₹850. Want me to book Saturday?</div>
@@ -159,7 +159,7 @@ function Stage({ step }: { step: number }) {
 			</AnimatePresence>
 			<AnimatePresence>
 				{step === 4 && (
-					<Card className="right-[4%] top-[64%] w-48" color="#22c55e">
+					<Card className="right-[3%] top-[62%] w-48" color="#22c55e">
 						<div className="font-label text-[9px] text-[#86efac]">WhatsApp · Anni</div>
 						<div className="mt-1.5 rounded-xl bg-[#22c55e]/20 px-2.5 py-1.5 text-[11px] text-white">Here is your UPI link. Order confirmed for Saturday.</div>
 						<motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="mt-2 flex items-center gap-1.5 rounded-lg bg-white/10 px-2 py-1 text-[11px] text-[#86efac]">
