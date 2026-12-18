@@ -55,10 +55,9 @@ function DomainCard({ onEnter }: { onEnter: () => void }) {
 					<div className="mt-2 space-y-1.5">
 						{ENDINGS.map((d, i) => (
 							<motion.div
-								key={d.end}
+								key={`${d.end}-${base}`}
 								initial={{ opacity: 0, y: 6 }}
-								whileInView={{ opacity: 1, y: 0 }}
-								viewport={{ once: true }}
+								animate={{ opacity: 1, y: 0 }}
 								transition={{ delay: i * 0.08 }}
 								className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5"
 							>
@@ -96,8 +95,7 @@ export function LandingNew({ onEnter }: { onEnter: () => void }) {
 				<motion.div
 					key={f.title}
 					initial={{ opacity: 0, y: 12 }}
-					whileInView={{ opacity: 1, y: 0 }}
-					viewport={{ once: true }}
+					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: i * 0.06 }}
 					className="rounded-3xl border border-white/10 bg-[#101114] p-6"
 				>
