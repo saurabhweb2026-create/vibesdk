@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BrandLogo, BrandName } from '@/components/brand/brand-mark';
 import { IndiaScene } from '@/components/brand/india-scene';
@@ -10,14 +10,16 @@ import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/theme
 import { LandingCrew } from './landing-sections/landing-crew';
 import { LandingShowcase } from './landing-sections/landing-showcase';
 import { LandingNew } from './landing-sections/landing-new';
-import { FutureBackdrop, LandingJourney } from './landing-sections/landing-journey';
+import { FutureBackdrop } from './landing-sections/future-backdrop';
+import { LandingStory } from './landing-sections/landing-story';
+import { HeroCast } from './landing-sections/hero-cast';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingTeam } from './landing-sections/pricing-team';
 
 const ACCENT = '#8bf0c4';
 const TEAM_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
 const NAV: Array<[string, string]> = [
-	['#how', 'How it works'],
+	['#how', 'The story'],
 	['#team', 'Your team'],
 	['#new', 'What is new'],
 	['#plans', 'Pricing'],
@@ -70,6 +72,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	const { showAuthModal } = useAuthModal();
 	const [prompt, setPrompt] = useState('');
 	const [open, setOpen] = useState<number | null>(0);
+	const scrollRef = useRef<HTMLDivElement>(null);
 
 	const stash = (key: string, value: string) => {
 		try {
@@ -93,7 +96,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	const signIn = () => showAuthModal('Sign in to meet your team', onEnter);
 
 	return (
-		<div data-mode="dark" className="fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[#05060a] text-white">
+		<div ref={scrollRef} data-mode="dark" className="fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[#05060a] text-white">
 			<FutureBackdrop />
 			<a href="#new" className="relative z-30 block border-b border-white/[0.06] bg-gradient-to-r from-[#3b82f6]/20 via-[#8bf0c4]/20 to-[#a78bfa]/20 px-4 py-2 text-center text-xs text-white/85 transition-colors hover:text-white sm:text-sm">
 				<span className="font-label mr-2 rounded-full bg-[#8bf0c4] px-2 py-0.5 text-[9px] text-black">NEW</span>
@@ -171,11 +174,12 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						))}
 					</div>
 				</motion.div>
+				<HeroCast />
 			</section>
 
-			<section id="how" className="relative z-10 pb-24">
-				<SectionHead label="How it works" before="From idea to paying customers," accent="one team" text="Six teammates, each with one job, handing the work to the next. Here is the whole journey at a glance." />
-				<LandingJourney />
+			<section id="how" className="relative z-10 pt-16">
+				<SectionHead label="A day with your team" before="One bakery. Six teammates." accent="One day." text="Scroll through Priya's day and watch each teammate pick up the work from the last." />
+				<LandingStory scrollRoot={scrollRef} onEnter={onEnter} />
 			</section>
 
 			<section id="team" className="relative z-10 py-24">
@@ -261,7 +265,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						<div className="flex gap-12 text-sm sm:gap-16 md:justify-self-end">
 							<div className="flex flex-col gap-2.5 text-[#4a443a]">
 								<span className="font-label text-xs text-[#8a5a12]">PRODUCT</span>
-								<a href="#how" className="hover:text-black">How it works</a>
+								<a href="#how" className="hover:text-black">The story</a>
 								<a href="#team" className="hover:text-black">Your team</a>
 								<a href="#new" className="hover:text-black">What is new</a>
 								<a href="#templates" className="hover:text-black">Templates</a>
