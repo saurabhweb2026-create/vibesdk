@@ -1,10 +1,11 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { THEMES } from '@/lib/themes';
-import { AnniScene, JohnScene, MariaScene } from './landing-scenes';
+import { AnniScene, JohnScene, LeoScene, MariaScene, RitaScene } from './landing-scenes';
 
 interface Member {
-	id: 'jack' | 'john' | 'maria' | 'anni';
+	id: 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita';
+	isNew?: boolean;
 	name: string;
 	role: string;
 	color: string;
@@ -16,6 +17,8 @@ const CREW: Member[] = [
 	{ id: 'john', name: 'John', role: 'Runs your ads and posts', color: '#ec4899', text: 'John reads your finished site and writes ads, posts and short videos for Google, Facebook and Instagram, then schedules and posts them through Meta.' },
 	{ id: 'maria', name: 'Maria', role: 'Answers your customers', color: '#14b8a6', text: 'A chat bubble on your site that answers from your real facts, 24 hours a day, and saves every lead who leaves their details.' },
 	{ id: 'anni', name: 'Anni', role: 'Chats with your ad customers on WhatsApp', color: '#22c55e', text: 'When someone taps your Facebook or Instagram ad, Anni greets them on WhatsApp, answers from your facts, and hands the hot leads to you.' },
+	{ id: 'leo', name: 'Leo', role: 'Finds your next customers', color: '#f59e0b', isNew: true, text: 'Tell Leo your area. He researches where your best customers spend time online and nearby, and gives you a weekly plan with messages ready to send.' },
+	{ id: 'rita', name: 'Rita', role: 'Looks after your name online', color: '#a78bfa', isNew: true, text: 'Paste any Google, Instagram or Facebook review and Rita writes a calm, honest reply. She also keeps an eye on what nearby competitors are offering.' },
 ];
 
 const ROTATE_MS = 16000;
@@ -46,7 +49,7 @@ function JackVisual() {
 	);
 }
 
-const VISUAL: Record<Member['id'], ComponentType<{ onInteract: () => void }>> = { jack: JackVisual, john: JohnScene, maria: MariaScene, anni: AnniScene };
+const VISUAL: Record<Member['id'], ComponentType<{ onInteract: () => void }>> = { jack: JackVisual, john: JohnScene, maria: MariaScene, anni: AnniScene, leo: LeoScene, rita: RitaScene };
 
 export function LandingCrew() {
 	const reduce = useReducedMotion();
@@ -86,6 +89,7 @@ export function LandingCrew() {
 									<span className="flex items-center gap-2">
 										<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
 										<span className={`text-[1.6rem] font-medium leading-none tracking-[-0.025em] transition-colors ${on ? 'text-black' : 'text-black/40'}`}>{m.name}</span>
+										{m.isNew && <span className="font-label rounded-full px-2 py-0.5 text-[9px] text-white" style={{ background: m.color }}>NEW</span>}
 									</span>
 									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-black/65' : 'text-black/35'}`}>{m.role}</span>
 								</span>

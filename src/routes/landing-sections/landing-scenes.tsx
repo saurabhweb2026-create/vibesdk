@@ -423,3 +423,120 @@ export function AnniScene({ onInteract }: SceneProps) {
 		</div>
 	);
 }
+
+/* ------------------------------ Leo and Rita ------------------------------ */
+
+/** Shows one more card every interval, then stops; a tap replays it. */
+function useReveal(count: number, everyMs: number) {
+	const [shown, setShown] = useState(0);
+	const [run, setRun] = useState(0);
+	useEffect(() => {
+		setShown(0);
+		const t = window.setInterval(() => setShown((n) => (n >= count ? n : n + 1)), everyMs);
+		return () => window.clearInterval(t);
+	}, [count, everyMs, run]);
+	return { shown, replay: () => setRun((r) => r + 1) };
+}
+
+function SceneHead({ face, name, line, color }: { face: string; name: string; line: string; color: string }) {
+	return (
+		<div className="flex items-center gap-3 px-4 py-3" style={{ background: `linear-gradient(90deg, ${color}33, transparent)` }}>
+			<img src={`/troop/${face}-face.webp`} alt={name} className="size-9 rounded-full bg-[#120c0a] object-cover ring-1 ring-white/20" draggable={false} />
+			<div className="leading-tight">
+				<div className="text-sm font-medium text-white">{name}</div>
+				<div className="text-[11px]" style={{ color }}>{line}</div>
+			</div>
+		</div>
+	);
+}
+
+const AMBER = '#f59e0b';
+const LEO_CHANNELS = [
+	{ where: 'Instagram', what: 'Search #indiranagarbrides and reply to brides planning winter weddings' },
+	{ where: 'Google Maps', what: 'Ask happy clients for a review with one photo of their look' },
+	{ where: 'Housing societies', what: 'Offer a Sunday bridal trial at Prestige Shantiniketan clubhouse' },
+];
+
+export function LeoScene({ onInteract }: SceneProps) {
+	const { shown, replay } = useReveal(LEO_CHANNELS.length + 2, 1300);
+	return (
+		<div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0d0c0a]">
+			<SceneHead face="leo" name="Leo" line="Finds your next customers" color={AMBER} />
+			<div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-4">
+				<div className="flex items-center gap-2">
+					<div className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white/80">Glow Studio · Indiranagar, Bengaluru</div>
+					<button type="button" onClick={() => { onInteract(); replay(); }} className="rounded-xl px-3 py-2 text-xs font-semibold text-black" style={{ background: AMBER }}>Find customers</button>
+				</div>
+				<AnimatePresence>
+					{shown >= 1 && (
+						<motion.div variants={stagger} initial="hidden" animate="show" className="rounded-xl border p-3" style={{ borderColor: `${AMBER}55`, background: `${AMBER}12` }}>
+							<div className="font-label text-[10px]" style={{ color: AMBER }}>Your best customer</div>
+							<div className="mt-1 text-sm text-white">Brides and families in East Bengaluru, planning 2 to 4 months ahead</div>
+						</motion.div>
+					)}
+				</AnimatePresence>
+				{LEO_CHANNELS.map((c, i) =>
+					shown >= i + 2 ? (
+						<motion.div key={c.where} variants={stagger} initial="hidden" animate="show" className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+							<span className="font-label mt-0.5 shrink-0 text-[10px] text-white/45">{String(i + 1).padStart(2, '0')}</span>
+							<div>
+								<div className="text-sm font-medium text-white">{c.where}</div>
+								<div className="text-xs leading-relaxed text-white/55">{c.what}</div>
+							</div>
+						</motion.div>
+					) : null,
+				)}
+				{shown >= LEO_CHANNELS.length + 2 && (
+					<motion.div variants={stagger} initial="hidden" animate="show" className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+						<div className="flex items-center justify-between">
+							<div className="font-label text-[10px] text-white/45">Message ready to send</div>
+							<span className="flex items-center gap-1 text-[11px]" style={{ color: AMBER }}><Check className="size-3" strokeWidth={3} /> Copy</span>
+						</div>
+						<p className="mt-1.5 text-xs leading-relaxed text-white/75">Hi! Planning your wedding look? Glow Studio in Indiranagar does bridal trials on Sundays. Want me to share a few looks we have done?</p>
+					</motion.div>
+				)}
+			</div>
+		</div>
+	);
+}
+
+const VIOLET = '#a78bfa';
+
+export function RitaScene({ onInteract }: SceneProps) {
+	const { shown, replay } = useReveal(3, 1500);
+	return (
+		<div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0d0c12]">
+			<SceneHead face="rita" name="Rita" line="Looks after your name online" color={VIOLET} />
+			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
+				<div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+					<div className="flex items-center justify-between">
+						<span className="text-sm font-medium text-white">Priya K. on Google</span>
+						<span className="text-sm tracking-wider text-[#fbbf24]">★<span className="text-white/20">★★★★</span></span>
+					</div>
+					<p className="mt-1.5 text-xs leading-relaxed text-white/60">Waited 40 minutes even with a booking. The haircut was fine but nobody said sorry.</p>
+				</div>
+				{shown < 1 ? (
+					<div className="self-start"><Typing color={VIOLET} /></div>
+				) : (
+					<motion.div variants={stagger} initial="hidden" animate="show" className="rounded-xl border p-3" style={{ borderColor: `${VIOLET}55`, background: `${VIOLET}14` }}>
+						<div className="font-label text-[10px]" style={{ color: VIOLET }}>Rita's reply, ready to post</div>
+						<p className="mt-1.5 text-xs leading-relaxed text-white/80">Hi Priya, you are right, a 40 minute wait on a booking is not okay and we are sorry. We have changed how we space bookings. Please ask for Meena on your next visit so we can make it up to you.</p>
+					</motion.div>
+				)}
+				{shown >= 2 && (
+					<motion.div variants={stagger} initial="hidden" animate="show" className="flex gap-2">
+						<Stat label="Reviews answered" value="12" color={VIOLET} />
+						<Stat label="Competitors watched" value="3" color={VIOLET} />
+					</motion.div>
+				)}
+				{shown >= 3 && (
+					<motion.div variants={stagger} initial="hidden" animate="show" className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+						<div className="font-label text-[10px] text-white/45">This week near you</div>
+						<p className="mt-1 text-xs leading-relaxed text-white/65">Two salons nearby started a festive hair spa offer. Rita suggests a reply post with your own spa photos.</p>
+					</motion.div>
+				)}
+				<button type="button" onClick={() => { onInteract(); replay(); }} className="mt-auto self-start rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/70 hover:text-white">Show again</button>
+			</div>
+		</div>
+	);
+}

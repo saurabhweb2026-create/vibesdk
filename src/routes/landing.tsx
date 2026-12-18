@@ -9,6 +9,7 @@ import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
 import { LandingCrew } from './landing-sections/landing-crew';
 import { LandingShowcase } from './landing-sections/landing-showcase';
+import { LandingNew } from './landing-sections/landing-new';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingTeam } from './landing-sections/pricing-team';
 
@@ -17,14 +18,15 @@ const ACCENT = '#8bf0c4';
 
 const STEPS = [
 	{ n: '01', title: 'Describe your idea', text: 'Say what your business does, in your own words. Jack asks what he needs, nothing is guessed.' },
-	{ n: '02', title: 'Watch it get built', text: 'Your website appears live. Change anything by chatting, and connect your own domain.' },
+	{ n: '02', title: 'Watch it get built', text: 'Your website appears live. Change anything by chatting, and get your own domain in a few taps.' },
 	{ n: '03', title: 'Get customers', text: 'John posts and runs your ads on Meta. Maria chats with visitors on your site and Anni with customers on WhatsApp, and both keep the leads.' },
 ];
 
 const FAQ = [
-	{ q: 'What is AlwaysBro?', a: 'AlwaysBro is an AI team provider. We build your AI team for what your business needs and help it grow. Jack builds your website, John creates and runs your ads and social content, Maria answers customers on your site, and Anni chats with the customers who come from your Meta ads on WhatsApp.' },
+	{ q: 'What is AlwaysBro?', a: 'AlwaysBro is an AI team provider. We build your AI team for what your business needs and help it grow. Jack builds your website, John creates and runs your ads and social content, Maria answers customers on your site, Anni chats with the customers who come from your Meta ads on WhatsApp, and Leo and Rita help you find new customers and look after your reviews.' },
 	{ q: 'Do I need to know how to code?', a: 'No. You describe what you want in plain words and Jack builds it. You can keep editing by chatting.' },
-	{ q: 'Can I use my own domain?', a: 'Yes. Open your website, press Domain, enter your address and add the records shown. It goes live with a secure certificate.' },
+	{ q: 'Can I get a domain for my website?', a: 'Yes. Open your website, press Domain and search for a name. Pay in rupees and it is registered in your name and connected to your site, with nothing to set up. On the Jack plan your first .com is free for the first year. Already own one? Choose "I already have one" and add the records shown.' },
+	{ q: 'What do Leo and Rita do?', a: 'Leo finds where your next customers are, online and nearby, and gives you a weekly plan with messages ready to send. Rita writes honest replies to your reviews and tells you what nearby competitors are offering.' },
 	{ q: 'How does John post on Meta?', a: 'You connect your Facebook Page and Instagram account once. John writes the post or ad, shows you a preview, and posts it or schedules it for the time you pick.' },
 	{ q: 'How do credits work?', a: 'Every account gets free credits each day. Paid plans add monthly credits, and you can top up any time. Credits also unlock looks and moods for the app.' },
 	{ q: 'Who owns my website?', a: 'You do. Your content and your domain are yours.' },
@@ -97,6 +99,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					<nav className="hidden items-center gap-8 text-sm text-white/60 md:flex">
 						<a href="#team" className="transition-colors hover:text-white">Your team</a>
 						<a href="#templates" className="transition-colors hover:text-white">Templates</a>
+						<a href="#new" className="transition-colors hover:text-white">What is new</a>
 						<a href="#plans" className="transition-colors hover:text-white">Pricing</a>
 						<a href="#faq" className="transition-colors hover:text-white">FAQ</a>
 					</nav>
@@ -124,7 +127,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						Your AI team <span style={{ color: ACCENT }}>runs the rest.</span>
 					</h1>
 					<p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
-						AlwaysBro builds an AI team for your business and helps it grow. Jack builds your website, John runs your ads, Maria and Anni answer your customers.
+						AlwaysBro builds an AI team for your business and helps it grow. Jack builds your website, John runs your ads, Maria and Anni answer your customers, and Leo and Rita bring in new ones.
 					</p>
 					<form onSubmit={submit} className="mx-auto mt-10 max-w-2xl rounded-3xl border border-white/10 bg-white/[0.05] p-3 text-left shadow-[0_0_80px_rgba(139,240,196,0.06)] backdrop-blur">
 						<textarea
@@ -151,7 +154,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			</section>
 
 			<section id="team" className="relative bg-white py-24 text-black">
-				<SectionHead label="Meet your team" before="What can your team do" accent="for you?" text="From the first idea to the first customer, four specialists hand the work to each other. Tap anything, it is live." />
+				<SectionHead label="Meet your team" before="What can your team do" accent="for you?" text="From the first idea to the first customer, six specialists hand the work to each other. Tap anything, it is live." />
 				<LandingCrew />
 			</section>
 
@@ -177,6 +180,17 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						))}
 					</div>
 				</div>
+			</section>
+
+			<section id="new" className="bg-[#0b0b0d] py-24">
+				<div className="mx-auto mb-10 max-w-4xl px-5 text-center">
+					<Label>WHAT IS NEW</Label>
+					<h2 className="text-[2.2rem] font-medium leading-[1.08] tracking-[-0.025em] [text-wrap:balance] sm:text-[3.2rem]">
+						New this month: <span style={{ color: ACCENT }}>your own domain</span>
+					</h2>
+					<p className="mt-4 text-white/55">Plus two new teammates and the tools that make every one of them smarter about your business.</p>
+				</div>
+				<LandingNew onEnter={onEnter} />
 			</section>
 
 			<section id="plans" className="relative overflow-hidden bg-white py-24 text-black">
