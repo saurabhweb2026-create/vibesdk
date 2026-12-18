@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 const REASON_TEXT: Record<UpgradeReason, { title: string; body: string }> = {
 	launch: { title: 'Launch your website', body: 'Your preview is ready. The Jack plan puts it live on the internet without the AlwaysBro watermark.' },
-	domain: { title: 'Use your own domain', body: 'A new domain free for the first year, or connecting one you already own, is part of the Jack plan.' },
+	domain: { title: 'Use your own domain', body: 'A new domain free for the first year, or connecting one you already own, comes with any paid plan, starting with Jack.' },
 	credits: { title: 'You are out of credits', body: 'Top up credits or take a plan that comes with credits every month.' },
 	plans: { title: 'Pick your team', body: 'Start with one teammate or take everyone. Change any time.' },
 };

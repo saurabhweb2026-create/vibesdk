@@ -18,7 +18,7 @@ const FEATURES: Feature[] = [
 ];
 
 const ENDINGS = [
-	{ end: '.com', note: 'Free for the first year on the Jack plan', free: true },
+	{ end: '.com', note: 'Free for the first year on any paid plan', free: true },
 	{ end: '.shop', note: 'Price in rupees, shown before you pay', free: false },
 	{ end: '.online', note: 'Price in rupees, shown before you pay', free: false },
 	{ end: '.in', note: 'Coming soon', free: false, soon: true },
