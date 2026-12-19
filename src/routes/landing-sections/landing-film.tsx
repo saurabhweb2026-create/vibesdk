@@ -283,7 +283,10 @@ function useFitScale(box: RefObject<HTMLDivElement | null>) {
 	useEffect(() => {
 		const el = box.current;
 		if (!el) return;
-		const ro = new ResizeObserver(() => setScale(Math.min(el.clientWidth / STAGE_W, el.clientHeight / STAGE_H, 1.25)));
+		const ro = new ResizeObserver(([entry]) => {
+			const { width, height } = entry.contentRect;
+			setScale(Math.max(0.3, Math.min(width / STAGE_W, height / STAGE_H, 1.2)));
+		});
 		ro.observe(el);
 		return () => ro.disconnect();
 	}, [box]);
