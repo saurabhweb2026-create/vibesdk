@@ -150,7 +150,7 @@ export function PricingTeam({ onChoose, onClaim }: PricingTeamProps) {
 							</div>
 							<div className="mt-3">
 								<span className={`whitespace-nowrap font-medium leading-none tracking-[-0.025em] text-white transition-all duration-500 ${on ? 'text-5xl' : 'text-2xl'}`}>{HIDDEN_PRICE}</span>
-								<div className="font-label mt-2 w-fit rounded-full border border-white/15 px-2 py-0.5 text-[9px] tracking-[0.12em] text-white/60">Revealing soon</div>
+								<div className="font-label mt-2 w-fit whitespace-nowrap rounded-full border border-white/15 px-2 py-0.5 text-[9px] tracking-[0.12em] text-white/60">Revealing soon</div>
 							</div>
 
 							<div className={`relative z-10 mt-5 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${on ? 'max-h-[24rem] opacity-100' : 'max-h-0 opacity-0 lg:max-h-0'} max-lg:max-h-none max-lg:opacity-100`}>
