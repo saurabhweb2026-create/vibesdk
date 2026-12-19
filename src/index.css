@@ -581,6 +581,18 @@
 	background-clip: text;
 }
 
+/* The landing page is always light, whatever theme the app itself uses. */
+[data-mode='light'] .text-future {
+	background: linear-gradient(100deg, #0b3b34 5%, #0f8f6c 45%, #3b5bdb 75%, #7c3aed 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+}
+.lp-dark .text-future {
+	background: linear-gradient(100deg, #ffffff 10%, #8bf0c4 45%, #7aa2ff 75%, #c084fc 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+}
+
 @layer base {
 	h1,
 	h2,
