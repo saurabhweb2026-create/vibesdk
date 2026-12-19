@@ -14,6 +14,7 @@ import { PlanController } from '../controllers/plan/controller';
 import { GrowthController } from '../controllers/growth/controller';
 import { TeamController } from '../controllers/team/controller';
 import { VoiceController } from '../controllers/voice/controller';
+import { OwnerWhatsAppController } from '../controllers/ownerWhatsApp/controller';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
 import { LANGUAGES, isSpeaker, type Speaker } from '../../services/troop/voice';
 import { adaptController } from '../honoAdapter';
@@ -128,6 +129,10 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 			return c.json({ success: false, error: { message: 'The studio voice is busy' } }, 502);
 		}
 	});
+	app.get('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.get));
+	app.post('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.save));
+	app.delete('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.remove));
+	app.post('/api/voice/transcribe', setAuthLevel(AuthConfig.public), adaptController(VoiceController, VoiceController.transcribe));
 	app.post('/api/voice/turn', setAuthLevel(AuthConfig.authenticated), adaptController(VoiceController, VoiceController.turn));
 	app.post('/api/team/bonus', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.bonus));
 }

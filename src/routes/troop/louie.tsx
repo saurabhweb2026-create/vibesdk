@@ -141,7 +141,7 @@ export default function LouiePage() {
 	};
 
 	const askByVoice = () => {
-		listen('en-IN')
+		listen()
 			.then(askJohn)
 			.catch(() => toast.error('John could not hear you. Please type it instead.'));
 	};

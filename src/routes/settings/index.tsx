@@ -38,6 +38,8 @@ import { apiClient } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { CloudflareAccountSelector } from '@/components/cloudflare-account-selector';
+import { WhatsAppCard } from '@/components/whatsapp-link';
+import { AudioDevicePanel } from '@/components/audio-device-picker';
 import { ConnectedAccounts } from '@/components/connected-accounts';
 import { BiohazardIcon, TrashIcon } from '@phosphor-icons/react';
 
@@ -260,6 +262,16 @@ export default function SettingsPage() {
 						<p className="text-sm text-kumo-subtle font-funky-mono">
 							Manage your account settings and preferences
 						</p>
+					</div>
+
+					<div id="whatsapp" className="grid gap-4 md:grid-cols-2">
+						<div className="rounded-2xl border border-white/10 bg-[#0b0b14] p-5">
+							<WhatsAppCard />
+						</div>
+						<div id="voice" className="rounded-2xl border border-white/10 bg-[#0b0b14] p-5">
+							<h3 className="mb-3 text-base font-semibold text-white">Voice and headset</h3>
+							<AudioDevicePanel />
+						</div>
 					</div>
 
 					{/* Cloudflare Account & Gateway Selection */}

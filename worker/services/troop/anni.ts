@@ -6,6 +6,7 @@ import { getConnection } from '../meta/metaService';
 import { ANNI, askJack } from './jack';
 import { getSiteBrand } from './plan';
 import { getBot, getOwnedSite, getSiteById, saveLead, type ChatTurn, type JackBot } from './troopStore';
+import { handleOwnerMessage, platformLine } from './ownerWhatsApp';
 
 export interface AnniChat {
 	id: string;
@@ -63,6 +64,7 @@ interface WaMessage {
 	from?: string;
 	type?: string;
 	text?: { body?: string };
+	audio?: { id?: string; mime_type?: string };
 	referral?: { source_type?: string; headline?: string };
 }
 
@@ -237,6 +239,13 @@ async function processPayload(env: Env, payload: WebhookPayload): Promise<void> 
 			const value = change.value;
 			const phoneId = value?.metadata?.phone_number_id;
 			if (!value || !phoneId) continue;
+			// Messages to AlwaysBro's own number come from owners talking to their team.
+			if (phoneId === platformLine(env)?.phoneId) {
+				for (const message of value.messages ?? []) {
+					if (message.id && message.from) await handleOwnerMessage(env, { id: message.id, from: message.from, type: message.type, text: message.text, audio: message.audio });
+				}
+				continue;
+			}
 			const conn = await env.DB.prepare('SELECT * FROM wa_connections WHERE phone_number_id = ?1').bind(phoneId).first<ConnectionRow>();
 			if (!conn) continue;
 			for (const message of value.messages ?? []) {

@@ -12,6 +12,7 @@ import { useOutfit, type TroopPerson } from '@/lib/outfits';
 import { queueVoiceEdit } from '@/lib/voice-edit';
 import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY } from '@/lib/themes';
 import { canListen, speak, stopSpeaking, useListen } from '@/lib/voice';
+import { AudioDeviceButton } from '@/components/audio-device-picker';
 
 const LANG_KEY = 'alwaysbro-voice-lang';
 
@@ -58,6 +59,8 @@ interface Line {
 }
 
 const PHASE_LABEL: Record<Phase, string> = { listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking' };
+/** Bob waits this long for you to start, and this long after you stop, before he takes his turn. */
+const LISTEN = { startTimeoutMs: 12000, endSilenceMs: 1900, maxMs: 28000 };
 const MAX_SILENT_ROUNDS = 3;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -71,7 +74,7 @@ export function VoiceDock() {
 	const { showAuthModal } = useAuthModal();
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
-	const { listen, cancel } = useListen();
+	const { listenFull, cancel, finish, phase: hearing, level } = useListen();
 	const [live, setLive] = useState(false);
 	const [phase, setPhase] = useState<Phase>('listening');
 	const [lines, setLines] = useState<Line[]>([]);
@@ -188,20 +191,32 @@ export function VoiceDock() {
 			setPhase('listening');
 			let spoken = '';
 			try {
-				spoken = await listen(lang.current);
+				const heard = await listenFull(pick === 'auto' ? '' : lang.current, LISTEN);
+				spoken = heard.text;
+				if (pick === 'auto' && heard.lang) lang.current = heard.lang;
 				silent = 0;
 			} catch (error) {
 				const reason = error instanceof Error ? error.message : '';
 				if (reason === 'aborted') break;
-				if (reason === 'not-allowed' || reason === 'service-not-allowed') {
-					toast.error('Allow the microphone to talk to Bob');
+				if (reason === 'not-allowed') {
+					toast.error('Allow the microphone in your browser to talk to Bob');
+					break;
+				}
+				if (reason === 'unsupported') {
+					toast.error('This browser cannot use the microphone. Try Chrome, Edge or Safari.');
 					break;
 				}
 				if (++silent >= MAX_SILENT_ROUNDS) {
 					toast.message('Bob is here whenever you need him. Tap the mic to talk again.');
 					break;
 				}
-				await pause(300);
+				if (reason === 'failed') {
+					const again = 'Sorry, I could not catch that. Please say it again.';
+					say(speaker.current, again);
+					setPhase('speaking');
+					await speak(again, lang.current, speaker.current);
+				}
+				await pause(200);
 				continue;
 			}
 			say('you', spoken);
@@ -260,6 +275,15 @@ export function VoiceDock() {
 
 	const press = () => (user ? start() : showAuthModal('Sign in to talk to your team', start));
 
+	const status =
+		phase !== 'listening'
+			? PHASE_LABEL[phase]
+			: hearing === 'working'
+				? 'Understanding'
+				: hearing === 'hearing'
+					? 'Listening, take your time'
+					: 'Listening, go ahead';
+
 	return (
 		<>
 			{!live && (
@@ -305,7 +329,7 @@ export function VoiceDock() {
 									{CREW[onCall].name}
 									{onCall === 'bob' && <span className="font-label ml-2 rounded-full bg-[#8bf0c4]/15 px-2 py-0.5 align-middle text-[9px] text-[#8bf0c4]">Voice assistant</span>}
 								</div>
-								<div className="font-label text-[11px] text-[#8bf0c4]">{onCall === 'bob' ? PHASE_LABEL[phase] : `On call, ${PHASE_LABEL[phase].toLowerCase()}`}</div>
+								<div className="font-label text-[11px] text-[#8bf0c4]">{onCall === 'bob' ? status : `On call, ${status.toLowerCase()}`}</div>
 							</div>
 							{onCall !== 'bob' && (
 								<button
@@ -317,6 +341,7 @@ export function VoiceDock() {
 									Bob
 								</button>
 							)}
+							<AudioDeviceButton />
 							<button
 								type="button"
 								onClick={stop}
@@ -339,8 +364,32 @@ export function VoiceDock() {
 								</button>
 							))}
 						</div>
+						<div className="flex items-center gap-3 px-5 pb-3">
+							{phase === 'listening' && hearing !== 'working' ? (
+								<>
+									<div className="flex h-6 flex-1 items-center gap-[3px]" aria-hidden>
+										{Array.from({ length: 24 }, (_, i) => (
+											<span
+												key={i}
+												className="w-1 rounded-full bg-[#8bf0c4] transition-[height] duration-75"
+												style={{ height: `${Math.max(3, Math.min(24, level * 24 * (0.5 + 0.5 * Math.abs(Math.sin(i * 1.7)))))}px`, opacity: hearing === 'hearing' ? 1 : 0.4 }}
+											/>
+										))}
+									</div>
+									<button type="button" onClick={finish} className="rounded-full bg-[#8bf0c4] px-4 py-1.5 text-xs font-medium text-black">
+										Done talking
+									</button>
+								</>
+							) : phase === 'speaking' ? (
+								<button type="button" onClick={stopSpeaking} className="ml-auto rounded-full border border-white/20 px-4 py-1.5 text-xs text-white hover:bg-white/10">
+									Skip, let me talk
+								</button>
+							) : (
+								<span className="text-xs text-white/50">{hearing === 'working' ? 'Writing down what you said…' : 'Thinking…'}</span>
+							)}
+						</div>
 						<div ref={feed} className="flex-1 space-y-3 overflow-y-auto px-5 pb-5">
-							{lines.length === 0 && <p className="text-sm text-white/50">Go ahead, I am listening. Ask in any Indian language, or say "call Maria".</p>}
+							{lines.length === 0 && <p className="text-sm text-white/50">Go ahead, I am listening. Take your time, pause if you need to, and I will answer when you finish. Ask in any Indian language, or say "call Maria".</p>}
 							{lines.map((line, i) => (
 								<div key={i} className={line.who === 'you' ? 'flex justify-end' : 'flex'}>
 									<p

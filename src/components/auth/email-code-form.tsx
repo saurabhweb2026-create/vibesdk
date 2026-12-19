@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Input } from '@cloudflare/kumo';
 import { useAuth } from '@/contexts/auth-context';
 import { OrangeButton } from '../shared/OrangeButton';
+import { stashWhatsApp } from '../whatsapp-link';
 
 const RESEND_SECONDS = 45;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -11,6 +12,7 @@ export function EmailCodeForm() {
 	const { requestEmailCode, loginWithEmailCode, clearError } = useAuth();
 	const [step, setStep] = useState<'email' | 'code'>('email');
 	const [email, setEmail] = useState('');
+	const [whatsapp, setWhatsapp] = useState('');
 	const [code, setCode] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [fieldError, setFieldError] = useState<string | null>(null);
@@ -27,7 +29,12 @@ export function EmailCodeForm() {
 			setFieldError('Enter a valid email address');
 			return;
 		}
+		if (whatsapp.trim() && whatsapp.replace(/\D/g, '').length < 10) {
+			setFieldError('Enter a 10-digit WhatsApp number, or leave it empty');
+			return;
+		}
 		setFieldError(null);
+		stashWhatsApp(whatsapp);
 		setBusy(true);
 		try {
 			await requestEmailCode(email.trim());
@@ -83,6 +90,23 @@ export function EmailCodeForm() {
 						autoComplete="email"
 						className="w-full"
 					/>
+					<label htmlFor="signup-whatsapp" className="mt-3 block text-sm font-medium text-kumo-default">
+						WhatsApp number <span className="font-normal text-kumo-subtle">(optional)</span>
+					</label>
+					<input
+						id="signup-whatsapp"
+						type="tel"
+						inputMode="tel"
+						autoComplete="tel"
+						placeholder="98765 43210"
+						value={whatsapp}
+						onChange={(e) => setWhatsapp(e.target.value)}
+						disabled={busy}
+						className="mt-1.5 w-full rounded-lg border border-kumo-line bg-kumo-base px-3 py-2 text-sm text-kumo-default placeholder:text-kumo-subtle"
+					/>
+					<p className="mt-1.5 text-xs leading-relaxed text-kumo-subtle">
+						Talk to your team on WhatsApp: send a text or voice note to change your website, make posts or ask anything.
+					</p>
 				</div>
 			) : (
 				<>

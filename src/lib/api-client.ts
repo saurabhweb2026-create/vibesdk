@@ -355,7 +355,9 @@ class ApiClient {
 			credentials: options.credentials || 'include',
 		};
 
-		if (options.body) {
+		if (options.body instanceof Blob) {
+			config.body = options.body;
+		} else if (options.body) {
 			config.body =
 				typeof options.body === 'string'
 					? options.body
@@ -1633,6 +1635,24 @@ class ApiClient {
 		}
 	}
 
+	async getOwnerWhatsApp(): Promise<ApiResponse<OwnerWhatsAppData>> {
+		return this.request<OwnerWhatsAppData>('/api/me/whatsapp', {}, true);
+	}
+
+	async saveOwnerWhatsApp(number: string): Promise<ApiResponse<OwnerWhatsAppData>> {
+		return this.request<OwnerWhatsAppData>('/api/me/whatsapp', { method: 'POST', body: { number } }, true);
+	}
+
+	async removeOwnerWhatsApp(): Promise<ApiResponse<OwnerWhatsAppData>> {
+		return this.request<OwnerWhatsAppData>('/api/me/whatsapp', { method: 'DELETE' }, true);
+	}
+
+	/** Sends one recorded request (WAV) and returns what was said. */
+	async transcribeSpeech(audio: Blob, lang = ''): Promise<ApiResponse<SpeechTranscript>> {
+		const query = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+		return this.request<SpeechTranscript>(`/api/voice/transcribe${query}`, { method: 'POST', body: audio, headers: { 'Content-Type': 'audio/wav' } }, true);
+	}
+
 	async voiceTurn(text: string, history: VoiceHistoryTurn[], opts: { speaker: VoiceSpeaker; lang: string; page?: string }): Promise<ApiResponse<VoiceTurn>> {
 		return this.request<VoiceTurn>('/api/voice/turn', { method: 'POST', body: { text, history, ...opts } }, true);
 	}
@@ -1733,6 +1753,8 @@ export type BillingStatusData = {
 	canLaunch: boolean;
 	founding: boolean;
 };
+export type OwnerWhatsAppData = { number: string | null; verified: boolean; available: boolean; chatLink: string | null; teamNumber: string | null };
+export type SpeechTranscript = { text: string; lang: string | null };
 export type FoundingStatusData = { limit: number; taken: number; left: number };
 export type OwnerLead = { siteId: string; siteTitle: string; contact: string; note: string; source: 'chat' | 'form' | 'whatsapp'; createdAt: number };
 export type LeoPlan = {

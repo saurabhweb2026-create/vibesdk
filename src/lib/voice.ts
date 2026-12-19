@@ -1,28 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { apiClient } from '@/lib/api-client';
+import { routeToSpeaker } from '@/lib/audio-devices';
+import { ListenFailure, listenOnce, canRecord, type Heard, type Listening, type ListenOptions } from '@/lib/voice-input';
 
-interface RecognitionEvent {
-	results: ArrayLike<ArrayLike<{ transcript: string }>>;
-}
-
-interface Recognition {
-	lang: string;
-	interimResults: boolean;
-	onresult: ((event: RecognitionEvent) => void) | null;
-	onerror: ((event: { error: string }) => void) | null;
-	onend: (() => void) | null;
-	start(): void;
-	stop(): void;
-}
-
-type RecognitionCtor = new () => Recognition;
-
-const recognitionCtor = (): RecognitionCtor | undefined => {
-	const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
-	return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-};
-
-export const canListen = () => typeof window !== 'undefined' && Boolean(recognitionCtor());
+export const canListen = (): boolean => canRecord();
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
 const FEMALE = /female|woman|zira|heera|veena|neerja|swara|kalpana|lekha|samantha|aria|jenny|susan|karen/i;
@@ -96,6 +77,7 @@ async function speakStudio(text: string, lang: string, who: VoiceWho, token: num
 	player ??= new Audio();
 	const url = URL.createObjectURL(audio);
 	const el = player;
+	await routeToSpeaker(el);
 	let started = false;
 	try {
 		await new Promise<void>((resolve, reject) => {
@@ -140,49 +122,45 @@ export function stopSpeaking(): void {
 	if (canSpeak()) window.speechSynthesis.cancel();
 }
 
-/** Listens once in the given language and resolves with what was said. */
+export type ListenPhase = 'idle' | 'waiting' | 'hearing' | 'working';
+
+/**
+ * Listens to one request at a time. It waits for the person to begin, lets them pause, and ends after a real
+ * silence or when finish() is called. Rejects with the reason (not-allowed, no-speech, aborted, failed).
+ */
 export function useListen() {
-	const [listening, setListening] = useState(false);
-	const active = useRef<Recognition | null>(null);
-	const cancelled = useRef(false);
+	const [phase, setPhase] = useState<ListenPhase>('idle');
+	const [level, setLevel] = useState(0);
+	const active = useRef<Listening | null>(null);
 
-	const listen = useCallback((lang = 'en-IN'): Promise<string> => {
-		const Ctor = recognitionCtor();
-		if (!Ctor) return Promise.reject(new Error('unsupported'));
-		active.current?.stop();
-		cancelled.current = false;
-		return new Promise((resolve, reject) => {
-			const recognition = new Ctor();
-			recognition.lang = lang;
-			recognition.interimResults = false;
-			let heard = '';
-			let failure = '';
-			recognition.onresult = (event) => {
-				heard = Array.from(event.results)
-					.map((r) => r[0]?.transcript ?? '')
-					.join(' ')
-					.trim();
-			};
-			recognition.onerror = (event) => {
-				failure = event.error;
-			};
-			recognition.onend = () => {
-				setListening(false);
-				active.current = null;
-				if (cancelled.current) reject(new Error('aborted'));
-				else if (heard) resolve(heard);
-				else reject(new Error(failure || 'no-speech'));
-			};
-			active.current = recognition;
-			setListening(true);
-			recognition.start();
+	const listenFull = useCallback((lang = '', options: Omit<ListenOptions, 'lang' | 'onLevel' | 'onSpeech' | 'onTranscribing'> = {}): Promise<Heard> => {
+		active.current?.cancel();
+		setPhase('waiting');
+		const session = listenOnce({
+			...options,
+			lang,
+			onLevel: setLevel,
+			onSpeech: () => setPhase('hearing'),
+			onTranscribing: () => setPhase('working'),
 		});
+		active.current = session;
+		return session.result
+			.catch((error: unknown) => {
+				throw new Error(error instanceof ListenFailure ? error.reason : 'failed');
+			})
+			.finally(() => {
+				if (active.current === session) {
+					active.current = null;
+					setPhase('idle');
+					setLevel(0);
+				}
+			});
 	}, []);
 
-	const cancel = useCallback(() => {
-		cancelled.current = true;
-		active.current?.stop();
-	}, []);
+	const listen = useCallback((lang = '', options: Omit<ListenOptions, 'lang' | 'onLevel' | 'onSpeech' | 'onTranscribing'> = {}) => listenFull(lang, options).then((heard) => heard.text), [listenFull]);
 
-	return { listening, listen, cancel };
+	const finish = useCallback(() => active.current?.finish(), []);
+	const cancel = useCallback(() => active.current?.cancel(), []);
+
+	return { listening: phase !== 'idle', phase, level, listen, listenFull, finish, cancel };
 }

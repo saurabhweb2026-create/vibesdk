@@ -15,6 +15,8 @@ import { createQueryClient, queryPersistOptions } from './lib/query-client';
 import { useAppsQuerySync } from './hooks/use-apps';
 import { AppLinkProvider } from './components/providers/app-link-provider';
 import { SplashScreen } from './components/brand/splash-screen';
+import { VoiceTyping } from './components/voice-typing';
+import { WhatsAppOnboarding } from './components/whatsapp-link';
 
 function AppsQuerySync() {
 	useAppsQuerySync();
@@ -45,6 +47,8 @@ export default function App() {
 											</AppLinkProvider>
 										</Toasty>
 									</AppLayout>
+									<VoiceTyping />
+									<WhatsAppOnboarding />
 									<Toaster
 										richColors
 										position="top-right"
