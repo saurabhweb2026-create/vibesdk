@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { Check, Heart, Lock, MapPin, MessageCircle, Star } from 'lucide-react';
 import { ShareRow } from './share-row';
 
@@ -307,7 +307,6 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 	});
 	const scale = useFitScale(box);
 	const glow = useTransform(p, CHAPTERS.map((_, i) => at(i, 0.5)), CHAPTERS.map((c) => c.color));
-	const c = CHAPTERS[chapter];
 
 	return (
 		<>
@@ -317,26 +316,34 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 
 					{/* words */}
 					<div className="relative z-10 shrink-0 px-6 pt-20 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
-						<AnimatePresence mode="wait">
-							<motion.div key={chapter} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.35 }}>
-								<div className="relative">
-									<span
-										aria-hidden
-										className="pointer-events-none absolute -left-1 -top-10 select-none text-[6rem] font-medium leading-none text-transparent lg:-top-20 lg:text-[11rem]"
-										style={{ WebkitTextStroke: `1px ${c.color}55` }}
-									>
-										{String(chapter + 1).padStart(2, '0')}
-									</span>
-									<div className="font-label relative text-[11px]" style={{ color: c.color }}>{c.time}</div>
-									<h3 className="relative mt-3 text-[2rem] font-medium leading-[1.02] tracking-[-0.03em] text-white lg:text-[3.6rem]">
-										{c.title}
-										<br />
-										<span style={{ color: c.color }}>{c.accent}</span>
-									</h3>
-									<p className="relative mt-4 max-w-md text-sm leading-relaxed text-white/60 lg:text-base">{c.text}</p>
+						{/* every chapter is rendered; only the current one is shown, so fast scrolling never leaves a gap */}
+						<div className="relative h-[13.5rem] lg:h-[22rem]">
+							{CHAPTERS.map((ch, i) => (
+								<div
+									key={ch.time}
+									aria-hidden={i !== chapter}
+									className={`absolute inset-x-0 top-0 transition-all duration-500 ease-out lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+									style={{ translate: i === chapter ? '0 0' : i < chapter ? '0 -24px' : '0 24px' }}
+								>
+									<div className="relative">
+										<span
+											aria-hidden
+											className="pointer-events-none absolute -left-1 -top-10 select-none text-[6rem] font-medium leading-none text-transparent lg:-top-20 lg:text-[11rem]"
+											style={{ WebkitTextStroke: `1px ${ch.color}55` }}
+										>
+											{String(i + 1).padStart(2, '0')}
+										</span>
+										<div className="font-label relative text-[11px]" style={{ color: ch.color }}>{ch.time}</div>
+										<h3 className="relative mt-3 text-[2rem] font-medium leading-[1.02] tracking-[-0.03em] text-white lg:text-[3.6rem]">
+											{ch.title}
+											<br />
+											<span style={{ color: ch.color }}>{ch.accent}</span>
+										</h3>
+										<p className="relative mt-4 max-w-md text-sm leading-relaxed text-white/60 lg:text-base">{ch.text}</p>
+									</div>
 								</div>
-							</motion.div>
-						</AnimatePresence>
+							))}
+						</div>
 					</div>
 
 					{/* scene */}
