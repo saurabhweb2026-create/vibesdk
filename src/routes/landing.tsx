@@ -217,8 +217,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section id="plans" className="relative z-10 py-24">
 				<div className="relative mx-auto max-w-6xl px-5">
-					<SectionHead label="Prices" before="Free for the first" accent="1,000 users." text="Every helper is free for early users. Prices are revealed soon. Tap a helper to see what you get." />
-					<PricingTeam onChoose={(plan) => { stash(PLAN_PICK_KEY, plan.id); onEnter(); }} onClaim={onEnter} />
+					<SectionHead label="Prices" before="Free for the first" accent="1,000 users." text="One plan with the whole team. Free for early users, price revealed soon." />
+					<PricingTeam onChoose={() => { stash(PLAN_PICK_KEY, 'pro'); onEnter(); }} onClaim={onEnter} />
 				</div>
 			</section>
 

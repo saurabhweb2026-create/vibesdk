@@ -1,15 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Clock, Sparkles } from 'lucide-react';
-import { CREDIT_COSTS, PLAN_SPECS, type PaidPlanId, type PlanSpec } from 'shared/pricing';
+import { CREDIT_COSTS } from 'shared/pricing';
 import { apiClient, type FoundingStatusData } from '@/lib/api-client';
-
-const FACES: Record<PaidPlanId, string[]> = {
-	basic: ['jack'],
-	louie: ['john'],
-	jack: ['maria'],
-	anni: ['anni'],
-	pro: ['jack', 'john', 'maria', 'anni'],
-};
 
 /** Prices stay hidden until the founding places are gone. */
 const HIDDEN_PRICE = '₹**99/-';
@@ -85,106 +77,70 @@ function FoundingOffer({ onClaim }: { onClaim: () => void }) {
 	);
 }
 
-function Faces({ plan, large }: { plan: PlanSpec; large: boolean }) {
-	const faces = FACES[plan.id];
-	const team = faces.length > 1;
-	return (
-		<div className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end transition-all duration-700 ${large ? 'justify-end pr-3' : 'justify-center'}`} aria-hidden>
-			{faces.map((f, i) => (
-				<img
-					key={f}
-					src={`/troop/${f}-wave.webp`}
-					alt=""
-					draggable={false}
-					loading="lazy"
-					className={`w-auto object-contain object-bottom transition-all duration-700 max-lg:!h-28 ${team ? (large ? 'h-32' : 'h-28') : large ? 'h-64' : 'h-40'}`}
-					style={{ marginLeft: team && i > 0 ? '-0.9rem' : undefined, filter: `drop-shadow(0 0 18px ${plan.color}55)` }}
-				/>
-			))}
-		</div>
-	);
-}
+/** The one plan: the whole team. */
+const TEAM: Array<{ face: string; name: string; job: string; color: string }> = [
+	{ face: 'jack', name: 'Jack', job: 'Builds and updates your website', color: '#3b82f6' },
+	{ face: 'john', name: 'John', job: 'Makes and posts your pictures, reels and ads', color: '#ec4899' },
+	{ face: 'maria', name: 'Maria', job: 'Answers visitors on your website', color: '#14b8a6' },
+	{ face: 'anni', name: 'Anni', job: 'Replies to your customers on WhatsApp', color: '#22c55e' },
+	{ face: 'leo', name: 'Leo', job: 'Finds your next customers', color: '#f59e0b' },
+	{ face: 'rita', name: 'Rita', job: 'Replies to reviews and watches competitors', color: '#a78bfa' },
+];
+
+const INCLUDES = ['Your website live, with no AlwaysBro watermark', 'Your own .com free for the first year, or connect your own', 'Pictures and reels made and posted for you every month', 'Monthly credits for changes, posts and replies'];
 
 interface PricingTeamProps {
-	onChoose: (plan: PlanSpec) => void;
+	onChoose: () => void;
 	onClaim: () => void;
 }
 
-/** Plans as a row of teammate cards. The one you point at opens up and shows what it includes. */
+/** One plan with every teammate. The price stays hidden while the founding places last. */
 export function PricingTeam({ onChoose, onClaim }: PricingTeamProps) {
-	const [open, setOpen] = useState(PLAN_SPECS.length - 1);
 	return (
 		<div>
 			<FoundingOffer onClaim={onClaim} />
-			<div className="flex flex-col gap-3 lg:h-[34rem] lg:flex-row">
-				{PLAN_SPECS.map((plan, i) => {
-					const on = i === open;
-					const best = plan.id === 'pro';
-					return (
-						<div
-							key={plan.id}
-							role="button"
-							tabIndex={0}
-							aria-expanded={on}
-							onMouseEnter={() => setOpen(i)}
-							onFocus={() => setOpen(i)}
-							onClick={() => setOpen(i)}
-							onKeyDown={(e) => {
-								if (e.key === 'Enter' || e.key === ' ') {
-									e.preventDefault();
-									setOpen(i);
-								}
-							}}
-							className={`group relative flex min-h-[26rem] cursor-pointer flex-col overflow-hidden rounded-2xl p-5 max-lg:pb-36 sm:p-6 sm:max-lg:pb-36 outline-none transition-[flex-grow,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-white/60 lg:min-h-0 lg:flex-1 lg:basis-0 ${on ? 'lg:flex-[3.1]' : 'lg:flex-[1] hover:bg-white/[0.06]'}`}
-							style={{
-								background: on ? `linear-gradient(165deg, ${plan.color}33, color-mix(in oklab, var(--color-white) 3%, transparent) 60%)` : 'color-mix(in oklab, var(--color-white) 3%, transparent)',
-								boxShadow: on ? `inset 0 0 0 1px ${plan.color}88, 0 0 40px ${plan.color}22` : 'inset 0 0 0 1px color-mix(in oklab, var(--color-white) 10%, transparent)',
-							}}
-						>
-							<div className="flex items-start justify-between gap-2">
-								<div>
-									<div className="lp-ink font-label text-[10px] tracking-[0.18em]" style={{ '--ink-d': plan.color, '--ink-l': `color-mix(in oklab, ${plan.color} 72%, black)` } as CSSProperties}>{plan.tag}</div>
-									<h3 className={`mt-1.5 font-medium leading-none tracking-[-0.025em] text-white transition-all duration-500 ${on ? 'text-4xl' : 'text-xl'}`}>{plan.name}</h3>
-								</div>
-								{best && on && <span className="font-label rounded-full bg-[#fbbf24] px-2.5 py-1 text-[9px] text-[#1a1203]">Best value</span>}
-							</div>
-							<div className="mt-3">
-								<span className={`whitespace-nowrap font-medium leading-none tracking-[-0.025em] text-white transition-all duration-500 ${on ? 'text-5xl' : 'text-2xl'}`}>{HIDDEN_PRICE}</span>
-								<div className="font-label mt-2 w-fit whitespace-nowrap rounded-full border border-white/15 px-2 py-0.5 text-[9px] tracking-[0.12em] text-white/60">Revealing soon</div>
-							</div>
-
-							<div className={`relative z-10 mt-5 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${on ? 'max-h-[24rem] opacity-100' : 'max-h-0 opacity-0 lg:max-h-0'} max-lg:max-h-none max-lg:opacity-100`}>
-								<p className="max-w-[18rem] text-[15px] leading-snug text-white/80">{plan.headline}</p>
-								<ul className="mt-4 max-w-[19rem] space-y-2 text-sm text-white/65">
-									{plan.includes.filter((line) => !line.includes('₹')).map((line) => (
-										<li key={line} className="flex gap-2">
-											<Check className="mt-0.5 size-4 shrink-0" style={{ color: plan.color }} strokeWidth={3} />
-											<span>{line}</span>
-										</li>
-									))}
-								</ul>
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										onChoose(plan);
-									}}
-									className="mt-6 rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black transition-transform hover:scale-[1.03] active:scale-95"
-								>
-									{plan.id === 'pro' ? 'Get the whole team free' : `Get ${plan.name} free`}
-								</button>
-							</div>
-
-							<Faces plan={plan} large={on} />
+			<div className="lp-card-shadow relative overflow-hidden rounded-3xl border border-white/10 bg-[var(--lp-card)] p-6 sm:p-8">
+				<div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+					<div>
+						<div className="font-label text-[10px] tracking-[0.18em] text-white/50">ONE PLAN · THE WHOLE TEAM</div>
+						<h3 className="mt-2 text-3xl font-medium tracking-[-0.025em] text-white">All six helpers</h3>
+						<div className="mt-4 flex flex-wrap items-end gap-3">
+							<span className="whitespace-nowrap text-6xl font-medium leading-none tracking-[-0.03em] text-white">₹**99/-</span>
+							<span className="text-sm text-white/50">a month</span>
 						</div>
-					);
-				})}
+						<div className="font-label mt-3 w-fit whitespace-nowrap rounded-full border border-white/15 px-2.5 py-1 text-[10px] tracking-[0.12em] text-white/60">Price revealing soon</div>
+						<ul className="mt-6 space-y-2.5 text-sm text-white/70">
+							{INCLUDES.map((line) => (
+								<li key={line} className="flex gap-2">
+									<Check className="mt-0.5 size-4 shrink-0 text-[var(--lp-accent)]" strokeWidth={3} />
+									<span>{line}</span>
+								</li>
+							))}
+						</ul>
+						<div className="mt-7 flex flex-wrap items-center gap-3">
+							<button type="button" onClick={onChoose} className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-[1.03] active:scale-95">
+								Get the whole team free
+							</button>
+							<span className="lp-warn flex items-center gap-1.5 text-sm font-medium"><Clock className="size-4" /> Hurry up</span>
+						</div>
+					</div>
+					<ul className="grid gap-2.5 sm:grid-cols-2">
+						{TEAM.map((m) => (
+							<li key={m.face} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+								<img src={`/troop/${m.face}-face.webp`} alt={m.name} className="size-12 shrink-0 rounded-full object-cover" style={{ boxShadow: `0 0 0 2px ${m.color}66` }} draggable={false} loading="lazy" />
+								<div className="min-w-0">
+									<div className="text-sm font-semibold text-white">{m.name}</div>
+									<div className="text-xs leading-snug text-white/60">{m.job}</div>
+								</div>
+							</li>
+						))}
+					</ul>
+				</div>
 			</div>
-
 			<div className="mt-6 grid gap-3 md:grid-cols-2">
 				<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/65">
 					<div className="text-base font-medium tracking-[-0.02em] text-white">After the free places are gone</div>
-					<p className="mt-1.5 leading-relaxed">Prices are shown in rupees before you pay anything. You can still start free and build your website, then choose only the helpers you need.</p>
+					<p className="mt-1.5 leading-relaxed">The price is shown in rupees before you pay anything. You can still start free and build your website first.</p>
 				</div>
 				<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-white/65">
 					<div className="text-base font-medium tracking-[-0.02em] text-white">What credits buy</div>
