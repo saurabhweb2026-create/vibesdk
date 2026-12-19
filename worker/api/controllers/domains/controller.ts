@@ -51,7 +51,7 @@ export class DomainController extends BaseController {
 		}, 'Could not remove the domain');
 	}
 
-	static async search(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ offers: DomainOffer[]; freeYear: boolean }>>> {
+	static async search(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ offers: DomainOffer[]; freeYear: boolean; practice: boolean }>>> {
 		const q = new URL(request.url).searchParams.get('q') ?? '';
 		return this.handle(async () => {
 			if (!(await takeUsage(env, `domain-search:${context.user!.id}`, 60))) throw new Error('You have searched a lot today. Please try again tomorrow.');

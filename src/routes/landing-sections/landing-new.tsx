@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 /* ------------------------------ domain ------------------------------ */
 
 const ENDINGS = [
-	{ end: '.com', note: 'Free for the first year', free: true },
+	{ end: '.com', note: 'Free for 1 year on a paid plan', free: true },
 	{ end: '.shop', note: 'Price shown in rupees before you pay', free: false },
 	{ end: '.online', note: 'Price shown in rupees before you pay', free: false },
 	{ end: '.in', note: 'Coming soon', free: false, soon: true },
@@ -14,7 +14,7 @@ const ENDINGS = [
 
 const STEPS: Array<{ Icon: LucideIcon; title: string; text: string }> = [
 	{ Icon: Search, title: 'Search a name', text: 'Type your shop or brand name and pick one that is free.' },
-	{ Icon: CreditCard, title: 'Pay in rupees', text: 'On any paid plan your first .com costs nothing for a year.' },
+	{ Icon: CreditCard, title: 'Pay in rupees', text: 'You see the price before you pay. On a paid plan your first .com is free for a year.' },
 	{ Icon: Globe, title: 'You are live', text: 'We register it in your name and connect it to your website.' },
 ];
 
@@ -48,15 +48,15 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 								initial={{ opacity: 0, y: 6 }}
 								animate={{ opacity: 1, y: 0 }}
 								transition={{ delay: i * 0.06 }}
-								className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${d.free ? 'border-[#8bf0c4]/60 bg-[#8bf0c4]/10' : 'border-white/10 bg-white/[0.02]'}`}
+								className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${d.free ? 'border-[color-mix(in_oklab,var(--lp-accent)_55%,transparent)] bg-[color-mix(in_oklab,var(--lp-accent)_8%,transparent)]' : 'border-white/10 bg-white/[0.02]'}`}
 							>
 								<div className="min-w-0">
 									<div className={`truncate text-base font-medium ${d.soon ? 'text-white/35' : 'text-white'}`}>{base}{d.end}</div>
 									<div className={`text-sm ${d.free ? 'font-medium text-[var(--lp-accent)]' : 'text-white/50'}`}>{d.note}</div>
 								</div>
 								{!d.soon && (
-									<button type="button" onClick={onEnter} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${d.free ? 'bg-[#8bf0c4] text-[#04120c]' : 'border border-white/15 text-white hover:bg-white/5'}`}>
-										{d.free ? 'Get it free' : 'Choose'}
+									<button type="button" onClick={onEnter} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${d.free ? 'bg-[var(--lp-accent)] text-[var(--lp-on-accent)]' : 'border border-white/15 text-white hover:bg-white/5'}`}>
+										{d.free ? 'Get it' : 'Choose'}
 									</button>
 								)}
 							</motion.div>

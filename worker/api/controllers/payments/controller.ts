@@ -1,4 +1,5 @@
 import { BaseController } from '../baseController';
+import { getFoundingStatus, type FoundingStatus } from '../../../services/credits/founding';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
@@ -53,6 +54,16 @@ export class PaymentsController extends BaseController {
         } catch (error) {
             this.logger.error('Error loading billing status:', error);
             return PaymentsController.createErrorResponse<BillingStatus>('Failed to load plans', 500);
+        }
+    }
+
+    // Founding places taken and left; public, counts only
+    static async founding(_request: Request, env: Env): Promise<ControllerResponse<ApiResponse<FoundingStatus>>> {
+        try {
+            return PaymentsController.createSuccessResponse(await getFoundingStatus(env));
+        } catch (error) {
+            this.logger.error('Error loading founding status:', error);
+            return PaymentsController.createErrorResponse<FoundingStatus>('Failed to load founding places', 500);
         }
     }
 

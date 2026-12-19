@@ -33,12 +33,13 @@ const NAV: Array<[string, string]> = [
 
 const FAQ = [
 	{ q: 'What is AlwaysBro?', a: 'A team of six AI helpers for your business. Jack makes your website, John posts on Instagram and Facebook, Maria replies on your website, Anni replies on WhatsApp, Leo finds new customers and Rita answers your reviews.' },
-	{ q: 'What is a domain, and is it really free?', a: 'A domain is your address on the internet, like priyasbakes.com. On any paid plan, your first .com is free for one year. After that you pay a yearly renewal, and we remind you before it is due.' },
+	{ q: 'What is a domain, and is it really free?', a: 'A domain is your address on the internet, like priyasbakes.com. You see the price in rupees before you pay, and on a paid plan your first .com is free for one year. Renewal is yearly, and we remind you before it is due.' },
 	{ q: 'Do I need any tech skills?', a: 'No. Write or speak about your business in your own words. To change something later, just ask in the chat.' },
 	{ q: 'How do I get my domain?', a: 'Open your website, press Domain and search for a name. Pay in rupees and it is registered in your name and connected for you. Already own one? Choose "I already have one" and follow the steps shown.' },
 	{ q: 'What do Leo and Rita do?', a: 'Leo finds where your next customers are, online and nearby, and gives you a weekly plan with messages ready to send. Rita writes honest replies to your reviews and tells you what nearby competitors are offering.' },
 	{ q: 'How does John post on Meta?', a: 'You connect your Facebook Page and Instagram account once. John writes the post or ad, shows you a preview, and posts it or schedules it for the time you pick.' },
-	{ q: 'What are credits?', a: 'Credits are what the team uses to do work, like making a change or a post. You get free credits every day, paid plans add more each month, and you can top up any time.' },
+	{ q: 'What are credits?', a: 'Credits are what the team uses to do work, like making a change or a post. You get free credits every day and can top up any time.' },
+	{ q: 'What does free for the first 1,000 users mean?', a: 'The first 1,000 people to sign up get all six helpers at no cost, with no card needed. Prices are revealed once those places are gone, and you always see a price before you pay.' },
 	{ q: 'Who owns my website?', a: 'You do. Your content and your domain are yours.' },
 ];
 
@@ -105,7 +106,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			<FutureBackdrop />
 			<a href="#domain" className="relative z-30 block border-b border-white/[0.06] bg-gradient-to-r from-[#3b82f6]/20 via-[#8bf0c4]/30 to-[#a78bfa]/20 px-4 py-2 text-center text-xs font-medium text-white/85 transition-colors hover:text-white sm:text-sm">
 				<span className="font-label mr-2 rounded-full bg-[#8bf0c4] px-2 py-0.5 text-[9px] text-[#04120c]">NEW</span>
-				Get your own .com website address, free for 1 year <span aria-hidden>→</span>
+				Get your own .com website address, set up for you <span aria-hidden>→</span>
 			</a>
 			<header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[color-mix(in_oklab,var(--lp-bg)_78%,transparent)] backdrop-blur-xl">
 				<div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-5">
@@ -152,7 +153,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</span>
 						<span className="flex items-center gap-1.5 text-xs text-white/70">
 							<span className="size-1.5 animate-pulse rounded-full bg-[#8bf0c4]" />
-							6 AI helpers for your business
+							Free for the first 1,000 users
 						</span>
 					</div>
 					<h1 className="text-future text-[clamp(2.2rem,5.2vw,3.9rem)] font-medium leading-[1.06] tracking-[-0.02em]">
@@ -173,7 +174,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								className="w-full resize-none bg-transparent px-3 py-2 text-base text-white outline-none placeholder:text-white/35"
 							/>
 							<div className="flex items-center justify-between px-1 pt-1">
-								<span className="font-label px-2 text-[11px] text-white/35">Free to try · no card needed</span>
+								<span className="font-label px-2 text-[11px] text-white/35">All 6 helpers free · no card needed</span>
 								<span className="flex items-center gap-2">
 									<MicButton onText={(t) => setPrompt((p) => `${p} ${t}`.trim())} />
 									<button type="submit" className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85">Build it</button>
@@ -191,7 +192,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			</section>
 
 			<section id="domain" className="relative z-10 py-20">
-				<SectionHead label="New · Free for 1 year" before="Get your own" accent="website address" text="Like priyasbakes.com. Search a name, we register it in your name and connect it to your website. Nothing technical to do." />
+				<SectionHead label="New · Set up for you" before="Get your own" accent="website address" text="Like priyasbakes.com. Search a name, we register it in your name and connect it to your website. Nothing technical to do." />
 				<LandingDomain onEnter={onEnter} />
 			</section>
 
@@ -217,8 +218,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section id="plans" className="relative z-10 py-24">
 				<div className="relative mx-auto max-w-6xl px-5">
-					<SectionHead label="Prices" before="Start free." accent="Pay only for the helpers you need." text="Prices are per month in rupees. Tap a helper to see what you get." />
-					<PricingTeam onChoose={(plan) => { stash(PLAN_PICK_KEY, plan.id); onEnter(); }} />
+					<SectionHead label="Prices" before="Free for the first" accent="1,000 users." text="Every helper is free for early users. Prices are revealed soon. Tap a helper to see what you get." />
+					<PricingTeam onChoose={(plan) => { stash(PLAN_PICK_KEY, plan.id); onEnter(); }} onClaim={onEnter} />
 				</div>
 			</section>
 

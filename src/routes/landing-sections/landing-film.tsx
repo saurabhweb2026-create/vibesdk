@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { Check, Heart, Lock, MapPin, MessageCircle, Star } from 'lucide-react';
 import { ShareRow } from './share-row';
@@ -16,21 +16,30 @@ interface Chapter {
 	accent: string;
 	text: string;
 	color: string;
+	/** The same colour, deep enough to read on the light theme. */
+	ink: string;
 }
 
 const CHAPTERS: Chapter[] = [
-	{ time: '7:00 am', title: 'One line.', accent: 'That is the brief.', text: 'Priya bakes in Pune. She has no time for websites, so she types one line about her bakery.', color: '#8bf0c4' },
-	{ time: '7:05 am · Jack', title: 'Jack builds', accent: 'the website.', text: 'Menu, prices, photos and an order button, in her words, live in minutes.', color: '#3b82f6' },
-	{ time: '7:10 am · Domain', title: 'A real', accent: 'address.', text: 'priyasbakes.com, registered in her name and connected by itself. First year free.', color: '#8bf0c4' },
-	{ time: '9:00 am · John', title: 'John tells', accent: 'the city.', text: 'A reel of the morning bake goes out on Instagram and Facebook, with an ad for people nearby.', color: '#ec4899' },
-	{ time: '11:30 am · Maria and Anni', title: 'Customers', accent: 'start talking.', text: 'Maria answers on the website, Anni on WhatsApp. Prices from her profile, payment by UPI.', color: '#14b8a6' },
-	{ time: '3:00 pm · Leo', title: 'Leo finds', accent: 'the next ones.', text: 'Offices nearby order cakes on Fridays. Leo lists them and writes the first message.', color: '#f59e0b' },
-	{ time: '6:00 pm · Rita', title: 'Rita guards', accent: 'her name.', text: 'A new review arrives. Rita writes a warm reply and notes what other bakeries offer.', color: '#a78bfa' },
-	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Six teammates, one day, zero hiring.', color: '#8bf0c4' },
+	{ time: '7:00 am', title: 'One line.', accent: 'That is the brief.', text: 'Priya bakes in Pune. She has no time for websites, so she types one line about her bakery.', color: '#8bf0c4', ink: '#047857' },
+	{ time: '7:05 am · Jack', title: 'Jack builds', accent: 'the website.', text: 'Menu, prices, photos and an order button, in her words, live in minutes.', color: '#3b82f6', ink: '#1d4ed8' },
+	{ time: '7:10 am · Domain', title: 'A real', accent: 'address.', text: 'priyasbakes.com, registered in her name and connected by itself. First year free.', color: '#8bf0c4', ink: '#047857' },
+	{ time: '9:00 am · John', title: 'John tells', accent: 'the city.', text: 'A reel of the morning bake goes out on Instagram and Facebook, with an ad for people nearby.', color: '#ec4899', ink: '#be185d' },
+	{ time: '11:30 am · Maria and Anni', title: 'Customers', accent: 'start talking.', text: 'Maria answers on the website, Anni on WhatsApp. Prices from her profile, payment by UPI.', color: '#14b8a6', ink: '#0f766e' },
+	{ time: '3:00 pm · Leo', title: 'Leo finds', accent: 'the next ones.', text: 'Offices nearby order cakes on Fridays. Leo lists them and writes the first message.', color: '#f59e0b', ink: '#b45309' },
+	{ time: '6:00 pm · Rita', title: 'Rita guards', accent: 'her name.', text: 'A new review arrives. Rita writes a warm reply and notes what other bakeries offer.', color: '#a78bfa', ink: '#6d28d9' },
+	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Six teammates, one day, zero hiring.', color: '#8bf0c4', ink: '#047857' },
 ];
 const N = CHAPTERS.length;
+
+const unsplash = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
+const BAKERY_PHOTOS = { hero: unsplash('1579005007697-75b2fe2c88e7', 640) };
+const BAKERY_ITEMS = [
+	{ name: 'Chocolate cake', price: '₹850', photo: unsplash('1605807646983-377bc5a76493', 240) },
+	{ name: 'Croissants', price: '₹60', photo: unsplash('1692742249337-3bf05e2b1ed7', 240) },
+	{ name: 'Cookies', price: '₹220', photo: unsplash('1589431683447-2c0abd8d99e2', 240) },
+];
 /** A teammate colour made readable on the page: darkened in the light theme, as is in the dark one. */
-const inkOf = (color: string) => `color-mix(in oklab, ${color} 62%, var(--color-white))`;
 /** Start of chapter i on the 0..1 play head. */
 const at = (i: number, within = 0) => (i + within) / N;
 
@@ -147,17 +156,31 @@ function Scene({ p }: { p: MotionValue<number> }) {
 							<motion.span style={{ opacity: domain }} className="absolute inset-0 flex items-center gap-1 px-2 font-medium text-black"><Lock className="size-2.5 text-emerald-600" />priyasbakes.com</motion.span>
 						</div>
 					</div>
-					<div className="p-3">
-						<motion.div style={{ scaleX: heroBar }} className="h-3 w-[62%] origin-left rounded bg-[#c2410c]" />
-						<motion.div style={{ scaleX: subBar }} className="mt-1.5 h-2 w-[44%] origin-left rounded bg-black/15" />
-						<div className="mt-3 grid grid-cols-3 gap-1.5">
-							{[tile0, tile1, tile2].map((t, i) => (
-								<motion.div key={i} style={t} className="aspect-[4/3] rounded-md">
-									<div className="size-full rounded-md" style={{ background: `linear-gradient(140deg, ${['#fda4af', '#fcd34d', '#c4b5fd'][i]}, #fff)` }} />
-								</motion.div>
-							))}
-						</div>
-						<motion.div style={orderBtn} className="mt-2.5 inline-block rounded-full bg-[#2a1d12] px-3 py-1 text-[10px] text-white">Order now</motion.div>
+					<div className="flex items-center justify-between px-3 py-1.5 text-[9px]">
+						<span className="font-serif text-[12px] font-semibold italic text-[#7c2d12]">Priya's Bakes</span>
+						<span className="flex gap-2.5 text-[#2a1d12]/60"><span>Menu</span><span>About</span><span>Order</span></span>
+					</div>
+					<motion.div style={{ opacity: heroBar }} className="relative mx-2 h-[92px] overflow-hidden rounded-lg">
+						<img src={BAKERY_PHOTOS.hero} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+						<div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
+						<motion.div style={{ opacity: subBar }} className="relative p-2.5 text-white">
+							<div className="font-serif text-[15px] font-semibold leading-tight">Baked fresh<br />every morning</div>
+							<div className="mt-0.5 text-[8px] text-white/80">Eggless cakes and cookies · Kothrud, Pune</div>
+						</motion.div>
+					</motion.div>
+					<div className="grid grid-cols-3 gap-1.5 px-2 pt-2">
+						{BAKERY_ITEMS.map((item, i) => (
+							<motion.div key={item.name} style={[tile0, tile1, tile2][i]} className="overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-black/5">
+								<img src={item.photo} alt={item.name} className="aspect-[4/3] w-full object-cover" draggable={false} />
+								<div className="flex items-center justify-between px-1.5 py-1 text-[8.5px]">
+									<span className="font-medium">{item.name}</span>
+									<span className="text-[#7c2d12]">{item.price}</span>
+								</div>
+							</motion.div>
+						))}
+					</div>
+					<div className="px-2 pb-2.5">
+						<motion.div style={orderBtn} className="mt-2 inline-block rounded-full bg-[#7c2d12] px-3 py-1 text-[10px] text-white">Order on WhatsApp</motion.div>
 					</div>
 				</motion.div>
 
@@ -169,9 +192,11 @@ function Scene({ p }: { p: MotionValue<number> }) {
 
 				{/* John's reel */}
 				<Panel style={{ opacity: reelOpacity, x: reelX }} className="right-[4%] top-[5%] w-36" color="#ec4899">
-					<div className="aspect-[4/5] rounded-lg bg-[linear-gradient(160deg,#f472b6,#7c3aed)] p-2">
-						<div className="font-label text-[8px] text-white/80">Reel · Instagram</div>
-						<div className="mt-10 text-xs font-medium leading-tight text-white">4 am. The ovens are on.</div>
+					<div className="relative aspect-[4/5] overflow-hidden rounded-lg">
+						<img src={BAKERY_ITEMS[1].photo.replace('w=240', 'w=320')} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+						<div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+						<div className="font-label relative p-2 text-[8px] text-white/85">Reel · Instagram</div>
+						<div className="absolute inset-x-2 bottom-2 text-xs font-medium leading-tight text-white">4 am. The ovens are on.</div>
 					</div>
 					<div className="mt-2 flex items-center gap-3 text-[11px] text-white/75">
 						<span className="flex items-center gap-1"><Heart className="size-3 fill-[#ec4899] text-[#ec4899]" /><Count p={p} from={at(3, 0.3)} to={at(5)} value={1260} /></span>
@@ -330,16 +355,16 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 									<div className="relative">
 										<span
 											aria-hidden
-											className="pointer-events-none absolute -left-1 -top-10 select-none text-[6rem] font-medium leading-none text-transparent lg:-top-20 lg:text-[11rem]"
-											style={{ WebkitTextStroke: `1px ${ch.color}55` }}
+											className="lp-ink-ghost pointer-events-none absolute -left-1 -top-10 select-none text-[6rem] font-medium leading-none text-transparent lg:-top-20 lg:text-[11rem]"
+											style={{ WebkitTextStroke: '1px color-mix(in srgb, var(--ink) 35%, transparent)', '--ink-d': ch.color, '--ink-l': ch.ink } as CSSProperties}
 										>
 											{String(i + 1).padStart(2, '0')}
 										</span>
-										<div className="font-label relative text-[11px]" style={{ color: inkOf(ch.color) }}>{ch.time}</div>
+										<div className="lp-ink font-label relative text-[11px]" style={{ '--ink-d': ch.color, '--ink-l': ch.ink } as CSSProperties}>{ch.time}</div>
 										<h3 className="relative mt-3 text-[2rem] font-medium leading-[1.02] tracking-[-0.03em] text-white lg:text-[3.6rem]">
 											{ch.title}
 											<br />
-											<span style={{ color: inkOf(ch.color) }}>{ch.accent}</span>
+											<span className="lp-ink" style={{ '--ink-d': ch.color, '--ink-l': ch.ink } as CSSProperties}>{ch.accent}</span>
 										</h3>
 										<p className="relative mt-4 max-w-md text-sm leading-relaxed text-white/60 lg:text-base">{ch.text}</p>
 									</div>

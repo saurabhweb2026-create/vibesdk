@@ -34,6 +34,7 @@ export function DomainShop({ appId, onDone }: { appId: string; onDone: (domain: 
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [status, setStatus] = useState('');
+	const [practice, setPractice] = useState(false);
 
 	const search = async () => {
 		setBusy(true);
@@ -42,6 +43,7 @@ export function DomainShop({ appId, onDone }: { appId: string; onDone: (domain: 
 		try {
 			const res = await apiClient.searchDomainShop(query);
 			setOffers(res.data?.offers ?? []);
+			setPractice(!!res.data?.practice);
 		} catch (e) {
 			setError(message(e, 'Could not search right now. Please try again.'));
 		}
@@ -120,6 +122,12 @@ export function DomainShop({ appId, onDone }: { appId: string; onDone: (domain: 
 					Search
 				</button>
 			</form>
+
+			{practice && (
+				<p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+					Practice mode on this test copy: names and prices are examples, nothing is really registered and no money is taken.
+				</p>
+			)}
 
 			{offers && !picked && (
 				<div className="mt-3 space-y-2">

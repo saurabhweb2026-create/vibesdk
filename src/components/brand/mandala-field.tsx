@@ -8,19 +8,21 @@ interface Ring {
 	width: number;
 	speed: number;
 	color: string;
+	/** The same ring drawn on a light background. */
+	lightColor: string;
 	dots: boolean;
 }
 
 const RINGS: Ring[] = [
-	{ petals: 8, inner: 0.06, outer: 0.17, width: 0.5, speed: 0.05, color: '245,176,65', dots: false },
-	{ petals: 16, inner: 0.15, outer: 0.28, width: 0.34, speed: -0.035, color: '139,240,196', dots: true },
-	{ petals: 24, inner: 0.27, outer: 0.42, width: 0.26, speed: 0.025, color: '255,255,255', dots: false },
-	{ petals: 32, inner: 0.41, outer: 0.58, width: 0.2, speed: -0.018, color: '245,176,65', dots: true },
-	{ petals: 48, inner: 0.57, outer: 0.78, width: 0.14, speed: 0.012, color: '139,240,196', dots: false },
+	{ petals: 8, inner: 0.06, outer: 0.17, width: 0.5, speed: 0.05, color: '245,176,65', lightColor: '200,120,16', dots: false },
+	{ petals: 16, inner: 0.15, outer: 0.28, width: 0.34, speed: -0.035, color: '139,240,196', lightColor: '11,138,94', dots: true },
+	{ petals: 24, inner: 0.27, outer: 0.42, width: 0.26, speed: 0.025, color: '255,255,255', lightColor: '59,91,219', dots: false },
+	{ petals: 32, inner: 0.41, outer: 0.58, width: 0.2, speed: -0.018, color: '245,176,65', lightColor: '200,120,16', dots: true },
+	{ petals: 48, inner: 0.57, outer: 0.78, width: 0.14, speed: 0.012, color: '139,240,196', lightColor: '11,138,94', dots: false },
 ];
 
 /** A slowly turning rangoli of petals and dots that breathes. Used on the splash screen only. */
-export function MandalaField({ className = '', intensity = 1, anchor = 0.55, spin = 1 }: { className?: string; intensity?: number; anchor?: number; spin?: number }) {
+export function MandalaField({ className = '', intensity = 1, anchor = 0.55, spin = 1, tone = 'dark' }: { className?: string; intensity?: number; anchor?: number; spin?: number; tone?: 'dark' | 'light' }) {
 	const ref = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -66,7 +68,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, spi
 				const r0 = ring.inner * base;
 				const r1 = ring.outer * base;
 				const half = ((Math.PI * 2 * ((r0 + r1) / 2)) / ring.petals) * ring.width;
-				ctx.strokeStyle = `rgba(${ring.color},${0.2 * intensity})`;
+				ctx.strokeStyle = `rgba(${tone === 'light' ? ring.lightColor : ring.color},${0.2 * intensity})`;
 				ctx.save();
 				ctx.rotate(t * ring.speed * spin);
 				for (let i = 0; i < ring.petals; i += 1) {
@@ -76,7 +78,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, spi
 					ctx.restore();
 				}
 				if (ring.dots) {
-					ctx.fillStyle = `rgba(${ring.color},${0.5 * intensity})`;
+					ctx.fillStyle = `rgba(${tone === 'light' ? ring.lightColor : ring.color},${0.5 * intensity})`;
 					for (let i = 0; i < ring.petals; i += 1) {
 						const a = ((i + 0.5) * Math.PI * 2) / ring.petals;
 						ctx.beginPath();
@@ -110,7 +112,7 @@ export function MandalaField({ className = '', intensity = 1, anchor = 0.55, spi
 			observer.disconnect();
 			cancelAnimationFrame(raf);
 		};
-	}, [intensity, anchor, spin]);
+	}, [intensity, anchor, spin, tone]);
 
 	return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }

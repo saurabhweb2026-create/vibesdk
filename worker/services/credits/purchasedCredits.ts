@@ -2,6 +2,7 @@
 // Tables are created on first use, so no migration step is needed.
 import { CREDIT_COSTS, CREDIT_PACKS, FIRST_SITE_FREE_STEPS, PLAN_SPECS, type AgentId, type PaidPlanId, type PlanSpec } from 'shared/pricing';
 import { isAdmin, isTestAccount } from '../admin/adminStats';
+import { isFoundingMember } from './founding';
 
 /** Admins and the shared testing-team login get every teammate with no limits. */
 async function hasFullAccess(env: Env, userId: string): Promise<boolean> {
@@ -232,7 +233,7 @@ export async function canBuildDynamicSites(env: Env, userId: string): Promise<bo
 
 // Which of the troop the user has paid for (Jack also works on free daily credits).
 export async function getAgentAccess(env: Env, userId: string): Promise<Record<AgentId, boolean>> {
-	if (await hasFullAccess(env, userId)) return { caesar: true, louie: true, jack: true, anni: true };
+	if ((await hasFullAccess(env, userId)) || (await isFoundingMember(env, userId))) return { caesar: true, louie: true, jack: true, anni: true };
 	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
 	for (const sub of await getUserSubs(env, userId)) {
 		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
@@ -244,6 +245,7 @@ export async function getAgentAccess(env: Env, userId: string): Promise<Record<A
 export async function getMaxLiveSites(env: Env, userId: string): Promise<number> {
 	if (await hasFullAccess(env, userId)) return ADMIN_MAX_LIVE_SITES;
 	let best = num(vars(env).PLAN_SITES_FREE, 0);
+	if (await isFoundingMember(env, userId)) best = Math.max(best, planById(env, 'pro')?.maxLiveSites ?? 1);
 	for (const sub of await getUserSubs(env, userId)) {
 		best = Math.max(best, planById(env, sub.plan)?.maxLiveSites ?? 0);
 	}
@@ -486,21 +488,21 @@ export interface BillingStatus {
 	media: MediaStatus;
 	ledger: LedgerEntry[];
 	canLaunch: boolean;
+	/** Among the first sign-ups who get every teammate free. */
+	founding: boolean;
 }
 
 export async function getBillingStatus(env: Env, userId: string): Promise<BillingStatus> {
-	const [subs, balance, media, ledger, maxSites] = await Promise.all([
+	const [subs, balance, media, ledger, maxSites, access, founding] = await Promise.all([
 		getUserSubs(env, userId),
 		getPurchasedBalance(env, userId),
 		getMediaStatus(env, userId),
 		getLedger(env, userId, 15),
 		getMaxLiveSites(env, userId),
+		getAgentAccess(env, userId),
+		isFoundingMember(env, userId),
 	]);
 	const top = subs[0];
-	const access: Record<AgentId, boolean> = { caesar: false, louie: false, jack: false, anni: false };
-	for (const sub of subs) {
-		for (const agent of planById(env, sub.plan)?.agents ?? []) access[agent] = true;
-	}
 	return {
 		plan: top?.plan ?? 'free',
 		status: top?.status ?? 'none',
@@ -513,6 +515,7 @@ export async function getBillingStatus(env: Env, userId: string): Promise<Billin
 		media,
 		ledger,
 		canLaunch: maxSites > 0,
+		founding,
 	};
 }
 

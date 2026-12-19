@@ -1369,6 +1369,11 @@ class ApiClient {
 		return this.request<BillingStatusData>('/api/payments/status');
 	}
 
+	/** Founding places taken and left, for the public pages. */
+	async getFoundingStatus(): Promise<ApiResponse<FoundingStatusData>> {
+		return this.request<FoundingStatusData>('/api/founding');
+	}
+
 	async createSubscription(plan: PaidPlanId): Promise<ApiResponse<SubscribeData>> {
 		return this.request<SubscribeData>('/api/payments/subscribe', { method: 'POST', body: { plan } });
 	}
@@ -1566,8 +1571,8 @@ class ApiClient {
 		return this.request<{ domain: DomainState }>(`/api/domains/${encodeURIComponent(appId)}`, { method: 'POST', body: { hostname } });
 	}
 
-	async searchDomainShop(q: string): Promise<ApiResponse<{ offers: DomainOffer[]; freeYear: boolean }>> {
-		return this.request<{ offers: DomainOffer[]; freeYear: boolean }>(`/api/domain-shop/search?q=${encodeURIComponent(q)}`);
+	async searchDomainShop(q: string): Promise<ApiResponse<{ offers: DomainOffer[]; freeYear: boolean; practice: boolean }>> {
+		return this.request<{ offers: DomainOffer[]; freeYear: boolean; practice: boolean }>(`/api/domain-shop/search?q=${encodeURIComponent(q)}`);
 	}
 
 	async buyDomain(appId: string, domain: string, contact: RegistrantContact): Promise<ApiResponse<DomainBuyResult>> {
@@ -1726,7 +1731,9 @@ export type BillingStatusData = {
 	media: { picturesLeft: number; reelsLeft: number; picturesIncluded: number; reelsIncluded: number };
 	ledger: Array<{ delta: number; reason: string; at: number }>;
 	canLaunch: boolean;
+	founding: boolean;
 };
+export type FoundingStatusData = { limit: number; taken: number; left: number };
 export type OwnerLead = { siteId: string; siteTitle: string; contact: string; note: string; source: 'chat' | 'form' | 'whatsapp'; createdAt: number };
 export type LeoPlan = {
 	idealCustomer: { who: string; problems: string[]; whereTheyAre: string[] };

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Link2, Share2 } from 'lucide-react';
 
 const SHARE_URL = 'https://alwaysbro.com/';
-const SHARE_TEXT = 'Found this: six AI teammates who build your website, get your domain, run your ads and answer your customers. From ₹199 a month.';
+const SHARE_TEXT = 'Found this: six AI teammates who build your website, get your domain, run your ads and answer your customers. Free for the first 1,000 users.';
 
 /** WhatsApp first (where our customers talk), then the phone's own share sheet, then copy link. */
 export function ShareRow({ className = '' }: { className?: string }) {

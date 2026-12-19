@@ -37,6 +37,34 @@ export function normalizeDomain(input: string): string {
 	return input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#].*$/, '');
 }
 
+/* ===================== practice mode (test copy only) ===================== */
+
+/**
+ * DOMAIN_PRACTICE=true lets the whole buying flow be clicked through with made-up availability and no real
+ * registration. It only works on a copy that names its own Worker in DOMAIN_WORKER_NAME, so never on the live site.
+ */
+export function isPracticeMode(env: Env): boolean {
+	const v = vars(env);
+	return v.DOMAIN_PRACTICE === 'true' && !!v.DOMAIN_WORKER_NAME && v.DOMAIN_WORKER_NAME !== 'monkeytrooprs-v2';
+}
+
+// Typical first-year and renewal costs in dollars, so practice prices look like real ones.
+const PRACTICE_COSTS: Record<string, [number, number]> = { com: [10.44, 10.44], net: [11.84, 11.84], shop: [1.99, 32.0], online: [0.99, 29.0], store: [1.49, 45.0], in: [8.0, 8.0] };
+const PRACTICE_TAKEN = /^(google|amazon|facebook|flipkart|swiggy|zomato|apple|test)$/;
+
+function practiceDomains(names: string[]): ServiceDomain[] {
+	return names.map((name): ServiceDomain => {
+		const [base, ...rest] = name.split('.');
+		const cost = PRACTICE_COSTS[rest.join('.')] ?? [12, 12];
+		return { name, registrable: !PRACTICE_TAKEN.test(base), tier: 'standard', pricing: { currency: 'USD', registration_cost: cost[0], renewal_cost: cost[1] } };
+	});
+}
+
+function practiceSearch(q: string): ServiceDomain[] {
+	const base = q.replace(/\.[a-z.]+$/, '').replace(/[^a-z0-9-]/g, '').slice(0, 40) || 'mybusiness';
+	return practiceDomains(Object.keys(PRACTICE_COSTS).map((end) => `${base}.${end}`));
+}
+
 /* ===================== domain service calls ===================== */
 
 interface ServiceDomain {
@@ -159,17 +187,19 @@ async function freeYearAvailable(env: Env, userId: string): Promise<boolean> {
 
 /* ===================== search and check ===================== */
 
-export async function searchDomains(env: Env, userId: string, query: string): Promise<{ offers: DomainOffer[]; freeYear: boolean }> {
+export async function searchDomains(env: Env, userId: string, query: string): Promise<{ offers: DomainOffer[]; freeYear: boolean; practice: boolean }> {
 	const q = query.trim().toLowerCase().replace(/[^a-z0-9.\- ]/g, '').slice(0, 63);
 	if (q.length < 2) throw new Error('Type at least two letters of the name you want');
 	const freeYear = await freeYearAvailable(env, userId);
-	const found = await cf<{ domains: ServiceDomain[] }>(env, accountPath(env, `/domain-search?q=${encodeURIComponent(q)}&limit=12`));
+	const practice = isPracticeMode(env);
+	const found = practice ? { domains: practiceSearch(q) } : await cf<{ domains: ServiceDomain[] }>(env, accountPath(env, `/domain-search?q=${encodeURIComponent(q)}&limit=12`));
 	const offers = found.domains.map((d) => toOffer(env, d, freeYear));
 	offers.sort((a, b) => Number(b.available) - Number(a.available));
-	return { offers, freeYear };
+	return { offers, freeYear, practice };
 }
 
 async function checkDomain(env: Env, domain: string, freeEligible: boolean): Promise<DomainOffer> {
+	if (isPracticeMode(env)) return toOffer(env, practiceDomains([domain])[0], freeEligible);
 	const res = await cf<{ domains: ServiceDomain[] }>(env, accountPath(env, '/domain-check'), {
 		method: 'POST',
 		body: JSON.stringify({ domains: [domain] }),
@@ -255,6 +285,11 @@ export async function startDomainPurchase(
 		return { kind: 'done', domain: await registerNow(env, domain) };
 	}
 
+	if (isPracticeMode(env) && !(vars(env).RAZORPAY_KEY_ID ?? '').trim().startsWith('rzp_test_')) {
+		await save(null, 'registering');
+		return { kind: 'done', domain: await registerNow(env, domain) };
+	}
+
 	const order = await createOneTimeOrder(env, {
 		amountInr: offer.priceInr,
 		receipt: `dm_${now}`,
@@ -300,6 +335,12 @@ export async function completePaidDomain(env: Env, input: { orderId: string; pay
 async function registerNow(env: Env, domain: string): Promise<OwnedDomain> {
 	const row = await env.DB.prepare('SELECT * FROM user_domains WHERE domain = ?1').bind(domain).first<DomainRow>();
 	if (!row) throw new Error('Domain order not found');
+	if (isPracticeMode(env)) {
+		const expiresAt = Date.now() + 365 * 86_400_000;
+		await attachPurchasedDomain(env, row.user_id, row.app_id, row.domain);
+		await env.DB.prepare("UPDATE user_domains SET status = 'succeeded', error = NULL, expires_at = ?1, updated_at = ?2 WHERE domain = ?3").bind(expiresAt, Date.now(), row.domain).run();
+		return { ...toOwned(row), status: 'succeeded', error: null, expiresAt };
+	}
 	const c = JSON.parse(row.contact) as RegistrantContact;
 	try {
 		const status = await cf<WorkflowStatus>(env, accountPath(env, '/registrations'), {
