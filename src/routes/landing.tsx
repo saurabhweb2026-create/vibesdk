@@ -11,7 +11,7 @@ import { LandingCrew } from './landing-sections/landing-crew';
 import { LandingShowcase } from './landing-sections/landing-showcase';
 import { LandingNew } from './landing-sections/landing-new';
 import { FutureBackdrop } from './landing-sections/future-backdrop';
-import { LandingStory } from './landing-sections/landing-story';
+import { LandingFilm } from './landing-sections/landing-film';
 import { HeroCast } from './landing-sections/hero-cast';
 import { ShareRow } from './landing-sections/share-row';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
@@ -179,8 +179,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			</section>
 
 			<section id="how" className="relative z-10 pt-16">
-				<SectionHead label="A day with your team" before="One bakery. Six teammates." accent="One day." text="Scroll through Priya's day and watch each teammate pick up the work from the last." />
-				<LandingStory scrollRoot={scrollRef} onEnter={onEnter} />
+				<SectionHead label="A day with your team" before="One bakery. Six teammates." accent="One day." text="Scroll slowly. You are the play head: Priya's business builds as you go down and comes apart as you go up." />
+				<LandingFilm scrollRoot={scrollRef} onEnter={onEnter} />
 			</section>
 
 			<section id="team" className="relative z-10 py-24">

@@ -1,0 +1,366 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { Check, Heart, Lock, MapPin, MessageCircle, Star } from 'lucide-react';
+import { ShareRow } from './share-row';
+
+/*
+ * Scroll-scrubbed film: the section pins a full-screen stage and the scroll position is the play head.
+ * Scrolling down builds Priya's business; scrolling up takes it apart again.
+ */
+
+type Face = 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita';
+
+interface Chapter {
+	time: string;
+	title: string;
+	accent: string;
+	text: string;
+	color: string;
+}
+
+const CHAPTERS: Chapter[] = [
+	{ time: '7:00 am', title: 'One line.', accent: 'That is the brief.', text: 'Priya bakes in Pune. She has no time for websites, so she types one line about her bakery.', color: '#8bf0c4' },
+	{ time: '7:05 am · Jack', title: 'Jack builds', accent: 'the website.', text: 'Menu, prices, photos and an order button, in her words, live in minutes.', color: '#3b82f6' },
+	{ time: '7:10 am · Domain', title: 'A real', accent: 'address.', text: 'priyasbakes.com, registered in her name and connected by itself. First year free.', color: '#8bf0c4' },
+	{ time: '9:00 am · John', title: 'John tells', accent: 'the city.', text: 'A reel of the morning bake goes out on Instagram and Facebook, with an ad for people nearby.', color: '#ec4899' },
+	{ time: '11:30 am · Maria and Anni', title: 'Customers', accent: 'start talking.', text: 'Maria answers on the website, Anni on WhatsApp. Prices from her profile, payment by UPI.', color: '#14b8a6' },
+	{ time: '3:00 pm · Leo', title: 'Leo finds', accent: 'the next ones.', text: 'Offices nearby order cakes on Fridays. Leo lists them and writes the first message.', color: '#f59e0b' },
+	{ time: '6:00 pm · Rita', title: 'Rita guards', accent: 'her name.', text: 'A new review arrives. Rita writes a warm reply and notes what other bakeries offer.', color: '#a78bfa' },
+	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Six teammates, one day, zero hiring.', color: '#8bf0c4' },
+];
+const N = CHAPTERS.length;
+/** Start of chapter i on the 0..1 play head. */
+const at = (i: number, within = 0) => (i + within) / N;
+
+const GLOW: Record<Face, string> = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa' };
+const PROMPT = 'A website for my home bakery in Pune. Cakes, cookies, orders on WhatsApp.';
+const STAGE_W = 640;
+const STAGE_H = 560;
+
+/** Fades and lifts an element in over [a, b] and out over [c, d]; omit c/d to keep it. */
+function useShow(p: MotionValue<number>, a: number, b: number, c?: number, d?: number) {
+	const keys = c === undefined || d === undefined ? [a, b] : [a, b, c, d];
+	const opacity = useTransform(p, keys, c === undefined ? [0, 1] : [0, 1, 1, 0]);
+	const y = useTransform(p, keys, c === undefined ? [24, 0] : [24, 0, 0, -16]);
+	return { opacity, y };
+}
+
+function Count({ p, from, to, value, prefix = '' }: { p: MotionValue<number>; from: number; to: number; value: number; prefix?: string }) {
+	const n = useTransform(p, [from, to], [0, value]);
+	const text = useTransform(n, (v) => `${prefix}${Math.round(v).toLocaleString('en-IN')}`);
+	return <motion.span>{text}</motion.span>;
+}
+
+function Panel({ children, className, style, color }: { children: ReactNode; className: string; style: { opacity: MotionValue<number>; y?: MotionValue<number>; x?: MotionValue<string> }; color: string }) {
+	return (
+		<motion.div
+			style={{ ...style, borderColor: `${color}66`, boxShadow: `0 0 34px ${color}26` }}
+			className={`absolute rounded-2xl border bg-[#0d0f16]/95 p-3 backdrop-blur ${className}`}
+		>
+			{children}
+		</motion.div>
+	);
+}
+
+function Character({ p, face, keys, className }: { p: MotionValue<number>; face: Face; keys: [number, number, number, number]; className: string }) {
+	const opacity = useTransform(p, keys, [0, 1, 1, 0]);
+	const y = useTransform(p, keys, [80, 0, 0, 40]);
+	return (
+		<motion.img
+			src={`/troop/${face}-wave.webp`}
+			alt={face}
+			draggable={false}
+			style={{ opacity, y, filter: `drop-shadow(0 0 20px ${GLOW[face]}99)` }}
+			className={`absolute bottom-0 w-auto ${className}`}
+		/>
+	);
+}
+
+/** The fixed-size scene; the wrapper scales it to fit any screen. */
+function Scene({ p }: { p: MotionValue<number> }) {
+	// 0 · the prompt, typed by the scroll, then pulled into the browser
+	const typed = useTransform(p, [0.01, at(0, 0.7)], [0, PROMPT.length]);
+	const promptText = useTransform(typed, (v) => PROMPT.slice(0, Math.round(v)));
+	const promptOpacity = useTransform(p, [0, 0.01, at(1, 0.05), at(1, 0.25)], [0, 1, 1, 0]);
+	const promptScale = useTransform(p, [at(1, 0.05), at(1, 0.3)], [1, 0.4]);
+	const promptY = useTransform(p, [at(1, 0.05), at(1, 0.3)], [0, -170]);
+
+	// 1 · the website assembles
+	const site = useShow(p, at(1, 0.1), at(1, 0.35));
+	const heroBar = useTransform(p, [at(1, 0.3), at(1, 0.55)], [0, 1]);
+	const subBar = useTransform(p, [at(1, 0.4), at(1, 0.65)], [0, 1]);
+	const tile0 = useShow(p, at(1, 0.5), at(1, 0.65));
+	const tile1 = useShow(p, at(1, 0.6), at(1, 0.75));
+	const tile2 = useShow(p, at(1, 0.7), at(1, 0.85));
+	const orderBtn = useShow(p, at(1, 0.8), at(1, 0.95));
+	const camera = useTransform(p, [at(1), at(2, 0.5), at(7), 1], [1.18, 1, 1, 0.94]);
+
+	// 2 · the domain lands in the address bar
+	const preview = useTransform(p, [at(2, 0.2), at(2, 0.4)], [1, 0]);
+	const domain = useTransform(p, [at(2, 0.3), at(2, 0.5)], [0, 1]);
+	const domainCard = useShow(p, at(2, 0.35), at(2, 0.6), at(3, 0.05), at(3, 0.2));
+
+	// 3 · John's reel slides in and the likes climb
+	const reelOpacity = useTransform(p, [at(3, 0.1), at(3, 0.35)], [0, 1]);
+	const reelX = useTransform(p, [at(3, 0.1), at(3, 0.45)], ['140%', '0%']);
+
+	// 4 · Maria and Anni
+	const maria = useShow(p, at(4, 0.05), at(4, 0.25), at(5, 0.0), at(5, 0.12));
+	const mariaReply = useShow(p, at(4, 0.25), at(4, 0.4));
+	const anni = useShow(p, at(4, 0.4), at(4, 0.6), at(5, 0.0), at(5, 0.12));
+	const paid = useShow(p, at(4, 0.65), at(4, 0.8));
+
+	// 5 · Leo drops pins
+	const leo = useShow(p, at(5, 0.1), at(5, 0.3), at(6, 0.0), at(6, 0.12));
+	const pins = [0.3, 0.42, 0.54, 0.66, 0.78].map((w) => at(5, w));
+
+	// 6 · Rita and the review
+	const rita = useShow(p, at(6, 0.1), at(6, 0.3), at(7, 0.0), at(7, 0.12));
+	const ritaReply = useShow(p, at(6, 0.6), at(6, 0.8));
+
+	// 7 · the morning report
+	const report = useShow(p, at(7, 0.1), at(7, 0.3));
+
+	return (
+		<div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[radial-gradient(ellipse_at_50%_0%,#141826,#07080c_70%)]" style={{ width: STAGE_W, height: STAGE_H }}>
+			<div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+
+			<motion.div style={{ scale: camera }} className="absolute inset-0 origin-[40%_35%]">
+				{/* prompt */}
+				<motion.div style={{ opacity: promptOpacity, scale: promptScale, y: promptY }} className="absolute left-[12%] top-[34%] w-[76%] rounded-2xl border border-[#8bf0c4]/50 bg-[#0d0f16] p-4 shadow-[0_0_40px_rgba(139,240,196,0.18)]">
+					<div className="font-label text-[10px] text-white/45">Priya types</div>
+					<p className="mt-2 min-h-[3.2rem] text-lg leading-snug text-white">
+						<motion.span>{promptText}</motion.span>
+						<span className="ml-0.5 inline-block h-[1em] w-px animate-pulse bg-[#8bf0c4] align-[-2px]" />
+					</p>
+					<div className="mt-3 flex justify-end"><span className="rounded-full bg-white px-4 py-1.5 text-xs font-medium text-black">Build it</span></div>
+				</motion.div>
+
+				{/* website */}
+				<motion.div style={site} className="absolute left-[5%] top-[6%] w-[62%] overflow-hidden rounded-xl border border-white/10 bg-[#fbf7f1] text-[#2a1d12] shadow-2xl">
+					<div className="flex items-center gap-1.5 border-b border-black/10 bg-[#efe8dd] px-2.5 py-1.5">
+						{['#f87171', '#fbbf24', '#34d399'].map((c) => <span key={c} className="size-2 rounded-full" style={{ background: c }} />)}
+						<div className="relative ml-2 h-[18px] flex-1 rounded-md bg-white text-[10px]">
+							<motion.span style={{ opacity: preview }} className="absolute inset-0 flex items-center px-2 text-black/55">preview.alwaysbro.com/priya-bakes</motion.span>
+							<motion.span style={{ opacity: domain }} className="absolute inset-0 flex items-center gap-1 px-2 font-medium text-black"><Lock className="size-2.5 text-emerald-600" />priyasbakes.com</motion.span>
+						</div>
+					</div>
+					<div className="p-3">
+						<motion.div style={{ scaleX: heroBar }} className="h-3 w-[62%] origin-left rounded bg-[#c2410c]" />
+						<motion.div style={{ scaleX: subBar }} className="mt-1.5 h-2 w-[44%] origin-left rounded bg-black/15" />
+						<div className="mt-3 grid grid-cols-3 gap-1.5">
+							{[tile0, tile1, tile2].map((t, i) => (
+								<motion.div key={i} style={t} className="aspect-[4/3] rounded-md">
+									<div className="size-full rounded-md" style={{ background: `linear-gradient(140deg, ${['#fda4af', '#fcd34d', '#c4b5fd'][i]}, #fff)` }} />
+								</motion.div>
+							))}
+						</div>
+						<motion.div style={orderBtn} className="mt-2.5 inline-block rounded-full bg-[#2a1d12] px-3 py-1 text-[10px] text-white">Order now</motion.div>
+					</div>
+				</motion.div>
+
+				<Panel style={domainCard} className="left-[36%] top-[52%] w-52" color="#8bf0c4">
+					<div className="flex items-center gap-1.5 text-xs text-[#8bf0c4]"><Check className="size-3.5" strokeWidth={3} /> Domain registered</div>
+					<div className="mt-1 text-sm font-medium text-white">priyasbakes.com</div>
+					<div className="text-[11px] text-white/50">In Priya's name · first year free</div>
+				</Panel>
+
+				{/* John's reel */}
+				<Panel style={{ opacity: reelOpacity, x: reelX }} className="right-[4%] top-[5%] w-36" color="#ec4899">
+					<div className="aspect-[4/5] rounded-lg bg-[linear-gradient(160deg,#f472b6,#7c3aed)] p-2">
+						<div className="font-label text-[8px] text-white/80">Reel · Instagram</div>
+						<div className="mt-10 text-xs font-medium leading-tight text-white">4 am. The ovens are on.</div>
+					</div>
+					<div className="mt-2 flex items-center gap-3 text-[11px] text-white/75">
+						<span className="flex items-center gap-1"><Heart className="size-3 fill-[#ec4899] text-[#ec4899]" /><Count p={p} from={at(3, 0.3)} to={at(5)} value={1260} /></span>
+						<span className="flex items-center gap-1"><MessageCircle className="size-3" /><Count p={p} from={at(3, 0.3)} to={at(5)} value={96} /></span>
+					</div>
+				</Panel>
+
+				{/* Maria and Anni */}
+				<Panel style={maria} className="left-[30%] top-[41%] w-48" color="#14b8a6">
+					<div className="font-label text-[9px] text-[#5eead4]">Website chat · Maria</div>
+					<div className="mt-1.5 rounded-xl rounded-br-sm bg-white/10 px-2.5 py-1.5 text-[11px] text-white/85">Do you have eggless chocolate cake?</div>
+					<motion.div style={mariaReply} className="mt-1.5 rounded-xl rounded-bl-sm bg-[#14b8a6]/25 px-2.5 py-1.5 text-[11px] text-white">Yes! 1 kg is ₹850. Book for Saturday?</motion.div>
+				</Panel>
+				<Panel style={anni} className="right-[3%] top-[62%] w-48" color="#22c55e">
+					<div className="font-label text-[9px] text-[#86efac]">WhatsApp · Anni</div>
+					<div className="mt-1.5 rounded-xl bg-[#22c55e]/20 px-2.5 py-1.5 text-[11px] text-white">Here is your UPI link. Saturday is confirmed.</div>
+					<motion.div style={paid} className="mt-2 flex items-center gap-1.5 rounded-lg bg-white/10 px-2 py-1 text-[11px] text-[#86efac]"><Check className="size-3" strokeWidth={3} /> Paid ₹850 by UPI</motion.div>
+				</Panel>
+
+				{/* Leo */}
+				<Panel style={leo} className="right-[4%] top-[50%] w-56" color="#f59e0b">
+					<div className="font-label text-[9px] text-[#fbbf24]">Leo · customers nearby</div>
+					<div className="relative mt-2 h-20 overflow-hidden rounded-lg bg-[#1a1407]">
+						<div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(#f59e0b33 1px, transparent 1px), linear-gradient(90deg, #f59e0b33 1px, transparent 1px)', backgroundSize: '14px 14px' }} />
+						{[[18, 30], [52, 20], [70, 58], [34, 64], [84, 26]].map(([x, y], i) => (
+							<Pin key={i} p={p} at={pins[i]} x={x} y={y} />
+						))}
+					</div>
+					<div className="mt-2 text-[11px] text-white/75"><Count p={p} from={pins[0]} to={pins[4]} value={5} /> offices order cakes on Fridays. Message ready.</div>
+				</Panel>
+
+				{/* Rita */}
+				<Panel style={rita} className="right-[4%] top-[50%] w-56" color="#a78bfa">
+					<div className="flex items-center justify-between">
+						<span className="text-[11px] text-white/80">Ananya on Google</span>
+						<span className="flex">{[0, 1, 2, 3, 4].map((i) => <RevealStar key={i} p={p} at={at(6, 0.25 + i * 0.06)} />)}</span>
+					</div>
+					<div className="mt-1 text-[11px] text-white/55">Best eggless cake in Kothrud!</div>
+					<motion.div style={ritaReply} className="mt-2 rounded-lg bg-[#a78bfa]/20 px-2.5 py-1.5 text-[11px] text-white">Thank you Ananya! See you for the next birthday.</motion.div>
+				</Panel>
+
+				{/* report */}
+				<Panel style={report} className="left-[18%] top-[38%] w-[64%]" color="#8bf0c4">
+					<div className="font-label text-[10px] text-[#8bf0c4]">Good morning, Priya</div>
+					<div className="mt-2 grid grid-cols-3 gap-2 text-center">
+						{[
+							{ label: 'Orders', value: 9 },
+							{ label: 'New leads', value: 14 },
+							{ label: 'Paid by UPI', value: 7650, prefix: '₹' },
+						].map((s) => (
+							<div key={s.label} className="rounded-lg bg-white/[0.05] px-1 py-2">
+								<div className="text-lg font-medium text-white"><Count p={p} from={at(7, 0.2)} to={at(7, 0.7)} value={s.value} prefix={s.prefix} /></div>
+								<div className="text-[10px] text-white/50">{s.label}</div>
+							</div>
+						))}
+					</div>
+				</Panel>
+			</motion.div>
+
+			{/* cast: each teammate walks on for their part of the day */}
+			<Character p={p} face="jack" keys={[at(1, 0.05), at(1, 0.3), at(3, 0.0), at(3, 0.15)]} className="left-[4%] h-48" />
+			<Character p={p} face="john" keys={[at(3, 0.05), at(3, 0.3), at(4, 0.0), at(4, 0.15)]} className="left-[4%] h-48" />
+			<Character p={p} face="maria" keys={[at(4, 0.05), at(4, 0.3), at(5, 0.0), at(5, 0.15)]} className="left-[3%] h-44" />
+			<Character p={p} face="anni" keys={[at(4, 0.3), at(4, 0.5), at(5, 0.0), at(5, 0.15)]} className="left-[15%] h-44" />
+			<Character p={p} face="leo" keys={[at(5, 0.05), at(5, 0.3), at(6, 0.0), at(6, 0.15)]} className="left-[4%] h-48" />
+			<Character p={p} face="rita" keys={[at(6, 0.05), at(6, 0.3), at(7, 0.0), at(7, 0.15)]} className="left-[4%] h-48" />
+			<FinalLineUp p={p} />
+		</div>
+	);
+}
+
+function Pin({ p, at: start, x, y }: { p: MotionValue<number>; at: number; x: number; y: number }) {
+	const scale = useTransform(p, [start, start + 0.012], [0, 1]);
+	return (
+		<motion.span style={{ scale, left: `${x}%`, top: `${y}%` }} className="absolute origin-bottom">
+			<MapPin className="size-4 fill-[#f59e0b] text-[#1a1407]" />
+		</motion.span>
+	);
+}
+
+function RevealStar({ p, at: start }: { p: MotionValue<number>; at: number }) {
+	const opacity = useTransform(p, [start, start + 0.008], [0.15, 1]);
+	const scale = useTransform(p, [start, start + 0.008], [0.6, 1]);
+	return (
+		<motion.span style={{ opacity, scale }}>
+			<Star className="size-3 fill-[#fbbf24] text-[#fbbf24]" />
+		</motion.span>
+	);
+}
+
+function FinalLineUp({ p }: { p: MotionValue<number> }) {
+	const faces: Face[] = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
+	return (
+		<div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center gap-1">
+			{faces.map((f, i) => (
+				<LineUpMember key={f} p={p} face={f} start={at(7, 0.2 + i * 0.07)} />
+			))}
+		</div>
+	);
+}
+
+function LineUpMember({ p, face, start }: { p: MotionValue<number>; face: Face; start: number }) {
+	const opacity = useTransform(p, [start, start + 0.02], [0, 1]);
+	const y = useTransform(p, [start, start + 0.025], [70, 0]);
+	return <motion.img src={`/troop/${face}-wave.webp`} alt={face} draggable={false} style={{ opacity, y, filter: `drop-shadow(0 0 16px ${GLOW[face]}88)` }} className="h-32 w-auto" />;
+}
+
+/** Scales the fixed-size scene to whatever width it is given. */
+function useFitScale(box: RefObject<HTMLDivElement | null>) {
+	const [scale, setScale] = useState(1);
+	useEffect(() => {
+		const el = box.current;
+		if (!el) return;
+		const ro = new ResizeObserver(() => setScale(Math.min(el.clientWidth / STAGE_W, el.clientHeight / STAGE_H, 1.25)));
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, [box]);
+	return scale;
+}
+
+export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTMLElement | null>; onEnter: () => void }) {
+	const track = useRef<HTMLDivElement>(null);
+	const box = useRef<HTMLDivElement>(null);
+	const { scrollYProgress: p } = useScroll({ target: track, container: scrollRoot, offset: ['start start', 'end end'] });
+	const [chapter, setChapter] = useState(0);
+	useMotionValueEvent(p, 'change', (v) => setChapter(Math.min(N - 1, Math.max(0, Math.floor(v * N)))));
+	const scale = useFitScale(box);
+	const glow = useTransform(p, CHAPTERS.map((_, i) => at(i, 0.5)), CHAPTERS.map((c) => c.color));
+	const c = CHAPTERS[chapter];
+
+	return (
+		<>
+			<div ref={track} className="relative" style={{ height: `${N * 95}vh` }}>
+				<div className="sticky top-0 flex h-[100dvh] flex-col overflow-hidden lg:flex-row lg:items-center">
+					<motion.div style={{ backgroundColor: glow }} className="pointer-events-none absolute right-[15%] top-[20%] size-[28rem] rounded-full opacity-[0.16] blur-[120px]" />
+
+					{/* words */}
+					<div className="relative z-10 shrink-0 px-6 pt-20 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
+						<AnimatePresence mode="wait">
+							<motion.div key={chapter} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.35 }}>
+								<div className="relative">
+									<span
+										aria-hidden
+										className="pointer-events-none absolute -left-1 -top-10 select-none text-[6rem] font-medium leading-none text-transparent lg:-top-20 lg:text-[11rem]"
+										style={{ WebkitTextStroke: `1px ${c.color}55` }}
+									>
+										{String(chapter + 1).padStart(2, '0')}
+									</span>
+									<div className="font-label relative text-[11px]" style={{ color: c.color }}>{c.time}</div>
+									<h3 className="relative mt-3 text-[2rem] font-medium leading-[1.02] tracking-[-0.03em] text-white lg:text-[3.6rem]">
+										{c.title}
+										<br />
+										<span style={{ color: c.color }}>{c.accent}</span>
+									</h3>
+									<p className="relative mt-4 max-w-md text-sm leading-relaxed text-white/60 lg:text-base">{c.text}</p>
+								</div>
+							</motion.div>
+						</AnimatePresence>
+					</div>
+
+					{/* scene */}
+					<div ref={box} className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-6 lg:h-[78vh] lg:pr-[7vw]">
+						<div style={{ width: STAGE_W * scale, height: STAGE_H * scale }}>
+							<div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: STAGE_W, height: STAGE_H }}>
+								<Scene p={p} />
+							</div>
+						</div>
+					</div>
+
+					{/* progress rail */}
+					<div className="absolute right-3 top-1/2 z-10 hidden h-[50vh] -translate-y-1/2 lg:block">
+						<div className="relative h-full w-px bg-white/10">
+							<motion.div style={{ scaleY: p, backgroundColor: glow }} className="absolute inset-0 origin-top" />
+							{CHAPTERS.map((ch, i) => (
+								<span key={ch.time} className="absolute -left-[3px] size-[7px] rounded-full transition-colors duration-300" style={{ top: `${(i / (N - 1)) * 100}%`, background: i <= chapter ? ch.color : 'rgba(255,255,255,0.2)' }} />
+							))}
+						</div>
+					</div>
+
+					<div className="font-label absolute bottom-4 left-1/2 z-10 -translate-x-1/2 text-[10px] text-white/35 lg:left-[6vw] lg:translate-x-0">
+						{chapter === 0 ? 'Scroll to play the day' : `${chapter + 1} / ${N}`}
+					</div>
+				</div>
+			</div>
+
+			<div className="relative z-10 flex flex-col items-center gap-5 px-5 pb-10 pt-6 text-center">
+				<button type="button" onClick={onEnter} className="rounded-full bg-white px-7 py-3 text-sm font-medium text-black shadow-[0_0_30px_rgba(139,240,196,0.4)] transition-colors hover:bg-white/85">
+					Give me this team
+				</button>
+				<ShareRow />
+			</div>
+		</>
+	);
+}
