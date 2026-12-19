@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api-client';
 import type { AdminLogin, AdminOverviewData, AdminUserDetail, AdminUserRow } from '@/lib/api-client';
 import { formatRupees } from 'shared/pricing';
+import { WhatsAppLineAdmin } from '@/components/whatsapp-line-admin';
 
 const stamp = (sec: number | null): string =>
 	sec ? new Date(sec * 1000).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Never';
@@ -122,6 +123,8 @@ export default function Admin() {
 				))}
 				<Card label="Paying plans" value={overview.plans.reduce((n, p) => n + p.count, 0)} note={overview.plans.map((p) => `${p.plan} ${p.count}`).join(', ') || 'none yet'} />
 			</div>
+
+			<WhatsAppLineAdmin />
 
 			<div className="mt-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
 				<section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">

@@ -27,6 +27,61 @@ export function platformLine(env: Env): PlatformLine | null {
 	return phoneId && token && number ? { phoneId, token, number } : null;
 }
 
+export interface LineStatus {
+	/** Which of the four settings are present. */
+	settings: { phoneId: boolean; number: boolean; token: boolean; businessId: boolean; appSecret: boolean };
+	/** The number and business name Meta reports for the line, when the token works. */
+	displayNumber: string | null;
+	verifiedName: string | null;
+	/** True once Meta sends this line's messages to this site. */
+	connected: boolean;
+	webhookUrl: string;
+	error: string | null;
+}
+
+const webhookUrl = (env: Env): string => `https://${env.CUSTOM_DOMAIN}/api/anni/webhook`;
+
+/** Checks AlwaysBro's WhatsApp line: settings, the token, and where Meta sends its messages. */
+export async function lineStatus(env: Env): Promise<LineStatus> {
+	const v = vars(env);
+	const line = platformLine(env);
+	const businessId = v.ALWAYSBRO_WA_BUSINESS_ID?.trim();
+	const status: LineStatus = {
+		settings: { phoneId: Boolean(v.ALWAYSBRO_WA_PHONE_ID?.trim()), number: Boolean(v.ALWAYSBRO_WA_NUMBER?.trim()), token: Boolean(v.ALWAYSBRO_WA_TOKEN?.trim()), businessId: Boolean(businessId), appSecret: Boolean(v.META_APP_SECRET?.trim()) },
+		displayNumber: null,
+		verifiedName: null,
+		connected: false,
+		webhookUrl: webhookUrl(env),
+		error: null,
+	};
+	if (!line) return status;
+	try {
+		const phone = await graph<{ display_phone_number?: string; verified_name?: string }>(`${GRAPH}/${line.phoneId}?fields=display_phone_number,verified_name`, { headers: { authorization: `Bearer ${line.token}` } });
+		status.displayNumber = phone.display_phone_number ?? null;
+		status.verifiedName = phone.verified_name ?? null;
+		if (businessId) {
+			const apps = await graph<{ data?: Array<{ override_callback_uri?: string; whatsapp_business_api_data?: { id?: string } }> }>(`${GRAPH}/${businessId}/subscribed_apps`, { headers: { authorization: `Bearer ${line.token}` } });
+			status.connected = (apps.data ?? []).some((a) => a.override_callback_uri === status.webhookUrl);
+		}
+	} catch (error) {
+		status.error = error instanceof Error ? error.message : 'Meta did not answer';
+	}
+	return status;
+}
+
+/** Tells Meta to send this line's messages to this site (the live site or the test copy, whichever runs this). */
+export async function connectLine(env: Env, verifyToken: string): Promise<LineStatus> {
+	const line = platformLine(env);
+	const businessId = vars(env).ALWAYSBRO_WA_BUSINESS_ID?.trim();
+	if (!line || !businessId) throw new Error('Add the four WhatsApp settings first');
+	await graph(`${GRAPH}/${businessId}/subscribed_apps`, {
+		method: 'POST',
+		headers: { authorization: `Bearer ${line.token}`, 'content-type': 'application/json' },
+		body: JSON.stringify({ override_callback_uri: webhookUrl(env), verify_token: verifyToken }),
+	});
+	return lineStatus(env);
+}
+
 export interface OwnerWhatsApp {
 	/** Digits with country code, or null when none is saved. */
 	number: string | null;

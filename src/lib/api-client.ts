@@ -1635,6 +1635,14 @@ class ApiClient {
 		}
 	}
 
+	async getWhatsAppLine(): Promise<ApiResponse<WhatsAppLineStatus>> {
+		return this.request<WhatsAppLineStatus>('/api/admin/whatsapp-line', {}, true);
+	}
+
+	async connectWhatsAppLine(): Promise<ApiResponse<WhatsAppLineStatus>> {
+		return this.request<WhatsAppLineStatus>('/api/admin/whatsapp-line/connect', { method: 'POST' }, true);
+	}
+
 	async getOwnerWhatsApp(): Promise<ApiResponse<OwnerWhatsAppData>> {
 		return this.request<OwnerWhatsAppData>('/api/me/whatsapp', {}, true);
 	}
@@ -1753,6 +1761,7 @@ export type BillingStatusData = {
 	canLaunch: boolean;
 	founding: boolean;
 };
+export type WhatsAppLineStatus = { settings: { phoneId: boolean; number: boolean; token: boolean; businessId: boolean; appSecret: boolean }; displayNumber: string | null; verifiedName: string | null; connected: boolean; webhookUrl: string; error: string | null };
 export type OwnerWhatsAppData = { number: string | null; verified: boolean; available: boolean; chatLink: string | null; teamNumber: string | null };
 export type SpeechTranscript = { text: string; lang: string | null };
 export type FoundingStatusData = { limit: number; taken: number; left: number };

@@ -4,6 +4,9 @@ import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
 import { AdminOverview, AdminUserDetail, AdminUserRow, getOverview, buildAdminPreviewUrl, getUserDetail, isAdmin, listUsers, recentLogins, RecentLogin } from '../../../services/admin/adminStats';
 
+import { connectLine, lineStatus, type LineStatus } from '../../../services/troop/ownerWhatsApp';
+import { platformVerifyToken } from '../../../services/troop/anni';
+
 const NOT_FOUND = 'Not found';
 
 export class AdminController extends BaseController {
@@ -57,5 +60,19 @@ export class AdminController extends BaseController {
 			},
 			'Could not open the website',
 		);
+	}
+
+	static async whatsappLine(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<LineStatus>>> {
+		return this.guard(env, context, () => lineStatus(env), 'Could not check the WhatsApp line');
+	}
+
+	static async connectWhatsappLine(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<LineStatus>>> {
+		try {
+			if (!(await isAdmin(env, context.user!.id))) return AdminController.createErrorResponse<LineStatus>(NOT_FOUND, 404);
+			return AdminController.createSuccessResponse(await connectLine(env, await platformVerifyToken(env)));
+		} catch (error) {
+			this.logger.error('Could not connect the WhatsApp line', error);
+			return AdminController.createErrorResponse<LineStatus>(error instanceof Error ? error.message : 'Could not connect the WhatsApp line', 400);
+		}
 	}
 }
