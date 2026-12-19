@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, MotionConfig, motion, useInView } from 'framer-motion';
 import { Check, Heart, Lock, MapPin, MessageCircle, Star } from 'lucide-react';
+import { ShareRow } from './share-row';
 
 /* One small business, one day, six teammates. Each chapter adds to the same scene. */
 
@@ -276,10 +277,11 @@ export function LandingStory({ scrollRoot, onEnter }: { scrollRoot: RefObject<HT
 					{CHAPTERS.map((c, i) => (
 						<ChapterText key={c.kicker} chapter={c} index={i} root={scrollRoot} onActive={setActive} />
 					))}
-					<div className="pb-10">
+					<div className="flex flex-col items-start gap-4 pb-10">
 						<button type="button" onClick={onEnter} className="rounded-full bg-white px-6 py-3 text-sm font-medium text-black shadow-[0_0_30px_rgba(139,240,196,0.4)] transition-colors hover:bg-white/85">
 							Give me this team
 						</button>
+						<ShareRow className="!justify-start" />
 					</div>
 				</div>
 				<div className="hidden lg:block">

@@ -13,6 +13,7 @@ import { LandingNew } from './landing-sections/landing-new';
 import { FutureBackdrop } from './landing-sections/future-backdrop';
 import { LandingStory } from './landing-sections/landing-story';
 import { HeroCast } from './landing-sections/hero-cast';
+import { ShareRow } from './landing-sections/share-row';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingTeam } from './landing-sections/pricing-team';
 
@@ -237,6 +238,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 							<span className="text-future">Are you?</span>
 						</h2>
 						<button type="button" onClick={onEnter} className="mt-9 rounded-full bg-white px-7 py-3 text-sm font-medium text-black shadow-[0_0_30px_rgba(139,240,196,0.4)] transition-colors hover:bg-white/85">Get started free</button>
+						<ShareRow className="mt-8" />
 					</div>
 				</div>
 			</section>
