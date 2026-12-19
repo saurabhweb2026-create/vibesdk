@@ -4,6 +4,8 @@ import { getAgentStub } from '../../agents';
 import { checkUsageAndBalance } from '../rate-limit/usageChecker';
 import { GRAPH, graph } from '../meta/metaGraph';
 import { transcribe } from './stt';
+import { FILE_LIMITS, LIMITS_TEXT, mb, ownerFileUrl, readDocument, storeOwnerFile, type FileKind } from './ownerMedia';
+import type { ImageAttachment, SupportedImageMimeType } from '../../types/image-attachment';
 import { voiceTurn, type VoiceHistoryTurn } from './voice';
 
 interface PlatformLine {
@@ -45,6 +47,8 @@ async function ensureTables(env: Env): Promise<void> {
 		env.DB.prepare('CREATE INDEX IF NOT EXISTS owner_whatsapp_number ON owner_whatsapp (number)'),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS owner_wa_messages (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, role TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)'),
 		env.DB.prepare('CREATE INDEX IF NOT EXISTS owner_wa_messages_user ON owner_wa_messages (user_id, at)'),
+		env.DB.prepare('CREATE TABLE IF NOT EXISTS owner_wa_files (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, file_key TEXT NOT NULL, content TEXT NOT NULL DEFAULT \'\', used INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)'),
+		env.DB.prepare('CREATE INDEX IF NOT EXISTS owner_wa_files_user ON owner_wa_files (user_id, used, at)'),
 	]);
 	ready = true;
 }
@@ -109,13 +113,38 @@ export async function removeOwnerWhatsApp(env: Env, userId: string): Promise<voi
 
 /* ===================== messages from owners ===================== */
 
+interface IncomingMedia {
+	id?: string;
+	mime_type?: string;
+	caption?: string;
+	filename?: string;
+}
+
 export interface OwnerIncoming {
 	id: string;
 	from: string;
 	type?: string;
 	text?: { body?: string };
-	audio?: { id?: string; mime_type?: string };
+	audio?: IncomingMedia;
+	image?: IncomingMedia;
+	video?: IncomingMedia;
+	document?: IncomingMedia;
 }
+
+/** A file the owner sent, waiting for (or carrying) an instruction. */
+interface OwnerFile {
+	id: string;
+	kind: FileKind;
+	name: string;
+	mime: string;
+	fileKey: string;
+	content: string;
+}
+
+/** Files sent this long before an instruction still belong to it. */
+const FILE_WINDOW_MS = 30 * 60 * 1000;
+const MAX_FILES_PER_REQUEST = 5;
+const VISION_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 async function send(env: Env, line: PlatformLine, to: string, body: string): Promise<void> {
 	await graph(`${GRAPH}/${line.phoneId}/messages`, {
@@ -125,15 +154,75 @@ async function send(env: Env, line: PlatformLine, to: string, body: string): Pro
 	});
 }
 
-/** Downloads a voice note and writes down what was said. */
-async function voiceNoteText(env: Env, line: PlatformLine, mediaId: string): Promise<string> {
-	const meta = await graph<{ url?: string }>(`${GRAPH}/${mediaId}`, { headers: { authorization: `Bearer ${line.token}` } });
-	if (!meta.url) return '';
+class TooLarge extends Error {
+	constructor(readonly size: number, readonly kind: FileKind) {
+		super('too large');
+	}
+}
+
+/** Downloads a file from WhatsApp, refusing anything over the limit for its kind before fetching it. */
+async function download(line: PlatformLine, mediaId: string, kind: FileKind): Promise<{ bytes: Uint8Array; mime: string }> {
+	const meta = await graph<{ url?: string; mime_type?: string; file_size?: number }>(`${GRAPH}/${mediaId}`, { headers: { authorization: `Bearer ${line.token}` } });
+	if (!meta.url) throw new Error('No download address');
+	if ((meta.file_size ?? 0) > FILE_LIMITS[kind]) throw new TooLarge(meta.file_size ?? 0, kind);
 	const res = await fetch(meta.url, { headers: { authorization: `Bearer ${line.token}` } });
-	if (!res.ok) return '';
-	const audio = new Uint8Array(await res.arrayBuffer());
-	if (audio.length > 5_000_000) return '';
-	return (await transcribe(env, audio, null)).text;
+	if (!res.ok) throw new Error(`Download answered ${res.status}`);
+	const bytes = new Uint8Array(await res.arrayBuffer());
+	if (bytes.length > FILE_LIMITS[kind]) throw new TooLarge(bytes.length, kind);
+	return { bytes, mime: meta.mime_type ?? 'application/octet-stream' };
+}
+
+const KIND_WORD: Record<FileKind, string> = { image: 'photo', video: 'video', audio: 'audio file', document: 'document' };
+
+/** Keeps a photo, video or document and, for documents, reads what is written in it. */
+async function keepFile(env: Env, line: PlatformLine, userId: string, kind: FileKind, media: IncomingMedia): Promise<{ file: OwnerFile; note: string }> {
+	const { bytes, mime } = await download(line, media.id as string, kind);
+	const name = media.filename?.slice(0, 120) || `${KIND_WORD[kind]}`;
+	const fileKey = await storeOwnerFile(env, bytes, mime, name);
+	const read = kind === 'document' ? await readDocument(env, bytes, mime, name) : { text: '', note: '' };
+	const file: OwnerFile = { id: crypto.randomUUID(), kind, name, mime, fileKey, content: read.text };
+	await env.DB.prepare('INSERT INTO owner_wa_files (id, user_id, kind, name, mime, file_key, content, used, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8)')
+		.bind(file.id, userId, kind, name, mime, fileKey, read.text, Date.now())
+		.run();
+	return { file, note: read.note };
+}
+
+/** Files sent in the last half hour that no instruction has used yet. */
+async function waitingFiles(env: Env, userId: string): Promise<OwnerFile[]> {
+	const rows = await env.DB.prepare('SELECT id, kind, name, mime, file_key, content FROM owner_wa_files WHERE user_id = ?1 AND used = 0 AND at > ?2 ORDER BY at ASC LIMIT ?3')
+		.bind(userId, Date.now() - FILE_WINDOW_MS, MAX_FILES_PER_REQUEST)
+		.all<{ id: string; kind: FileKind; name: string; mime: string; file_key: string; content: string }>();
+	return rows.results.map((r) => ({ id: r.id, kind: r.kind, name: r.name, mime: r.mime, fileKey: r.file_key, content: r.content }));
+}
+
+async function markUsed(env: Env, files: OwnerFile[]): Promise<void> {
+	if (!files.length) return;
+	await env.DB.batch(files.map((f) => env.DB.prepare('UPDATE owner_wa_files SET used = 1 WHERE id = ?1').bind(f.id)));
+}
+
+/** How the files are described to the team, with their addresses and any words read from documents. */
+function describeFiles(env: Env, files: OwnerFile[]): string {
+	return files
+		.map((f, i) => {
+			const head = `File ${i + 1}: a ${KIND_WORD[f.kind]} "${f.name}" (${f.mime}) at ${ownerFileUrl(env, f.fileKey)}`;
+			return f.content ? `${head}\nWhat it says:\n${f.content}` : head;
+		})
+		.join('\n\n');
+}
+
+/** Photos the builder can look at, as well as use by address. */
+async function visionImages(env: Env, files: OwnerFile[]): Promise<ImageAttachment[]> {
+	const out: ImageAttachment[] = [];
+	for (const f of files) {
+		if (f.kind !== 'image' || !VISION_IMAGE_TYPES.includes(f.mime)) continue;
+		const stored = await env.VibecoderStore.get(`owner-file:${f.fileKey}`, 'arrayBuffer');
+		if (!stored) continue;
+		const bytes = new Uint8Array(stored);
+		let binary = '';
+		for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+		out.push({ id: f.id, filename: f.name, mimeType: f.mime as SupportedImageMimeType, base64Data: btoa(binary), size: bytes.length });
+	}
+	return out;
 }
 
 async function remember(env: Env, userId: string, role: 'user' | 'assistant', body: string, id: string = crypto.randomUUID()): Promise<boolean> {
@@ -155,7 +244,9 @@ async function latestSite(env: Env, userId: string, hint: string): Promise<{ id:
 const site = (env: Env, path: string): string => `https://${env.CUSTOM_DOMAIN}${path}`;
 
 /** Carries out what Bob decided, and returns the line to add to his reply. */
-async function carryOut(env: Env, userId: string, type: string, task: string): Promise<string> {
+async function carryOut(env: Env, userId: string, type: string, rawTask: string, files: OwnerFile[]): Promise<string> {
+	const attached = files.length ? `\n\nThe owner sent these files on WhatsApp. Use them as asked; photos and videos can be placed on the website using their address.\n${describeFiles(env, files)}` : '';
+	const task = rawTask + attached;
 	switch (type) {
 		case 'edit': {
 			const app = await latestSite(env, userId, '');
@@ -163,7 +254,9 @@ async function carryOut(env: Env, userId: string, type: string, task: string): P
 			const usage = await checkUsageAndBalance(env, userId);
 			if (!usage.allowed) return `I could not start the change: ${usage.reason ?? 'your limit is reached for now'}. Open ${site(env, `/chat/${app.id}`)} to see your options.`;
 			const agent = await getAgentStub(env, app.id);
-			await agent.handleUserInput(task);
+			const images = await visionImages(env, files);
+			await agent.handleUserInput(task, images.length ? images : undefined);
+			await markUsed(env, files);
 			return `Jack is working on "${app.title}" now. Watch it here: ${site(env, `/chat/${app.id}`)}`;
 		}
 		case 'open': {
@@ -171,9 +264,11 @@ async function carryOut(env: Env, userId: string, type: string, task: string): P
 			return app ? `Here it is: ${site(env, `/chat/${app.id}`)}` : `You have no website yet. Start one here: ${site(env, '/')}`;
 		}
 		case 'build':
-			return `Tap to start, Jack builds it from your words: ${site(env, `/?build=${encodeURIComponent(task)}`)}`;
+			await markUsed(env, files);
+			return `Tap to start, Jack builds it from your words: ${site(env, `/?build=${encodeURIComponent(task.slice(0, 1800))}`)}`;
 		case 'ads':
-			return `John is ready with your ad: ${site(env, `/john?say=${encodeURIComponent(task)}`)}`;
+			await markUsed(env, files);
+			return `John is ready with your ad: ${site(env, `/john?say=${encodeURIComponent(task.slice(0, 1800))}`)}`;
 		case 'support':
 			return `See how Maria answers it: ${site(env, `/jack?say=${encodeURIComponent(task)}`)}`;
 		case 'whatsapp':
@@ -195,8 +290,13 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 	let text = message.type === 'text' ? (message.text?.body ?? '').trim() : '';
 	if (message.type === 'audio' && message.audio?.id) {
 		try {
-			text = await voiceNoteText(env, line, message.audio.id);
+			const { bytes } = await download(line, message.audio.id, 'audio');
+			text = (await transcribe(env, bytes, null)).text;
 		} catch (error) {
+			if (error instanceof TooLarge) {
+				await send(env, line, from, `That voice note is ${mb(error.size)}. Please keep voice notes under ${mb(FILE_LIMITS.audio)}.`);
+				return;
+			}
 			console.error('Voice note failed', error instanceof Error ? error.message : error);
 		}
 		if (!text) {
@@ -219,17 +319,49 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 		await send(env, line, from, `Hi! This number is not linked to an AlwaysBro account yet. Open ${site(env, '/settings')} and add this WhatsApp number, then tap "Chat on WhatsApp" to link it.`);
 		return;
 	}
-	if (!text) {
-		await send(env, line, from, 'I can read text and voice notes. Please type or record what you need.');
+	const kind: FileKind | null = message.type === 'image' || message.type === 'video' || message.type === 'document' ? message.type : null;
+	const media = kind ? message[kind] : undefined;
+	if (kind && media?.id) {
+		if (!(await remember(env, owner.user_id, 'user', `[sent a ${KIND_WORD[kind]}]`, `wamid:${message.id}`))) return;
+		let note = '';
+		try {
+			note = (await keepFile(env, line, owner.user_id, kind, media)).note;
+		} catch (error) {
+			if (error instanceof TooLarge) {
+				await send(env, line, from, `That ${KIND_WORD[kind]} is ${mb(error.size)}, which is too big for me. Please send ${LIMITS_TEXT}.`);
+			} else {
+				console.error('File download failed', error instanceof Error ? error.message : error);
+				await send(env, line, from, `Sorry, I could not open that ${KIND_WORD[kind]}. Please send it again.`);
+			}
+			return;
+		}
+		const caption = media.caption?.trim() ?? '';
+		if (!caption) {
+			const ask = kind === 'document' ? 'Got your document. What should the team do with it? For example: "update my menu prices from this" or "add this brochure to my website".' : `Got your ${KIND_WORD[kind]}. What should the team do with it? For example: "put it on my homepage" or "make a post with it".`;
+			await send(env, line, from, note ? `${note}\n\n${ask}` : ask);
+			return;
+		}
+		text = caption;
+		if (note) await send(env, line, from, note);
+	} else if (message.type === 'sticker' || message.type === 'location' || message.type === 'contacts') {
+		await send(env, line, from, `I can read text, voice notes, ${LIMITS_TEXT}.`);
 		return;
+	} else {
+		if (!text) {
+			await send(env, line, from, `I can read text, voice notes, ${LIMITS_TEXT}.`);
+			return;
+		}
+		if (!(await remember(env, owner.user_id, 'user', text, `wamid:${message.id}`))) return;
 	}
-	if (!(await remember(env, owner.user_id, 'user', text, `wamid:${message.id}`))) return;
+
+	const files = await waitingFiles(env, owner.user_id);
+	const withFiles = files.length ? `${text}\n\n(The owner also sent ${files.length} file${files.length === 1 ? '' : 's'}: ${files.map((f) => `${KIND_WORD[f.kind]} "${f.name}"`).join(', ')}.)` : text;
 
 	try {
-		const turn = await voiceTurn(env, { text, history: await recentTurns(env, owner.user_id), speaker: 'bob', lang: '', page: 'WhatsApp chat' });
+		const turn = await voiceTurn(env, { text: withFiles, history: await recentTurns(env, owner.user_id), speaker: 'bob', lang: '', page: 'WhatsApp chat' });
 		let extra = '';
 		try {
-			extra = await carryOut(env, owner.user_id, turn.action.type, turn.action.task);
+			extra = await carryOut(env, owner.user_id, turn.action.type, turn.action.task, files);
 		} catch (error) {
 			console.error('WhatsApp action failed', error instanceof Error ? error.message : error);
 			extra = `I could not start that from here. Please open ${site(env, '/')} and try again.`;

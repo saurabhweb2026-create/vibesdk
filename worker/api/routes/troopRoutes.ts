@@ -4,6 +4,7 @@ import { TroopController } from '../controllers/troop/controller';
 import { DomainController } from '../controllers/domains/controller';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
+import { readOwnerFile } from '../../services/troop/ownerMedia';
 import { stopMorningNotes } from '../../services/troop/morning';
 import { scanSite } from '../../services/troop/scan';
 import { errorResponse } from '../responses';
@@ -76,6 +77,22 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		const media = await readMedia(c.env, c.req.param('key'));
 		if (!media) return c.notFound();
 		return new Response(media.body, { headers: { 'content-type': media.type, 'cache-control': 'public, max-age=86400' } });
+	});
+	// Files owners send on WhatsApp, at unguessable addresses so their websites can show them.
+	app.get('/api/owner-files/:key', setAuthLevel(AuthConfig.public), async (c) => {
+		const file = await readOwnerFile(c.env, c.req.param('key'));
+		if (!file) return c.notFound();
+		// Only pictures, video, audio and PDFs open in the browser; anything else downloads, so no file can run as a page here.
+		const inline = /^(image\/(jpeg|png|webp)|video\/|audio\/|application\/pdf$)/.test(file.type);
+		return new Response(file.body, {
+			headers: {
+				'content-type': inline ? file.type : 'application/octet-stream',
+				'content-disposition': inline ? 'inline' : 'attachment',
+				'content-security-policy': "sandbox; default-src 'none'",
+				'x-content-type-options': 'nosniff',
+				'cache-control': 'public, max-age=31536000, immutable',
+			},
+		});
 	});
 	app.get('/api/troop/morning-off', setAuthLevel(AuthConfig.public), async (c) => {
 		const done = await stopMorningNotes(c.env, c.req.query('u') ?? '', c.req.query('t') ?? '');
