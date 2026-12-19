@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Check, Clock, Sparkles } from 'lucide-react';
 import { CREDIT_COSTS, PLAN_SPECS, type PaidPlanId, type PlanSpec } from 'shared/pricing';
 import { apiClient, type FoundingStatusData } from '@/lib/api-client';
@@ -73,7 +73,7 @@ function FoundingOffer({ onClaim }: { onClaim: () => void }) {
 								<span className="text-white/55">of {limit} places left</span>
 							</div>
 							<div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-								<div className="h-full rounded-full bg-[var(--lp-accent)]" style={{ width: `${share}%` }} />
+								<div className="h-full rounded-full bg-[var(--lp-accent)]" style={{ width: `${Math.max(3, share)}%` }} />
 							</div>
 						</>
 					) : (
@@ -143,7 +143,7 @@ export function PricingTeam({ onChoose, onClaim }: PricingTeamProps) {
 						>
 							<div className="flex items-start justify-between gap-2">
 								<div>
-									<div className="font-label text-[10px] tracking-[0.18em]" style={{ color: plan.color }}>{plan.tag}</div>
+									<div className="lp-ink font-label text-[10px] tracking-[0.18em]" style={{ '--ink-d': plan.color, '--ink-l': `color-mix(in oklab, ${plan.color} 72%, black)` } as CSSProperties}>{plan.tag}</div>
 									<h3 className={`mt-1.5 font-medium leading-none tracking-[-0.025em] text-white transition-all duration-500 ${on ? 'text-4xl' : 'text-xl'}`}>{plan.name}</h3>
 								</div>
 								{best && on && <span className="font-label rounded-full bg-[#fbbf24] px-2.5 py-1 text-[9px] text-[#1a1203]">Best value</span>}
@@ -156,7 +156,7 @@ export function PricingTeam({ onChoose, onClaim }: PricingTeamProps) {
 							<div className={`relative z-10 mt-5 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${on ? 'max-h-[24rem] opacity-100' : 'max-h-0 opacity-0 lg:max-h-0'} max-lg:max-h-none max-lg:opacity-100`}>
 								<p className="max-w-[18rem] text-[15px] leading-snug text-white/80">{plan.headline}</p>
 								<ul className="mt-4 max-w-[19rem] space-y-2 text-sm text-white/65">
-									{plan.includes.map((line) => (
+									{plan.includes.filter((line) => !line.includes('₹')).map((line) => (
 										<li key={line} className="flex gap-2">
 											<Check className="mt-0.5 size-4 shrink-0" style={{ color: plan.color }} strokeWidth={3} />
 											<span>{line}</span>

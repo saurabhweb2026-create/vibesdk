@@ -19,7 +19,6 @@ import { ShareRow } from './landing-sections/share-row';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingTeam } from './landing-sections/pricing-team';
 
-const ACCENT = 'var(--lp-accent)';
 const TEAM_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
 const NAV: Array<[string, string]> = [
 	['#domain', 'Free domain'],
@@ -143,7 +142,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 					initial={reduce ? false : { opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.6 }}
-					className="relative mx-auto max-w-3xl px-4 pb-16 pt-14 text-center sm:px-5 sm:pb-20 sm:pt-24"
+					className="relative mx-auto max-w-4xl px-4 pb-16 pt-14 text-center sm:px-5 sm:pb-20 sm:pt-24"
 				>
 					<div className="mb-7 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pl-1.5 pr-4 backdrop-blur">
 						<span className="flex -space-x-2">
@@ -156,10 +155,10 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 							Free for the first 1,000 users
 						</span>
 					</div>
-					<h1 className="text-future text-[clamp(2.2rem,5.2vw,3.9rem)] font-medium leading-[1.06] tracking-[-0.02em]">
+					<h1 className="text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
 						Tell us about your business.
 						<br />
-						Your AI team <span style={{ color: ACCENT }}>does the rest.</span>
+						Your AI team <span className="text-future">does the rest.</span>
 					</h1>
 					<p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
 						We make your website, give you your own .com, post on Instagram and Facebook, reply to your customers and bring you new ones. No tech skills needed.
