@@ -155,7 +155,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 							6 AI helpers for your business
 						</span>
 					</div>
-					<h1 className="text-future text-[clamp(2.4rem,6.5vw,4.6rem)] font-medium leading-[1.05] tracking-[-0.02em]">
+					<h1 className="text-future text-[clamp(2.2rem,5.2vw,3.9rem)] font-medium leading-[1.06] tracking-[-0.02em]">
 						Tell us about your business.
 						<br />
 						Your AI team <span style={{ color: ACCENT }}>does the rest.</span>

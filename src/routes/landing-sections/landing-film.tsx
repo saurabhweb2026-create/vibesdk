@@ -29,6 +29,8 @@ const CHAPTERS: Chapter[] = [
 	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Six teammates, one day, zero hiring.', color: '#8bf0c4' },
 ];
 const N = CHAPTERS.length;
+/** A teammate colour made readable on the page: darkened in the light theme, as is in the dark one. */
+const inkOf = (color: string) => `color-mix(in oklab, ${color} 62%, var(--color-white))`;
 /** Start of chapter i on the 0..1 play head. */
 const at = (i: number, within = 0) => (i + within) / N;
 
@@ -333,11 +335,11 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 										>
 											{String(i + 1).padStart(2, '0')}
 										</span>
-										<div className="font-label relative text-[11px]" style={{ color: ch.color }}>{ch.time}</div>
+										<div className="font-label relative text-[11px]" style={{ color: inkOf(ch.color) }}>{ch.time}</div>
 										<h3 className="relative mt-3 text-[2rem] font-medium leading-[1.02] tracking-[-0.03em] text-white lg:text-[3.6rem]">
 											{ch.title}
 											<br />
-											<span style={{ color: ch.color }}>{ch.accent}</span>
+											<span style={{ color: inkOf(ch.color) }}>{ch.accent}</span>
 										</h3>
 										<p className="relative mt-4 max-w-md text-sm leading-relaxed text-white/60 lg:text-base">{ch.text}</p>
 									</div>
