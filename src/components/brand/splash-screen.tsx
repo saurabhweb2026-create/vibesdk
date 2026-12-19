@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { MandalaField } from './mandala-field';
 import { BrandLogo } from './brand-mark';
-import { WavingCharacter } from './waving-character';
+import { GuestCharacter, WavingCharacter } from './waving-character';
 
 const LEAD = 'When you ask your team,';
 const QUESTION = 'Are you available?...';
@@ -111,11 +111,13 @@ export function SplashScreen() {
 								<span className="text-5xl font-medium tracking-[-0.025em] sm:text-7xl">
 									always<span className="text-[#5b8dff]">bro</span>
 								</span>
-								<div className="mt-2 flex items-end gap-4 sm:gap-8">
-									<WavingCharacter person="jack" color="#3b82f6" className="h-40 sm:h-56" />
-									<WavingCharacter person="john" color="#ec4899" className="h-40 sm:h-56" delay={0.3} />
-									<WavingCharacter person="maria" color="#14b8a6" className="h-40 sm:h-56" delay={0.6} />
-									<WavingCharacter person="anni" color="#22c55e" className="h-40 sm:h-56" delay={0.9} />
+								<div className="mt-2 flex items-end gap-1.5 sm:gap-6">
+									<WavingCharacter person="jack" color="#3b82f6" className="h-28 sm:h-56" />
+									<WavingCharacter person="john" color="#ec4899" className="h-28 sm:h-56" delay={0.3} />
+									<WavingCharacter person="maria" color="#14b8a6" className="h-28 sm:h-56" delay={0.6} />
+									<WavingCharacter person="anni" color="#22c55e" className="h-28 sm:h-56" delay={0.9} />
+									<GuestCharacter person="leo" color="#f59e0b" className="h-28 sm:h-56" delay={1.2} />
+									<GuestCharacter person="rita" color="#a78bfa" className="h-28 sm:h-56" delay={1.5} />
 								</div>
 							</motion.div>
 						)}
