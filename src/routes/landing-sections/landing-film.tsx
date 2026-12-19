@@ -315,14 +315,14 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 					<motion.div style={{ backgroundColor: glow }} className="pointer-events-none absolute right-[15%] top-[20%] size-[28rem] rounded-full opacity-[0.16] blur-[120px]" />
 
 					{/* words */}
-					<div className="relative z-10 shrink-0 px-6 pt-20 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
+					<div className="relative z-10 shrink-0 px-6 pt-24 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
 						{/* every chapter is rendered; only the current one is shown, so fast scrolling never leaves a gap */}
 						<div className="relative h-[13.5rem] lg:h-[22rem]">
 							{CHAPTERS.map((ch, i) => (
 								<div
 									key={ch.time}
 									aria-hidden={i !== chapter}
-									className={`absolute inset-x-0 top-0 transition-all duration-500 ease-out lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+									className={`absolute inset-x-0 top-0 transition-all ease-out lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? 'opacity-100 delay-100 duration-400' : 'pointer-events-none opacity-0 duration-150'}`}
 									style={{ translate: i === chapter ? '0 0' : i < chapter ? '0 -24px' : '0 24px' }}
 								>
 									<div className="relative">
