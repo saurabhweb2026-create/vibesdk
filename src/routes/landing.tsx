@@ -7,11 +7,8 @@ import { Bunting } from '@/components/brand/indian-skyline';
 import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
-import { LandingCrew } from './landing-sections/landing-crew';
 import { LandingShowcase } from './landing-sections/landing-showcase';
 import { LandingDomain, LandingNew } from './landing-sections/landing-new';
-import { Moon, Sun } from 'lucide-react';
-import { useTheme } from '@/contexts/theme-context';
 import { FutureBackdrop } from './landing-sections/future-backdrop';
 import { LandingFilm } from './landing-sections/landing-film';
 import { HeroCast } from './landing-sections/hero-cast';
@@ -23,7 +20,6 @@ const TEAM_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
 const NAV: Array<[string, string]> = [
 	['#domain', 'Free domain'],
 	['#how', 'How it works'],
-	['#team', 'Your team'],
 	['#plans', 'Pricing'],
 	['#faq', 'FAQ'],
 ];
@@ -73,7 +69,6 @@ function useCoverFlag() {
 export default function Landing({ onEnter }: { onEnter: () => void }) {
 	useCoverFlag();
 	const reduce = useReducedMotion();
-	const { resolvedTheme: mode, setTheme } = useTheme();
 	const { showAuthModal } = useAuthModal();
 	const [prompt, setPrompt] = useState('');
 	const [open, setOpen] = useState<number | null>(0);
@@ -101,7 +96,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	const signIn = () => showAuthModal('Sign in to meet your team', onEnter);
 
 	return (
-		<div ref={scrollRef} data-mode={mode} className="lp fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[var(--lp-bg)] text-white">
+		<div ref={scrollRef} data-mode="light" className="lp fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[var(--lp-bg)] text-white">
 			<FutureBackdrop />
 			<a href="#domain" className="relative z-30 block border-b border-white/[0.06] bg-gradient-to-r from-[#3b82f6]/20 via-[#8bf0c4]/30 to-[#a78bfa]/20 px-4 py-2 text-center text-xs font-medium text-white/85 transition-colors hover:text-white sm:text-sm">
 				<span className="font-label mr-2 rounded-full bg-[#8bf0c4] px-2 py-0.5 text-[9px] text-[#04120c]">NEW</span>
@@ -119,14 +114,6 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						))}
 					</nav>
 					<div className="flex items-center gap-1 sm:gap-2">
-						<button
-							type="button"
-							onClick={() => setTheme(mode === 'dark' ? 'light' : 'dark')}
-							aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-							className="flex size-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-colors hover:text-white"
-						>
-							{mode === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-						</button>
 						<button type="button" onClick={signIn} className="rounded-full px-2.5 py-2 text-sm text-white/70 transition-colors hover:text-white sm:px-4">Sign in</button>
 						<button type="button" onClick={onEnter} className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-medium text-black shadow-[0_0_24px_rgba(139,240,196,0.3)] transition-colors hover:bg-white/85 sm:px-5">Get started</button>
 					</div>
@@ -198,11 +185,6 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 			<section id="how" className="relative z-10 pt-12">
 				<SectionHead label="How it works" before="A day in Priya's bakery," accent="run by her AI team" text="Scroll down slowly and watch each helper do their part." />
 				<LandingFilm scrollRoot={scrollRef} onEnter={onEnter} />
-			</section>
-
-			<section id="team" className="relative z-10 py-24">
-				<SectionHead label="Meet your team" before="Six helpers." accent="Tap one to see them work." text="Each one has a single job and does it every day, without being asked twice." />
-				<LandingCrew />
 			</section>
 
 			<section id="new" className="relative z-10 py-24">
@@ -286,7 +268,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								<span className="font-label text-xs text-[#8a5a12]">PRODUCT</span>
 								<a href="#domain" className="hover:text-black">Free domain</a>
 								<a href="#how" className="hover:text-black">How it works</a>
-								<a href="#team" className="hover:text-black">Your team</a>
+								<a href="#plans" className="hover:text-black">Your team</a>
 								<a href="#new" className="hover:text-black">Also new</a>
 								<a href="#templates" className="hover:text-black">Templates</a>
 								<a href="#plans" className="hover:text-black">Pricing</a>

@@ -18,7 +18,7 @@ export function HeroCast() {
 			{CAST.map((c, i) => (
 				<motion.a
 					key={c.id}
-					href="#team"
+					href="#plans"
 					aria-label={`${c.name}, ${c.job}`}
 					className="group relative flex flex-col items-center"
 					initial={reduce ? false : { opacity: 0, y: 80 }}
