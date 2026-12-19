@@ -5,7 +5,7 @@ export function FutureBackdrop() {
 			<div
 				className="absolute inset-0 opacity-[0.07]"
 				style={{
-					backgroundImage: 'linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)',
+					backgroundImage: 'linear-gradient(var(--lp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--lp-grid) 1px, transparent 1px)',
 					backgroundSize: '56px 56px',
 					maskImage: 'radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%)',
 					WebkitMaskImage: 'radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%)',

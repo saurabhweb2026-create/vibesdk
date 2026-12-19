@@ -5,7 +5,7 @@ function ThemeCard({ theme, onPick }: { theme: SiteTheme; onPick: (id: string) =
 	return (
 		<div className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] text-left transition-all hover:-translate-y-1 hover:border-white/30 sm:w-80">
 			<img src={`/themes/thumbs/${theme.id}.webp`} alt={`${theme.name} theme`} loading="lazy" draggable={false} className="aspect-[3/2] w-full object-cover object-top transition-transform duration-700 group-hover:scale-105" />
-			<span className="font-label absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[9px] text-[#8bf0c4] backdrop-blur">Motion</span>
+			<span className="font-label absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[9px] text-[var(--lp-accent)] backdrop-blur">Motion</span>
 			<a
 				href={`/themes/${theme.id}/`}
 				target="_blank"

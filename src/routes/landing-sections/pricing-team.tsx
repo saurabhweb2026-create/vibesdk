@@ -63,8 +63,8 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 							}}
 							className={`group relative flex min-h-[26rem] cursor-pointer flex-col overflow-hidden rounded-2xl p-5 max-lg:pb-36 sm:p-6 sm:max-lg:pb-36 outline-none transition-[flex-grow,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-white/60 lg:min-h-0 lg:flex-1 lg:basis-0 ${on ? 'lg:flex-[3.1]' : 'lg:flex-[1] hover:bg-white/[0.06]'}`}
 							style={{
-								background: on ? `linear-gradient(165deg, ${plan.color}33, rgba(255,255,255,0.03) 60%)` : 'rgba(255,255,255,0.03)',
-								boxShadow: on ? `inset 0 0 0 1px ${plan.color}88, 0 0 40px ${plan.color}22` : 'inset 0 0 0 1px rgba(255,255,255,0.08)',
+								background: on ? `linear-gradient(165deg, ${plan.color}33, color-mix(in oklab, var(--color-white) 3%, transparent) 60%)` : 'color-mix(in oklab, var(--color-white) 3%, transparent)',
+								boxShadow: on ? `inset 0 0 0 1px ${plan.color}88, 0 0 40px ${plan.color}22` : 'inset 0 0 0 1px color-mix(in oklab, var(--color-white) 10%, transparent)',
 							}}
 						>
 							<div className="flex items-start justify-between gap-2">
@@ -72,7 +72,7 @@ export function PricingTeam({ onChoose }: PricingTeamProps) {
 									<div className="font-label text-[10px] tracking-[0.18em]" style={{ color: plan.color }}>{plan.tag}</div>
 									<h3 className={`mt-1.5 font-medium leading-none tracking-[-0.025em] text-white transition-all duration-500 ${on ? 'text-4xl' : 'text-xl'}`}>{plan.name}</h3>
 								</div>
-								{best && on && <span className="font-label rounded-full bg-[#fbbf24] px-2.5 py-1 text-[9px] text-black">Best value</span>}
+								{best && on && <span className="font-label rounded-full bg-[#fbbf24] px-2.5 py-1 text-[9px] text-[#1a1203]">Best value</span>}
 							</div>
 							<div className="mt-3 flex items-baseline gap-1">
 								<span className={`font-medium leading-none tracking-[-0.025em] text-white transition-all duration-500 ${on ? 'text-6xl' : 'text-3xl'}`}>{formatRupees(plan.priceInr)}</span>

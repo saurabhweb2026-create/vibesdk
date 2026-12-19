@@ -34,7 +34,7 @@ export function ShareRow({ className = '' }: { className?: string }) {
 				href={`https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${SHARE_URL}`)}`}
 				target="_blank"
 				rel="noreferrer"
-				className="rounded-full bg-[#25d366] px-4 py-2 text-sm font-medium text-black transition-transform hover:scale-[1.03]"
+				className="rounded-full bg-[#25d366] px-4 py-2 text-sm font-medium text-[#03170a] transition-transform hover:scale-[1.03]"
 			>
 				Send on WhatsApp
 			</a>
@@ -44,7 +44,7 @@ export function ShareRow({ className = '' }: { className?: string }) {
 				</button>
 			)}
 			<button type="button" onClick={() => void copy()} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 hover:text-white">
-				{copied ? <Check className="size-4 text-[#8bf0c4]" /> : <Link2 className="size-4" />}
+				{copied ? <Check className="size-4 text-[var(--lp-accent)]" /> : <Link2 className="size-4" />}
 				{copied ? 'Copied' : 'Copy link'}
 			</button>
 		</div>

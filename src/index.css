@@ -819,3 +819,44 @@ body.voice-split #root {
 .ib-scene {
 	container-type: size;
 }
+
+/* Landing page themes. The page is written with white-on-dark utilities; in light mode the two
+   base colours swap, so every text-white/bg-white/border-white utility flips with it. */
+.lp {
+	--lp-bg: #05060a;
+	--lp-surface: #0a0b11;
+	--lp-card: #101114;
+	--lp-accent: #8bf0c4;
+	--lp-grid: rgba(255, 255, 255, 0.9);
+	--lp-silk: 0.7;
+	color-scheme: dark;
+}
+.lp[data-mode='light'] {
+	--color-white: #0c1018;
+	--color-black: #ffffff;
+	--lp-bg: #f6f7fb;
+	--lp-surface: #ffffff;
+	--lp-card: #ffffff;
+	--lp-accent: #0b8a5e;
+	--lp-grid: rgba(15, 23, 42, 0.55);
+	--lp-silk: 0.35;
+	color-scheme: light;
+}
+/* Product screens stay dark in both themes, like screenshots of the app. */
+.lp .lp-dark {
+	--color-white: #ffffff;
+	--color-black: #000000;
+	--lp-bg: #05060a;
+	--lp-surface: #0a0b11;
+	--lp-card: #101114;
+	--lp-accent: #8bf0c4;
+	color-scheme: dark;
+}
+/* Parts with their own fixed palette (the cream footer). */
+.lp .lp-keep {
+	--color-white: #ffffff;
+	--color-black: #000000;
+}
+.lp[data-mode='light'] .lp-card-shadow {
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.12);
+}

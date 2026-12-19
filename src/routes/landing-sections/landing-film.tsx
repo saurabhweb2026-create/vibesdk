@@ -122,7 +122,7 @@ function Scene({ p }: { p: MotionValue<number> }) {
 	const report = useShow(p, at(7, 0.1), at(7, 0.3));
 
 	return (
-		<div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[radial-gradient(ellipse_at_50%_0%,#141826,#07080c_70%)]" style={{ width: STAGE_W, height: STAGE_H }}>
+		<div className="lp-dark relative overflow-hidden rounded-[1.75rem] shadow-2xl border border-white/10 bg-[radial-gradient(ellipse_at_50%_0%,#141826,#07080c_70%)]" style={{ width: STAGE_W, height: STAGE_H }}>
 			<div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
 
 			<motion.div style={{ scale: camera }} className="absolute inset-0 origin-[40%_35%]">

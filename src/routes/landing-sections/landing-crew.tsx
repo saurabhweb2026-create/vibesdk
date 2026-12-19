@@ -89,7 +89,7 @@ export function LandingCrew() {
 									<span className="flex items-center gap-2">
 										<span className="size-2.5 rounded-full" style={{ background: m.color, opacity: on ? 1 : 0.4 }} />
 										<span className={`text-[1.6rem] font-medium leading-none tracking-[-0.025em] transition-colors ${on ? 'text-white' : 'text-white/40'}`}>{m.name}</span>
-										{m.isNew && <span className="font-label rounded-full px-2 py-0.5 text-[9px] text-black" style={{ background: m.color }}>NEW</span>}
+										{m.isNew && <span className="font-label rounded-full px-2 py-0.5 text-[9px] text-[#04120c]" style={{ background: m.color }}>NEW</span>}
 									</span>
 									<span className={`text-sm transition-colors sm:text-base ${on ? 'text-white/65' : 'text-white/35'}`}>{m.role}</span>
 								</span>
@@ -110,7 +110,7 @@ export function LandingCrew() {
 					);
 				})}
 			</div>
-			<div className="h-[30rem] w-full min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#07080c] p-1.5 shadow-[0_0_60px_rgba(139,240,196,0.06)]">
+			<div className="h-[30rem] w-full min-w-0 overflow-hidden lp-dark rounded-2xl border border-white/10 bg-[#07080c] p-1.5 shadow-[0_0_60px_rgba(139,240,196,0.06)]">
 				<AnimatePresence mode="wait">
 					<motion.div key={CREW[active].id} className="h-full w-full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
 						<Visual onInteract={() => setTaken(true)} />
