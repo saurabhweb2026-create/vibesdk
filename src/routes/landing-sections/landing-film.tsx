@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { Check, Heart, Lock, MapPin, MessageCircle, Star } from 'lucide-react';
 import { ShareRow } from './share-row';
 
@@ -296,9 +296,15 @@ function useFitScale(box: RefObject<HTMLDivElement | null>) {
 export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTMLElement | null>; onEnter: () => void }) {
 	const track = useRef<HTMLDivElement>(null);
 	const box = useRef<HTMLDivElement>(null);
-	const { scrollYProgress: p } = useScroll({ target: track, container: scrollRoot, offset: ['start start', 'end end'] });
+	const { scrollYProgress } = useScroll({ target: track, container: scrollRoot, offset: ['start start', 'end end'] });
+	// A plain copy of the scroll progress: the browser's scroll-linked shortcut mis-maps
+	// effects whose keyframes start part-way through, so every effect reads from this instead.
+	const p = useMotionValue(0);
 	const [chapter, setChapter] = useState(0);
-	useMotionValueEvent(p, 'change', (v) => setChapter(Math.min(N - 1, Math.max(0, Math.floor(v * N)))));
+	useMotionValueEvent(scrollYProgress, 'change', (v) => {
+		p.set(v);
+		setChapter(Math.min(N - 1, Math.max(0, Math.floor(v * N))));
+	});
 	const scale = useFitScale(box);
 	const glow = useTransform(p, CHAPTERS.map((_, i) => at(i, 0.5)), CHAPTERS.map((c) => c.color));
 	const c = CHAPTERS[chapter];
@@ -334,7 +340,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 					</div>
 
 					{/* scene */}
-					<div ref={box} className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-6 lg:h-[78vh] lg:pr-[7vw]">
+					<div ref={box} className="relative z-10 flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pb-6 lg:h-[78vh] lg:pr-[7vw]">
 						<div style={{ width: STAGE_W * scale, height: STAGE_H * scale }}>
 							<div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: STAGE_W, height: STAGE_H }}>
 								<Scene p={p} />
