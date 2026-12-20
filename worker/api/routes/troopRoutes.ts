@@ -16,6 +16,7 @@ import { GrowthController } from '../controllers/growth/controller';
 import { TeamController } from '../controllers/team/controller';
 import { VoiceController } from '../controllers/voice/controller';
 import { OwnerWhatsAppController } from '../controllers/ownerWhatsApp/controller';
+import { UploadsController } from '../controllers/uploads/controller';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
 import { LANGUAGES, isSpeaker, type Speaker } from '../../services/troop/voice';
 import { adaptController } from '../honoAdapter';
@@ -125,6 +126,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/anni/chats/:id/reply', setAuthLevel(AuthConfig.authenticated), adaptController(AnniController, AnniController.reply));
 	app.post('/api/plan/:appId/caption', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.caption));
 	app.post('/api/plan/:appId/edit-options', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.editOptions));
+	app.post('/api/plan/:appId/edit-request', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.editRequest));
 	app.get('/api/plan/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.get));
 	app.post('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.learn));
 	app.put('/api/plan/:appId/brand', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.saveBrand));
@@ -146,6 +148,8 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 			return c.json({ success: false, error: { message: 'The studio voice is busy' } }, 502);
 		}
 	});
+	app.get('/api/uploads/config', setAuthLevel(AuthConfig.public), adaptController(UploadsController, UploadsController.config));
+	app.post('/api/uploads/read', setAuthLevel(AuthConfig.authenticated), adaptController(UploadsController, UploadsController.read));
 	app.get('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.get));
 	app.post('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.save));
 	app.delete('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.remove));

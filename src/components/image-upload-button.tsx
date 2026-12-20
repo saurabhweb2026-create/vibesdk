@@ -1,69 +1,42 @@
-import { useRef, type ChangeEvent } from 'react';
-import { SUPPORTED_IMAGE_MIME_TYPES } from '@/api-types';
-import { ImageIcon } from '@phosphor-icons/react';
+import { SUPPORTED_IMAGE_MIME_TYPES, MAX_IMAGE_SIZE_BYTES } from '@/api-types';
+import { PaperclipIcon } from '@phosphor-icons/react';
 import { Button } from '@cloudflare/kumo';
+import { UploadSourceMenu } from '@/components/upload-sources';
+import { DOCUMENT_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/upload-sources';
 
 export interface ImageUploadButtonProps {
 	onFilesSelected: (files: File[]) => void;
+	/** Documents whose words should be read into the request. Leave out to take pictures only. */
+	onDocumentsSelected?: (files: File[]) => void;
 	disabled?: boolean;
 	multiple?: boolean;
 	className?: string;
 	iconClassName?: string;
 }
 
-/**
- * Button component for uploading images
- */
-export function ImageUploadButton({
-	onFilesSelected,
-	disabled = false,
-	multiple = true,
-	className = '',
-}: ImageUploadButtonProps) {
-	const fileInputRef = useRef<HTMLInputElement>(null);
-
-	const handleClick = () => {
-		fileInputRef.current?.click();
-	};
-
-	const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const files = Array.from(e.target.files || []);
-		if (files.length > 0) {
-			onFilesSelected(files);
-		}
-		// Reset input so the same file can be selected again
-		if (fileInputRef.current) {
-			fileInputRef.current.value = '';
-		}
-	};
-
+/** The attach button of the prompt box: pictures from this device, the camera or Google Drive, and documents. */
+export function ImageUploadButton({ onFilesSelected, onDocumentsSelected, disabled = false, multiple = true, className = '' }: ImageUploadButtonProps) {
 	return (
-		<>
-			<input
-				ref={fileInputRef}
-				type="file"
-				accept={SUPPORTED_IMAGE_MIME_TYPES.join(',')}
-				multiple={multiple}
-				onChange={handleFileChange}
-				className="hidden"
-				disabled={disabled}
-			/>
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				shape="square"
-				onClick={handleClick}
-				disabled={disabled}
-				className={className}
-				aria-label="Upload image"
-				title="Upload image (PNG, JPEG, WEBP, HEIC, HEIF)"
-			>
-				<ImageIcon
-					weight="duotone"
-					className="text-kumo-subtle size-4.5"
-				/>
-			</Button>
-		</>
+		<UploadSourceMenu
+			rules={{ accept: SUPPORTED_IMAGE_MIME_TYPES, maxBytes: MAX_IMAGE_SIZE_BYTES, multiple }}
+			onFiles={onFilesSelected}
+			disabled={disabled}
+			extra={onDocumentsSelected ? { label: 'Document (PDF, Word, Excel, PowerPoint)', rules: { accept: DOCUMENT_TYPES, maxBytes: MAX_DOCUMENT_BYTES, multiple: false }, onFiles: onDocumentsSelected } : undefined}
+			trigger={(open) => (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					shape="square"
+					onClick={open}
+					disabled={disabled}
+					className={className}
+					aria-label="Attach a picture or document"
+					title="Attach a picture or document"
+				>
+					<PaperclipIcon weight="duotone" className="text-kumo-subtle size-4.5" />
+				</Button>
+			)}
+		/>
 	);
 }

@@ -1473,6 +1473,13 @@ class ApiClient {
 		return this.request<{ caption: string; headline: string; cta: string }>(`/api/plan/${encodeURIComponent(appId)}/caption`, { method: 'POST', body: { note } });
 	}
 
+	async requestEdit(
+		appId: string,
+		body: { kind: 'image' | 'video'; instruction: string; seconds: number; image?: string; width?: number; height?: number },
+	): Promise<ApiResponse<EditRequestResult>> {
+		return this.request<EditRequestResult>(`/api/plan/${encodeURIComponent(appId)}/edit-request`, { method: 'POST', body });
+	}
+
 	async suggestEdits(appId: string, facts: EditFacts): Promise<ApiResponse<EditPlan>> {
 		return this.request<EditPlan>(`/api/plan/${encodeURIComponent(appId)}/edit-options`, { method: 'POST', body: facts });
 	}
@@ -1656,6 +1663,16 @@ class ApiClient {
 	}
 
 	/** Sends one recorded request (WAV) and returns what was said. */
+	/** Which extra upload sources this site has set up. */
+	async getUploadConfig(): Promise<ApiResponse<UploadConfigData>> {
+		return this.request<UploadConfigData>('/api/uploads/config', { method: 'GET' }, true);
+	}
+
+	/** Reads the words from a document the user attached. */
+	async readUpload(file: File): Promise<ApiResponse<DocumentTextData>> {
+		return this.request<DocumentTextData>('/api/uploads/read', { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
+	}
+
 	async transcribeSpeech(audio: Blob, lang = ''): Promise<ApiResponse<SpeechTranscript>> {
 		const query = lang ? `?lang=${encodeURIComponent(lang)}` : '';
 		return this.request<SpeechTranscript>(`/api/voice/transcribe${query}`, { method: 'POST', body: audio, headers: { 'Content-Type': 'audio/wav' } }, true);
@@ -1846,6 +1863,21 @@ export type MetaStatus = { configured: boolean; connected: boolean; pageName: st
 export type EditMethodId = 'reshape' | 'look' | 'text' | 'trim' | 'mute' | 'caption';
 export type EditOption = { id: EditMethodId; label: string; what: string; why: string; recommended: boolean };
 export type EditPlan = { greeting: string; options: EditOption[] };
+export type UploadConfigData = { drive: { clientId: string; apiKey: string; appId: string } | null };
+export type DocumentTextData = { name: string; text: string; note: string };
+
+/** What John will do for a request typed or spoken in the upload studio; `image` is the AI-edited photo when there is one. */
+export type EditRequestResult = {
+	reply: string;
+	shape: 'square' | 'portrait' | 'story' | null;
+	look: 'bright' | 'warm' | 'cool' | 'mono' | 'vivid' | null;
+	headline: string | null;
+	cta: string | null;
+	trim: { start: number; end: number } | null;
+	mute: boolean;
+	aiEdit: string | null;
+	image: string | null;
+};
 export type EditFacts = { kind: 'image' | 'video'; note: string; width: number; height: number; seconds: number };
 export type OnboardingData = { onboarded: boolean; need: string; agents: AgentId[]; trials: Partial<Record<AgentId, number>>; recommended: string[] };
 export type MetaAdRow = { id: string; appId: string; message: string; dailyBudget: number; days: number; status: 'active' | 'failed'; campaignId: string | null; error: string | null; createdAt: number };

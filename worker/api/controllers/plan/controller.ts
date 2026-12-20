@@ -4,7 +4,7 @@ import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
 import { addBusiness, canUseTroop, getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import type { MetaTarget } from '../../../services/meta/metaService';
-import { suggestEdits, type EditPlan, type MediaKind } from '../../../services/troop/editSkill';
+import { aiEditPhoto, MAX_EDIT_IMAGE_BYTES, planEditRequest, suggestEdits, type EditPlan, type EditRequestPlan, type MediaKind } from '../../../services/troop/editSkill';
 import { approvePlanItem, editPlanItem, getBrand, learnBrand, listPlan, planMonth, remakePlanItem, saveBrandEdits, siteLink, writeCaption, type Brand, type PlanItem, type WrittenCaption } from '../../../services/troop/plan';
 
 export interface PlanData {
@@ -17,6 +17,7 @@ export interface PlanData {
 const TARGETS: MetaTarget[] = ['facebook', 'instagram', 'both'];
 const PLANS_PER_DAY = 6;
 const REMAKES_PER_DAY = 60;
+const PHOTO_EDITS_PER_DAY = 25;
 
 export class PlanController extends BaseController {
 	static logger = createLogger('PlanController');
@@ -131,6 +132,28 @@ export class PlanController extends BaseController {
 			const dim = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
 			return suggestEdits(env, site, await getBrand(env, userId, site.id), { kind, note: String(body.note ?? ''), width: dim(body.width), height: dim(body.height), seconds: dim(body.seconds) });
 		}, 'John could not look at that upload');
+	}
+
+	/** The owner says what to change; John maps it to quick edits and, for photos, makes an AI edit. */
+	static async editRequest(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<EditRequestPlan & { image: string | null }>>> {
+		return this.handle(context, async (userId) => {
+			await this.owned(env, userId, context.pathParams?.appId ?? '');
+			const body = (await request.json().catch(() => ({}))) as { kind?: string; instruction?: string; seconds?: number; image?: string; width?: number; height?: number };
+			const instruction = String(body.instruction ?? '').trim();
+			if (instruction.length < 2) throw new Error('Tell John what to change');
+			if (!(await takeUsage(env, `edit-request:${userId}`, 80))) throw new Error('John has made enough changes for today. Please try again tomorrow.');
+			const kind: MediaKind = body.kind === 'video' ? 'video' : 'image';
+			const plan = await planEditRequest(env, kind, instruction, Number(body.seconds) || 0);
+			if (kind !== 'image' || !plan.aiEdit) return { ...plan, image: null };
+
+			const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(body.image ?? ''));
+			if (!match) throw new Error('Send the photo again so John can change it');
+			const photo = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+			if (photo.byteLength > MAX_EDIT_IMAGE_BYTES) throw new Error('That photo is too large for John to change. Please use a smaller one.');
+			if (!(await takeUsage(env, `photo-edit:${userId}`, PHOTO_EDITS_PER_DAY))) throw new Error(`John can change up to ${PHOTO_EDITS_PER_DAY} photos a day. Quick edits like crop, filters and text still work.`);
+			const size = { width: Number(body.width) || 0, height: Number(body.height) || 0 };
+			return { ...plan, image: await aiEditPhoto(env, photo, match[1], plan.aiEdit, size) };
+		}, 'John could not make that change');
 	}
 
 	static async edit(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {

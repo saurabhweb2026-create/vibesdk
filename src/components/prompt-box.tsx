@@ -1,4 +1,5 @@
-import { type FormEvent, type ReactNode, type RefObject, useRef } from 'react';
+import { type FormEvent, type ReactNode, type RefObject, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { ArrowRightIcon } from '@phosphor-icons/react';
 import { cn } from '@cloudflare/kumo';
 import { ImageAttachmentPreview } from '@/components/image-attachment-preview';
@@ -8,6 +9,7 @@ import { OrangeButton } from '@/components/shared/OrangeButton';
 import { useTypewriterPlaceholder } from '@/hooks/use-typewriter-placeholder';
 import type { ImageAttachment } from '@/api-types';
 import { type UsageSummary } from '@/hooks/use-limits';
+import { readDocumentText } from '@/lib/upload-sources';
 
 const MAX_WORDS = 4000;
 const countWords = (text: string): number => {
@@ -112,6 +114,30 @@ export function PromptBox({
 		: placeholder;
 
 	const wordLimit = maxWords ?? MAX_WORDS;
+	const latest = useRef(value);
+	latest.current = value;
+	const [reading, setReading] = useState(false);
+
+	/** Reads an attached document and adds its words to the request, so Jack builds from it. */
+	const addDocuments = async (files: File[]) => {
+		const file = files[0];
+		if (!file) return;
+		setReading(true);
+		try {
+			const { text, note } = await readDocumentText(file);
+			if (!text) {
+				toast.error(note || 'That file could not be read.');
+			} else {
+				const joined = `${latest.current.trim()}${latest.current.trim() ? '\n\n' : ''}From ${file.name}:\n${text}`;
+				const words = joined.split(/\s+/).filter(Boolean);
+				onChange(words.length > wordLimit ? words.slice(0, wordLimit).join(' ') : joined);
+				toast.success(words.length > wordLimit ? `Added the start of ${file.name}. It was too long to add all of it.` : `Added what ${file.name} says.`);
+			}
+		} catch {
+			// the API client already shows the reason
+		}
+		setReading(false);
+	};
 
 	const handleTextChange = (newValue: string) => {
 		if (maxWords !== undefined) {
@@ -181,7 +207,7 @@ export function PromptBox({
 									disabled={disabled}
 									placeholder={resolvedPlaceholder}
 									rows={1}
-									className="w-full bg-transparent rounded-xl px-3 pr-20 py-3 text-sm leading-5 ring-0 outline-none text-text-primary placeholder:text-text-primary/50! disabled:opacity-50 disabled:cursor-not-allowed resize-none overflow-y-auto no-scrollbar min-h-10 max-h-[120px] group"
+									className="w-full bg-transparent rounded-xl px-3 pr-32 py-3 text-sm leading-5 ring-0 outline-none text-text-primary placeholder:text-text-primary/50! disabled:opacity-50 disabled:cursor-not-allowed resize-none overflow-y-auto no-scrollbar min-h-10 max-h-[120px] group"
 									style={{
 										height: '40px',
 										minHeight: '40px',
@@ -195,6 +221,11 @@ export function PromptBox({
 								/>
 								<div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
 									{rightActions}
+									<ImageUploadButton
+										onFilesSelected={onAddImages}
+										onDocumentsSelected={(files) => void addDocuments(files)}
+										disabled={disabled || isProcessing || reading}
+									/>
 									<OrangeButton
 										type="submit"
 										shape="square"
@@ -306,7 +337,8 @@ export function PromptBox({
 							{rightActions}
 							<ImageUploadButton
 								onFilesSelected={onAddImages}
-								disabled={disabled || isProcessing}
+								onDocumentsSelected={(files) => void addDocuments(files)}
+								disabled={disabled || isProcessing || reading}
 							/>
 							<OrangeButton
 								type="submit"

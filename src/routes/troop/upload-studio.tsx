@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ReelPlayer } from '@/components/reel-player';
-import { apiClient, type EditMethodId, type EditPlan, type MetaStatus, type MetaTarget } from '@/lib/api-client';
+import { apiClient, type EditMethodId, type EditPlan, type EditRequestResult, type MetaStatus, type MetaTarget } from '@/lib/api-client';
 import { LOOKS, SHAPES, paint, type Look, type Shape } from '@/lib/media-edit';
 import { canEditVideo, editVideo, MAX_EDIT_SECONDS } from '@/lib/video-edit';
+import { UploadSourceRow } from '@/components/upload-sources';
 import { INPUT, PANEL } from './troop-shared';
 
 const PINK = '#ec4899';
 const MAX_VIDEO_MB = 18;
 const VIDEO_EDITS: readonly EditMethodId[] = ['reshape', 'look', 'text', 'trim', 'mute'];
+/** Photos and the videos phones record (MP4, and MOV from iPhones). */
+const STUDIO_RULES = { accept: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'], maxBytes: MAX_VIDEO_MB * 1024 * 1024, multiple: false } as const;
 
 interface Props {
 	appId: string;
@@ -45,6 +48,23 @@ function toDataUrl(blob: Blob): Promise<string> {
 	});
 }
 
+/** The photo as a JPEG no larger than 1024 pixels on its longest side, small enough to send for an AI edit. */
+function photoForEdit(img: HTMLImageElement): { data: string; width: number; height: number } {
+	const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+	const width = Math.round(img.width * scale);
+	const height = Math.round(img.height * scale);
+	const c = document.createElement('canvas');
+	c.width = width;
+	c.height = height;
+	c.getContext('2d')?.drawImage(img, 0, 0, width, height);
+	return { data: c.toDataURL('image/jpeg', 0.9), width, height };
+}
+
+const REQUEST_IDEAS: Record<'image' | 'video', string[]> = {
+	image: ['Remove the background', 'Put it on a plain white background', 'Make it look like a studio photo', 'Make it brighter and square'],
+	video: ['Make it a reel', 'Keep only the first 15 seconds', 'Remove the sound', 'Add "Order now" on it'],
+};
+
 const chip = (on: boolean) => `rounded-full border px-3 py-1 text-[13px] ${on ? 'border-white bg-white text-black' : 'border-white/20 text-white/70'}`;
 
 /** The owner brings their own photo or video. John offers the edits that suit it, does the ones they pick, writes the caption and posts or schedules it. */
@@ -68,6 +88,9 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 	const [target, setTarget] = useState<MetaTarget>('facebook');
 	const [when, setWhen] = useState('');
 	const [busy, setBusy] = useState('');
+	const [request, setRequest] = useState('');
+	const [johnSays, setJohnSays] = useState('');
+	const [history, setHistory] = useState<HTMLImageElement[]>([]);
 
 	const accent = brand || PINK;
 	const videoEditable = canEditVideo();
@@ -117,6 +140,8 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 			setEdited(null);
 			setPlan(null);
 			setPicked(new Set());
+			setHistory([]);
+			setJohnSays('');
 			if (file.type.startsWith('image/')) {
 				const url = URL.createObjectURL(file);
 				try {
@@ -128,7 +153,7 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 					toast.error(error instanceof Error ? error.message : 'That picture could not be opened');
 				}
 				URL.revokeObjectURL(url);
-			} else if (file.type === 'video/mp4') {
+			} else if (file.type === 'video/mp4' || file.type === 'video/quicktime') {
 				if (file.size > MAX_VIDEO_MB * 1024 * 1024) return toast.error(`Videos can be up to ${MAX_VIDEO_MB} MB. Trim or compress it and try again.`);
 				const url = URL.createObjectURL(file);
 				try {
@@ -143,7 +168,7 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 					toast.error(error instanceof Error ? error.message : 'That video could not be opened');
 				}
 			} else {
-				toast.error('Upload a picture (JPG, PNG, WebP) or an MP4 video.');
+				toast.error('Upload a picture (JPG, PNG, WebP) or a video (MP4 or MOV).');
 			}
 		},
 		[askJohn, note],
@@ -155,6 +180,69 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 			if (!next.delete(id)) next.add(id);
 			return next;
 		});
+
+	const turnOn = (ids: EditMethodId[]) =>
+		setPicked((current) => {
+			const next = new Set(current);
+			for (const id of ids) next.add(id);
+			return next;
+		});
+
+	/** Applies what John understood: quick edits switch on with his settings, and an AI-edited photo replaces the current one. */
+	const apply = async (result: EditRequestResult) => {
+		const on: EditMethodId[] = [];
+		if (result.shape) {
+			setShape(result.shape);
+			on.push('reshape');
+		}
+		if (result.look) {
+			setLook(result.look);
+			on.push('look');
+		}
+		if (result.headline || result.cta) {
+			if (result.headline) setHeadline(result.headline);
+			if (result.cta) setCta(result.cta);
+			on.push('text');
+		}
+		if (result.trim && kind === 'video') {
+			setTrim([result.trim.start, Math.min(result.trim.end, result.trim.start + MAX_EDIT_SECONDS, duration || result.trim.end)]);
+			on.push('trim');
+		}
+		if (result.mute) on.push('mute');
+		turnOn(on);
+		if (result.image && img) {
+			const next = await loadImage(result.image);
+			setHistory((h) => [...h, img].slice(-5));
+			setImg(next);
+		}
+		setJohnSays(result.reply);
+	};
+
+	const askForChange = async (said?: string) => {
+		const instruction = (said ?? request).trim();
+		if (!kind || instruction.length < 2 || busy) return;
+		setBusy('change');
+		setJohnSays('');
+		try {
+			const photo = kind === 'image' && img ? photoForEdit(img) : null;
+			const res = await apiClient.requestEdit(appId, { kind, instruction, seconds: duration, image: photo?.data, width: photo?.width, height: photo?.height });
+			if (res.data) {
+				await apply(res.data);
+				setRequest('');
+			}
+		} catch {
+			// the API client already shows the reason
+		}
+		setBusy('');
+	};
+
+	const undo = () => {
+		const previous = history[history.length - 1];
+		if (!previous) return;
+		setHistory((h) => h.slice(0, -1));
+		setImg(previous);
+		setJohnSays('Back to how it was.');
+	};
 
 	const write = async () => {
 		setBusy('write');
@@ -198,6 +286,9 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 		setHeadline('');
 		setCta('');
 		setWhen('');
+		setHistory([]);
+		setJohnSays('');
+		setRequest('');
 	};
 
 	const publish = async () => {
@@ -235,10 +326,18 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 		<div className={`${PANEL} mt-4`}>
 			<div className="text-sm font-medium text-white">Post your own photo or video</div>
 			<div className="mt-1 text-[13px] text-white/55">Upload it and John will suggest how to edit it. Pick what you like, then post now or schedule.</div>
-			<label className="mt-3 flex cursor-pointer items-center justify-center rounded-2xl border border-dashed border-white/25 px-4 py-6 text-sm text-white/70 transition-colors hover:bg-white/5" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void choose(e.dataTransfer.files[0]); }}>
-				<input type="file" accept="image/*,video/mp4" className="sr-only" onChange={(e) => void choose(e.target.files?.[0])} />
-				{kind ? 'Choose a different file' : 'Tap to upload, or drop a picture or MP4 here'}
-			</label>
+			<div
+				className="mt-3 rounded-2xl border border-dashed border-white/25 px-4 py-5 text-center"
+				onDragOver={(e) => e.preventDefault()}
+				onDrop={(e) => {
+					e.preventDefault();
+					void choose(e.dataTransfer.files[0]);
+				}}
+			>
+				<div className="mb-3 text-sm text-white/70">{kind ? 'Use a different photo or video' : 'Drop a photo or video here, or choose where it is'}</div>
+				<UploadSourceRow rules={STUDIO_RULES} onFiles={(files) => void choose(files[0])} disabled={busy !== ''} />
+				<div className="mt-2 text-[12px] text-white/45">Photos (JPG, PNG, WebP) and videos (MP4, MOV) up to {MAX_VIDEO_MB} MB</div>
+			</div>
 
 			{kind && (
 				<div className="mt-4 grid gap-4 sm:grid-cols-[220px_1fr]">
@@ -246,6 +345,40 @@ export function UploadStudio({ appId, brand, meta, onPosted }: Props) {
 						{kind === 'image' ? <canvas ref={canvas} className="w-full rounded-xl border border-white/10" /> : <ReelPlayer src={edited?.url ?? videoUrl} className="max-h-96" />}
 					</div>
 					<div className="space-y-3">
+						<form
+							className="rounded-2xl border p-3"
+							style={{ borderColor: `${PINK}66`, background: `${PINK}0f` }}
+							onSubmit={(e) => {
+								e.preventDefault();
+								void askForChange();
+							}}
+						>
+							<div className="text-sm font-medium text-white">Tell John what to change</div>
+							<div className="mt-2 flex gap-2">
+								<input value={request} onChange={(e) => setRequest(e.target.value)} maxLength={500} placeholder={kind === 'image' ? 'Remove the background, add our logo colour, make it brighter…' : 'Make it a reel, cut to 15 seconds, remove the sound…'} className={INPUT} />
+								<button type="submit" disabled={busy !== '' || request.trim().length < 2} className="shrink-0 rounded-full px-4 text-sm font-semibold text-black disabled:opacity-50" style={{ background: PINK }}>
+									{busy === 'change' ? 'Working…' : 'Do it'}
+								</button>
+							</div>
+							<div className="mt-2 flex flex-wrap gap-1.5">
+								{REQUEST_IDEAS[kind].map((idea) => (
+									<button key={idea} type="button" disabled={busy !== ''} onClick={() => void askForChange(idea)} className="rounded-full border border-white/15 px-2.5 py-0.5 text-[12px] text-white/70 hover:bg-white/10 disabled:opacity-50">
+										{idea}
+									</button>
+								))}
+							</div>
+							{busy === 'change' && kind === 'image' && <p className="mt-2 text-[13px] text-white/55">John is working on your photo. Big changes take up to half a minute.</p>}
+							{johnSays && busy !== 'change' && (
+								<div className="mt-2 flex items-center justify-between gap-2 text-[13px] text-white/80">
+									<span>John: {johnSays}</span>
+									{history.length > 0 && (
+										<button type="button" onClick={undo} className="shrink-0 underline">
+											Undo
+										</button>
+									)}
+								</div>
+							)}
+						</form>
 						<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
 							<div className="text-sm text-white/85">{busy === 'plan' ? 'John is looking at it…' : (plan?.greeting ?? 'Tell John what this is and he will suggest edits.')}</div>
 							<div className="mt-2 flex gap-2">
