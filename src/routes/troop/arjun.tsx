@@ -76,7 +76,8 @@ function BillMaker({ appId, kind, contact, onMade }: { appId: string; kind: Bill
 			const res = await apiClient.draftBill(appId, said);
 			if (res.data) {
 				const d = res.data;
-				setBill((b) => ({ ...b, kind: d.kind, customerName: d.customerName || b.customerName, customerPhone: d.customerPhone || b.customerPhone, notes: d.notes || b.notes, items: d.items.length ? d.items : b.items }));
+				setBill((b) => ({ ...b, kind: d.kind, customerName: d.customerName || b.customerName, customerPhone: d.customerPhone || b.customerPhone, customerState: d.customerState || b.customerState, notes: d.notes || b.notes, items: d.items.length ? d.items : b.items }));
+				if (d.customerState) setMore(true);
 				toast.success('Arjun filled it in. Check it, then make the bill.');
 			}
 		} catch {

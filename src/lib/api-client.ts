@@ -1933,7 +1933,7 @@ export type Bill = Omit<BillInput, 'items'> & {
 };
 export type PublicBill = Bill & { business: BusinessContact & { name: string; upiId: string } };
 export type AccountsData = { contact: BusinessContact; bills: Bill[]; upiId: string };
-export type BillDraft = Pick<BillInput, 'customerName' | 'customerPhone' | 'items' | 'notes' | 'kind'>;
+export type BillDraft = Pick<BillInput, 'customerName' | 'customerPhone' | 'customerState' | 'items' | 'notes' | 'kind'>;
 export type BrandKit = { palette: Array<{ hex: string; name: string; use: string }>; headingFont: string; bodyFont: string; tagline: string; voice: string };
 export type DesignKind = 'flyer' | 'menu' | 'card' | 'poster' | 'post';
 export type LogoStyle = 'modern' | 'classic' | 'playful' | 'handmade';

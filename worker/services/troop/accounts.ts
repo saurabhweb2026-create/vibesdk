@@ -266,7 +266,7 @@ export async function getPublicBill(env: Env, token: string, loadBrand: (siteId:
 }
 
 /** Arjun fills in a bill from one line like "Ramesh, 2 cakes at 850, delivery 100". */
-export async function draftBill(env: Env, site: SiteInfo, brand: Brand | null, said: string): Promise<Pick<BillInput, 'customerName' | 'customerPhone' | 'items' | 'notes' | 'kind'>> {
+export async function draftBill(env: Env, site: SiteInfo, brand: Brand | null, said: string): Promise<Pick<BillInput, 'customerName' | 'customerPhone' | 'customerState' | 'items' | 'notes' | 'kind'>> {
 	const products = (brand?.products ?? []).slice(0, 30).map((p) => `${p.name}: ${p.price}`).join('\n');
 	const answer = await troopComplete(
 		env,
@@ -274,8 +274,8 @@ export async function draftBill(env: Env, site: SiteInfo, brand: Brand | null, s
 			{
 				role: 'system',
 				content: `You are Arjun, who makes bills for a small Indian business. Turn what the owner says into a bill. Reply with JSON only:
-{"kind": "invoice" or "quote" (quote only if they say quote, estimate or quotation), "customerName": string, "customerPhone": string (digits, or empty), "items": [{"name": string, "qty": number, "rate": number (price of ONE unit in rupees before tax), "gst": one of ${GST_RATES.join(', ')} (use 18 for most services, 5 for most food and everyday goods, 0 if they say no GST)}], "notes": string (anything else they said, or empty)}
-If they give a total for several units, divide to get the unit rate. Use the business's own prices when they name a product without a price. Owners may write in Hindi or Hinglish. Never invent items.`,
+{"kind": "invoice" or "quote" (quote only if they say quote, estimate or quotation), "customerName": string, "customerPhone": string (digits, or empty), "customerState": the Indian state the customer is in if they say it, spelled in full, or empty, "items": [{"name": string, "qty": number, "rate": number (price of ONE unit in rupees before tax), "gst": one of ${GST_RATES.join(', ')} (use 18 for most services, 5 for most food and everyday goods, 0 if they say no GST)}], "notes": string (anything else they said, or empty)}
+If they give a total for several units, divide to get the unit rate. Use the business's own prices when they name a product without a price. Owners may write in Hindi or Hinglish. Never invent items. Put only real notes in "notes", not the customer's state.`,
 			},
 			{ role: 'user', content: `Business: ${site.title}\nTheir products and prices:\n${products || 'not known'}\n\nOwner says: ${said.slice(0, 600)}` },
 		],
@@ -288,6 +288,7 @@ If they give a total for several units, divide to get the unit rate. Use the bus
 		kind: raw.kind === 'quote' ? 'quote' : 'invoice',
 		customerName: clean(raw.customerName, 120),
 		customerPhone: clean(raw.customerPhone, 20).replace(/[^\d+]/g, ''),
+		customerState: (INDIAN_STATES as readonly string[]).find((st) => st.toLowerCase() === clean(raw.customerState, 60).toLowerCase()) ?? '',
 		items: items.slice(0, 50).map((i) => ({ name: clean(i.name, 160), hsn: '', qty: Number(i.qty) || 1, rate: Number(i.rate) || 0, gst: (GST_RATES as readonly number[]).includes(Number(i.gst)) ? Number(i.gst) : 18 })),
 		notes: clean(raw.notes, 500),
 	};

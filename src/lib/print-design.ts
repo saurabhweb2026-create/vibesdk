@@ -48,6 +48,14 @@ function luminance(hex: string): number {
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** Blends two colours; `t` is how much of the second to use. */
+function mix(a: string, b: string, t: number): string {
+	const pa = parseInt(a.slice(1), 16);
+	const pb = parseInt(b.slice(1), 16);
+	const ch = (shift: number) => Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t);
+	return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** White or near-black, whichever reads better on the colour. */
 export const textOn = (hex: string): string => (luminance(hex) > 0.45 ? '#111418' : '#ffffff');
 
@@ -159,7 +167,7 @@ function drawPage(ctx: CanvasRenderingContext2D, input: DesignInput, W: number, 
 	ctx.fillRect(0, 0, W, H);
 	const band = ctx.createLinearGradient(0, 0, W, bandH);
 	band.addColorStop(0, theme.primary);
-	band.addColorStop(1, theme.dark);
+	band.addColorStop(1, mix(theme.primary, theme.dark, 0.22));
 	ctx.fillStyle = band;
 	ctx.beginPath();
 	ctx.moveTo(0, 0);
@@ -223,8 +231,10 @@ function drawPage(ctx: CanvasRenderingContext2D, input: DesignInput, W: number, 
 	const room = H - footerH - 80 - (copy.cta ? 130 : 0) - ly;
 	if (copy.lines.length) {
 		const menu = kind === 'menu';
-		const step = Math.min(menu ? 78 : 92, room / copy.lines.length);
-		const size = Math.max(22, Math.round(step * (menu ? 0.42 : 0.4)));
+		const step = Math.min(menu ? 78 : Math.round(W * 0.11), room / copy.lines.length);
+		const size = Math.max(22, Math.min(Math.round(W * 0.045), Math.round(step * (menu ? 0.42 : 0.5))));
+		// A short list sits in the middle of the free space instead of hugging the top.
+		if (!menu) ly += Math.max(0, (room - step * copy.lines.length) / 2);
 		for (const line of copy.lines) {
 			ctx.fillStyle = theme.dark;
 			ctx.font = `${menu ? 500 : 600} ${size}px ${SANS}`;
@@ -280,7 +290,8 @@ function drawPage(ctx: CanvasRenderingContext2D, input: DesignInput, W: number, 
 	ctx.textAlign = 'center';
 	ctx.fillText(fs.lines[0] ?? '', W / 2, H - footerH / 2 + fs.size * 0.35);
 	if (contact.upiId && kind !== 'post') {
-		ctx.globalAlpha = 0.7;
+		ctx.fillStyle = theme.dark;
+		ctx.globalAlpha = 0.6;
 		ctx.font = `400 ${Math.round(fs.size * 0.8)}px ${SANS}`;
 		ctx.fillText(`UPI: ${contact.upiId}`, W / 2, H - footerH - 22);
 		ctx.globalAlpha = 1;
