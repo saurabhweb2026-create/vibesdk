@@ -226,6 +226,8 @@ function drawPage(ctx: CanvasRenderingContext2D, input: DesignInput, W: number, 
 		ctx.globalAlpha = 1;
 	}
 
+	// Light main colours are deepened for text on the white part of the page.
+	const ink = luminance(theme.primary) > 0.35 ? mix(theme.primary, theme.dark, 0.5) : theme.primary;
 	const footerH = Math.round(H * 0.085);
 	let ly = Math.max(y + 90, bandH + 70);
 	const room = H - footerH - 80 - (copy.cta ? 130 : 0) - ly;
@@ -240,7 +242,7 @@ function drawPage(ctx: CanvasRenderingContext2D, input: DesignInput, W: number, 
 			ctx.font = `${menu ? 500 : 600} ${size}px ${SANS}`;
 			const priceW = line.price ? ctx.measureText(line.price).width : 0;
 			if (!menu) {
-				ctx.fillStyle = theme.primary;
+				ctx.fillStyle = ink;
 				ctx.beginPath();
 				ctx.arc(pad + 10, ly - size * 0.35, size * 0.22, 0, Math.PI * 2);
 				ctx.fill();
@@ -261,7 +263,7 @@ function drawPage(ctx: CanvasRenderingContext2D, input: DesignInput, W: number, 
 					ctx.stroke();
 					ctx.setLineDash([]);
 				}
-				ctx.fillStyle = theme.primary;
+				ctx.fillStyle = ink;
 				ctx.font = `700 ${size}px ${SANS}`;
 				ctx.fillText(line.price, W - pad - priceW, ly);
 			}
