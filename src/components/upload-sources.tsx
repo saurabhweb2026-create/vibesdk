@@ -80,7 +80,7 @@ function useChoices(props: UploadSourcesProps) {
 	const parts = useInputs(props);
 	const camera = hasTouchCamera();
 	const choices: Choice[] = [
-		{ key: 'device', label: 'From this device', icon: <UploadSimpleIcon className="size-4" weight="duotone" />, run: () => parts.device.current?.click() },
+		{ key: 'device', label: parts.takesImages && !parts.takesVideo ? 'Photo from this device' : 'From this device', icon: <UploadSimpleIcon className="size-4" weight="duotone" />, run: () => parts.device.current?.click() },
 	];
 	if (camera && parts.takesImages) choices.push({ key: 'photo', label: 'Take a photo', icon: <CameraIcon className="size-4" weight="duotone" />, run: () => parts.photo.current?.click() });
 	if (camera && parts.takesVideo) choices.push({ key: 'video', label: 'Record a video', icon: <VideoCameraIcon className="size-4" weight="duotone" />, run: () => parts.video.current?.click() });
