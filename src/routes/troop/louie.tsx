@@ -1,14 +1,12 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import {
 	CalendarBlankIcon,
-	CheckCircleIcon,
 	LightbulbIcon,
 	MegaphoneIcon,
 	PencilSimpleLineIcon,
 	UploadSimpleIcon,
-	type IconProps,
 } from '@phosphor-icons/react';
 import { apiClient, type MetaPostRow, type MetaStatus } from '@/lib/api-client';
 import { canListen, useListen } from '@/lib/voice';
@@ -20,33 +18,20 @@ import { AdLauncher } from './ad-launcher';
 import { UploadStudio } from './upload-studio';
 import { BusinessPanel } from './business-panel';
 import { INPUT, LockedNotice, PANEL, TroopHeader, useTroopSites } from './troop-shared';
+import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const PINK = '#ec4899';
-/** John's pink, deepened so it reads on the light page. */
-const PINK_INK = '#be185d';
-
-/** A light card on the light page. */
-const CARD = 'lp-card-shadow rounded-3xl border border-white/10 bg-black p-5';
-const STEP = 'flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold';
+const PINK_INK = TEAM_INK.john;
 
 type Tool = 'make' | 'upload' | 'plan' | 'ad' | 'ideas';
 
-const TOOLS: Array<{ id: Tool; label: string; line: string; Icon: ComponentType<IconProps> }> = [
+const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'make', label: 'Make a post', line: 'Tell John what you need', Icon: PencilSimpleLineIcon },
 	{ id: 'upload', label: 'Post my photo', line: 'Upload a picture or video', Icon: UploadSimpleIcon },
 	{ id: 'plan', label: 'Plan my month', line: 'A month of posts to approve', Icon: CalendarBlankIcon },
 	{ id: 'ad', label: 'Run an ad', line: 'Customers message you on WhatsApp', Icon: MegaphoneIcon },
 	{ id: 'ideas', label: 'Get advice', line: 'Ask experts a business question', Icon: LightbulbIcon },
 ];
-
-function StepBadge({ n, done }: { n: number; done: boolean }) {
-	if (done) return <CheckCircleIcon className="size-7 shrink-0" weight="fill" style={{ color: '#0b8a5e' }} />;
-	return (
-		<span className={STEP} style={{ background: `${PINK}1f`, color: PINK_INK }}>
-			{n}
-		</span>
-	);
-}
 
 /** Step two: Facebook and Instagram, with what John has posted lately. */
 function MetaStep({ status, refresh }: { status: MetaStatus | null; refresh: () => Promise<void> }) {
@@ -90,25 +75,17 @@ function MetaStep({ status, refresh }: { status: MetaStatus | null; refresh: () 
 	};
 
 	const connected = !!status?.connected;
+	const line = !status
+		? 'Checking…'
+		: !status.configured
+			? 'Posting is being set up on AlwaysBro.'
+			: connected
+				? `Connected to ${status.pageName}${status.instagramName ? ` and @${status.instagramName}` : ''}`
+				: 'Connect once, then John posts for you.';
 	return (
-		<div className={CARD}>
-			<div className="flex items-start gap-3">
-				<StepBadge n={2} done={connected} />
-				<div className="min-w-0 flex-1">
-					<div className="text-[15px] font-semibold text-white">Facebook and Instagram</div>
-					<div className="mt-0.5 text-[13px] leading-relaxed text-white/60">
-						{!status
-							? 'Checking…'
-							: !status.configured
-								? 'Posting is being set up on AlwaysBro.'
-								: connected
-									? `Connected to ${status.pageName}${status.instagramName ? ` and @${status.instagramName}` : ''}`
-									: 'Connect once, then John posts for you.'}
-					</div>
-				</div>
-			</div>
+		<StepCard n={2} done={connected} title="Facebook and Instagram" line={line} ink={PINK_INK}>
 			{status?.configured && (
-				<div className="mt-4 flex flex-wrap items-center gap-2">
+				<div className="flex flex-wrap items-center gap-2">
 					{connected ? (
 						<>
 							{!status.adsReady && (
@@ -121,13 +98,13 @@ function MetaStep({ status, refresh }: { status: MetaStatus | null; refresh: () 
 							</button>
 						</>
 					) : (
-						<button type="button" disabled={busy} onClick={() => void connect()} className="rounded-full px-5 py-2 text-sm font-semibold text-black disabled:opacity-50" style={{ background: PINK_INK }}>
+						<InkButton ink={PINK_INK} disabled={busy} onClick={() => void connect()}>
 							{busy ? 'Opening Meta…' : 'Connect Facebook and Instagram'}
-						</button>
+						</InkButton>
 					)}
 				</div>
 			)}
-		</div>
+		</StepCard>
 	);
 }
 
@@ -147,7 +124,7 @@ function PostQueue({ status, refresh }: { status: MetaStatus | null; refresh: ()
 	};
 
 	return (
-		<div className={`${CARD} mt-6`}>
+		<div className={`${LIGHT_CARD} mt-6`}>
 			<div className="text-[15px] font-semibold text-white">Your posts</div>
 			<div className="mt-3 divide-y divide-white/10">
 				{queue.map((p) => (
@@ -206,37 +183,21 @@ export default function LouiePage() {
 	};
 
 	return (
-		<div data-mode="light" className="lp mx-3 my-5 max-w-5xl rounded-[2rem] bg-[var(--lp-bg)] px-4 py-6 text-white sm:mx-auto sm:my-8 sm:px-8 sm:py-8">
-			<title>John - AlwaysBro</title>
-			<div className="lp-dark">
+		<TroopPage title="John - AlwaysBro">
+			<Dark>
 				<TroopHeader person="john" name="John" color={PINK} role="Ads and posts" line="I make your posts and ads, and post them for you." />
-			</div>
-			{error && <div className={CARD}>{error}</div>}
+			</Dark>
+			{error && <div className={LIGHT_CARD}>{error}</div>}
 			{data && !ready && (
-				<div className="lp-dark rounded-[2rem] bg-[#0b0b0d] p-3">
+				<Dark framed>
 					<LockedNotice agent="John" />
-				</div>
+				</Dark>
 			)}
 			{data && ready && (
 				<>
 					<div className="grid gap-4 md:grid-cols-2">
-						<div className={CARD}>
-							<div className="flex items-start gap-3">
-								<StepBadge n={1} done={sites.length > 0} />
-								<div className="min-w-0 flex-1">
-									<div className="text-[15px] font-semibold text-white">Your business</div>
-									<div className="mt-0.5 text-[13px] leading-relaxed text-white/60">John learns what you sell from your website.</div>
-								</div>
-							</div>
-							{sites.length > 0 && (
-								<select value={selectedId} onChange={(e) => select(e.target.value)} aria-label="Business" className={`${INPUT} mt-4`}>
-									{sites.map((s) => (
-										<option key={s.id} value={s.id}>
-											{s.title}
-										</option>
-									))}
-								</select>
-							)}
+						<StepCard n={1} done={sites.length > 0} title="Your business" line="John learns what you sell from your website." ink={PINK_INK}>
+							{sites.length > 0 && <BusinessSelect sites={sites} selectedId={selectedId} onSelect={select} />}
 							<div className="mt-3">
 								<BusinessPanel
 									color={PINK_INK}
@@ -247,38 +208,15 @@ export default function LouiePage() {
 									}}
 								/>
 							</div>
-						</div>
+						</StepCard>
 						<MetaStep status={meta} refresh={refreshMeta} />
 					</div>
 
 					{selectedId && (
 						<>
-							<h2 className="mt-9 text-xl font-semibold tracking-[-0.02em] text-white">What should John do?</h2>
-							<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-								{TOOLS.map(({ id, label, line, Icon }) => {
-									const on = tool === id;
-									return (
-										<button
-											key={id}
-											type="button"
-											onClick={() => setTool(id)}
-											aria-pressed={on}
-											className={`lp-card-shadow flex flex-col items-start gap-3 rounded-2xl border bg-black p-4 text-left transition-colors ${on ? '' : 'border-white/10 hover:border-white/25'}`}
-											style={on ? { borderColor: PINK_INK, boxShadow: `0 0 0 1px ${PINK_INK}` } : undefined}
-										>
-											<span className="flex size-10 items-center justify-center rounded-full" style={{ background: on ? PINK_INK : `${PINK}1a` }}>
-												<Icon className="size-5" weight="duotone" style={{ color: on ? '#fff' : PINK_INK }} />
-											</span>
-											<span>
-												<span className="block text-[15px] font-semibold text-white">{label}</span>
-												<span className="mt-0.5 block text-[12.5px] leading-snug text-white/55">{line}</span>
-											</span>
-										</button>
-									);
-								})}
-							</div>
+							<ToolPicker heading="What should John do?" tools={TOOLS} value={tool} onChange={setTool} ink={PINK_INK} />
 
-							<div className="lp-dark mt-5 flex flex-col gap-4 rounded-[2rem] bg-[#0b0b0d] p-3 sm:p-4 [&>*]:mt-0!">
+							<Dark framed className="mt-5">
 								{tool === 'make' && (
 									<>
 										<form
@@ -326,13 +264,13 @@ export default function LouiePage() {
 										</div>
 									))}
 								{tool === 'ideas' && <MarketingCouncil appId={selectedId} />}
-							</div>
+							</Dark>
 
 							<PostQueue status={meta} refresh={refreshMeta} />
 						</>
 					)}
 				</>
 			)}
-		</div>
+		</TroopPage>
 	);
 }

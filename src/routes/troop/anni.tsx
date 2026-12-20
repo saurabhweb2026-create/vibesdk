@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { apiClient, type AnniChat, type AnniMessage, type AnniStatus, type MetaStatus } from '@/lib/api-client';
-import { CopyButton, INPUT, LockedNotice, PANEL, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
+import { CopyButton, INPUT, LockedNotice, PANEL, TroopHeader, useTroopSites } from './troop-shared';
+import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, TroopPage } from './troop-layout';
 
 const GREEN = '#22c55e';
+const GREEN_INK = TEAM_INK.anni;
 const REFRESH_MS = 8000;
 
 function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ id: string; title: string }>; selectedId: string; onSelect: (id: string) => void; onDone: (s: AnniStatus) => void }) {
@@ -60,57 +62,50 @@ function ConnectForm({ sites, selectedId, onSelect, onDone }: { sites: Array<{ i
 	};
 
 	const ready = Boolean(meta?.permissionsGranted);
-	const steps = [
-		{ label: 'Choose the website this number is for', done: Boolean(selectedId) },
-		{ label: 'Allow AlwaysBro on your Meta account', done: ready },
-		{ label: 'Type your WhatsApp Business number and link it', done: false },
-	];
-	const current = steps.findIndex((st) => !st.done);
 
 	return (
-		<div className={PANEL}>
-			<div className="text-sm font-medium text-white">Connect your WhatsApp Business number</div>
-			<p className="mt-1 text-[13px] text-white/60">Tell Anni which number your customers message. We find it in your Meta account and link it for you.</p>
-			<ol className="mt-3 space-y-1.5 text-[13px]">
-				{steps.map((st, i) => (
-					<li key={st.label} className={st.done ? 'text-white/45' : i === current ? 'font-medium text-white' : 'text-white/55'}>
-						<span className="mr-2 inline-block w-4 text-center">{st.done ? '\u2713' : i + 1}</span>
-						{st.label}
-					</li>
-				))}
-			</ol>
-			<p className="mt-2 text-[12px] text-white/50">Before you start: Meta usually needs a number that is not in use on the normal WhatsApp or WhatsApp Business phone app. If linking fails, remove the number from that app first.</p>
-			<div className="mt-3 space-y-2">
-				<SitePicker sites={sites} selectedId={selectedId} onSelect={onSelect} />
-				{!ready && meta?.configured !== false && (
-					<button type="button" disabled={busy} onClick={() => void allow()} className="rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ background: GREEN }}>
-						Allow ads and WhatsApp on Meta
-					</button>
-				)}
-				{ready && (
-					<>
-						<input value={number} onChange={(e) => setNumber(e.target.value.replace(/[^\d+ ]/g, ''))} placeholder="WhatsApp business number, e.g. 919876543210" inputMode="tel" className={INPUT} />
-						<button type="button" disabled={busy || !selectedId || number.replace(/\D/g, '').length < 10} onClick={() => void connectByNumber()} className="rounded-full px-6 py-2.5 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ background: GREEN }}>
-							{busy ? 'Linking…' : 'Link this number'}
-						</button>
-					</>
-				)}
-				{note && <p className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-white/90">{note}</p>}
-				<p className="text-[11px] text-white/45">The number must be on the WhatsApp Business Platform (Cloud API) in the Meta account you sign in with.</p>
+		<>
+			<div className="grid gap-4 md:grid-cols-3">
+				<StepCard n={1} done={Boolean(selectedId)} title="Your website" line="Which business is this WhatsApp number for?" ink={GREEN_INK}>
+					<BusinessSelect sites={sites} selectedId={selectedId} onSelect={onSelect} />
+				</StepCard>
+				<StepCard n={2} done={ready} title="Allow on Meta" line="Sign in with the Facebook account that owns your WhatsApp Business number." ink={GREEN_INK}>
+					{!ready && meta?.configured !== false && (
+						<InkButton ink={GREEN_INK} disabled={busy} onClick={() => void allow()}>
+							Allow on Meta
+						</InkButton>
+					)}
+				</StepCard>
+				<StepCard n={3} done={false} title="Link your number" line="Type the number your customers message." ink={GREEN_INK}>
+					{ready ? (
+						<div className="space-y-2">
+							<input value={number} onChange={(e) => setNumber(e.target.value.replace(/[^\d+ ]/g, ''))} placeholder="e.g. 919876543210" inputMode="tel" className={INPUT} />
+							<InkButton ink={GREEN_INK} disabled={busy || !selectedId || number.replace(/\D/g, '').length < 10} onClick={() => void connectByNumber()}>
+								{busy ? 'Linking…' : 'Link this number'}
+							</InkButton>
+						</div>
+					) : (
+						<span className="text-[13px] text-white/45">Finish step 2 first.</span>
+					)}
+				</StepCard>
 			</div>
-			<button type="button" onClick={() => setManual((m) => !m)} className="mt-3 text-[13px] text-white/50 underline">
-				{manual ? 'Hide manual setup' : 'Set up with a token instead'}
-			</button>
-			{manual && (
-				<div className="mt-2 space-y-2">
-					<input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value.replace(/\D/g, ''))} placeholder="Phone number ID" className={INPUT} />
-					<input type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="Permanent access token" autoComplete="off" className={INPUT} />
-					<button type="button" disabled={busy || !selectedId || !phoneNumberId || accessToken.length < 20} onClick={() => void connectManually()} className="rounded-full border border-white/25 px-5 py-2 text-sm text-white disabled:opacity-40">
-						Connect with token
-					</button>
-				</div>
-			)}
-		</div>
+			{note && <p className="lp-warn mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{note}</p>}
+			<div className={`${LIGHT_CARD} mt-4 text-[13px] leading-relaxed text-white/60`}>
+				Good to know: the number must be on the WhatsApp Business Platform in your Meta account, and usually cannot also be used in the normal WhatsApp app on a phone. If linking fails, remove it from that app first.
+				<button type="button" onClick={() => setManual((m) => !m)} className="ml-1 underline">
+					{manual ? 'Hide manual setup' : 'Set up with a token instead'}
+				</button>
+				{manual && (
+					<div className="mt-3 space-y-2">
+						<input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value.replace(/\D/g, ''))} placeholder="Phone number ID" className={INPUT} />
+						<input type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} placeholder="Permanent access token" autoComplete="off" className={INPUT} />
+						<button type="button" disabled={busy || !selectedId || !phoneNumberId || accessToken.length < 20} onClick={() => void connectManually()} className="rounded-full border border-white/25 px-5 py-2 text-sm text-white disabled:opacity-40">
+							Connect with token
+						</button>
+					</div>
+				)}
+			</div>
+		</>
 	);
 }
 
@@ -206,57 +201,87 @@ export default function AnniPage() {
 	const open = status?.chats.find((c) => c.id === openId) ?? null;
 
 	return (
-		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
-			<title>Anni - AlwaysBro</title>
-			<TroopHeader person="anni" name="Anni" color={GREEN} role="WhatsApp" line="I answer the customers who message you from your ads, day and night." />
-			{error && <div className={PANEL}>{error}</div>}
-			{data && !allowed && <LockedNotice agent="Anni" />}
+		<TroopPage title="Anni - AlwaysBro">
+			<Dark>
+				<TroopHeader person="anni" name="Anni" color={GREEN} role="WhatsApp" line="I answer the customers who message you on WhatsApp, day and night." />
+			</Dark>
+			{error && <div className={LIGHT_CARD}>{error}</div>}
+			{data && !allowed && (
+				<Dark framed>
+					<LockedNotice agent="Anni" />
+				</Dark>
+			)}
 			{allowed && status && !status.connected && <ConnectForm sites={sites} selectedId={selectedId} onSelect={select} onDone={setStatus} />}
 			{allowed && status?.connected && (
-				<div className="space-y-4">
-					<div className={PANEL}>
-						<div className="flex flex-wrap items-center justify-between gap-3">
-							<div>
-								<div className="text-sm font-medium text-white">WhatsApp {status.displayNumber ?? 'connected'}</div>
-								<div className="text-[13px] text-white/55">{status.autoReply ? 'Anni replies to every customer automatically.' : 'Auto-reply is off. Customers wait for you.'}</div>
-							</div>
-							<div className="flex items-center gap-3 text-sm">
-								<button type="button" onClick={() => void toggle()} className="rounded-full border border-white/25 px-4 py-1.5 text-white">{status.autoReply ? 'Turn off auto-reply' : 'Turn on auto-reply'}</button>
-								<button type="button" onClick={() => void unlink()} className="text-white/60 underline">Disconnect</button>
-							</div>
+				<>
+					<StepCard
+						n={1}
+						done
+						title={`WhatsApp ${status.displayNumber ?? 'connected'}`}
+						line={status.autoReply ? 'Anni replies to every customer automatically.' : 'Auto-reply is off. Customers wait for you.'}
+						ink={GREEN_INK}
+					>
+						<div className="flex flex-wrap items-center gap-3">
+							{status.autoReply ? (
+								<button type="button" onClick={() => void toggle()} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] font-medium text-white">
+									Pause auto-reply
+								</button>
+							) : (
+								<InkButton ink={GREEN_INK} onClick={() => void toggle()}>
+									Turn on auto-reply
+								</InkButton>
+							)}
+							<button type="button" onClick={() => void unlink()} className="text-[13px] text-white/55 underline">
+								Disconnect
+							</button>
 						</div>
-						<details className="mt-3 border-t border-white/10 pt-3 text-[13px] text-white/60"><summary className="cursor-pointer">Webhook details, only needed for a manual setup</summary><div className="mt-2 grid gap-2">
-							<div className="flex items-center justify-between gap-2"><span className="truncate">Webhook URL: {status.webhookUrl}</span><CopyButton text={status.webhookUrl} label="Webhook URL copied" /></div>
-							{status.verifyToken && <div className="flex items-center justify-between gap-2"><span className="truncate">Verify token: {status.verifyToken}</span><CopyButton text={status.verifyToken} label="Verify token copied" /></div>}
-							<div>Paste both in WhatsApp, Configuration, then subscribe to the "messages" field.</div>
-						</div></details>
-					</div>
-					<div className={`${PANEL} p-0`}>
-						{status.chats.length === 0 ? (
-							<div className="p-5 text-sm text-white/60">No chats yet. When a customer taps your ad or messages your number, the chat appears here.</div>
-						) : (
-							<div className="grid sm:grid-cols-[240px_1fr]">
-								<div className="max-h-[420px] overflow-y-auto border-white/10 sm:border-r">
-									{status.chats.map((c) => (
-										<button key={c.id} type="button" onClick={() => setOpenId(c.id)} className={`block w-full border-b border-white/5 px-4 py-3 text-left ${c.id === openId ? 'bg-white/10' : 'hover:bg-white/5'}`}>
-											<div className="flex items-center justify-between gap-2 text-sm text-white">
-												<span className="truncate">{c.name}</span>
-												{c.unread > 0 && <span className="rounded-full px-1.5 text-[10px] font-semibold text-black" style={{ background: GREEN }}>{c.unread}</span>}
-											</div>
-											<div className="truncate text-[13px] text-white/55">{c.lastMessage}</div>
-											<div className="mt-1 flex gap-2 text-[10px]">
-												{c.source === 'ad' && <span style={{ color: GREEN }}>From ad</span>}
-												{c.needsHuman && <span className="text-amber-400">Needs you</span>}
-											</div>
-										</button>
-									))}
+						<details className="mt-3 text-[13px] text-white/55">
+							<summary className="cursor-pointer">Webhook details, only for a manual setup</summary>
+							<Dark className="mt-2 grid gap-2 rounded-xl bg-[#0b0b0d] p-3 text-white/70">
+								<div className="flex items-center justify-between gap-2">
+									<span className="truncate">Webhook URL: {status.webhookUrl}</span>
+									<CopyButton text={status.webhookUrl} label="Webhook URL copied" />
 								</div>
-								{open ? <Thread key={open.id} chat={open} onSent={() => void refresh()} /> : <div className="hidden p-5 text-sm text-white/50 sm:block">Pick a chat to read it.</div>}
-							</div>
-						)}
-					</div>
-				</div>
+								{status.verifyToken && (
+									<div className="flex items-center justify-between gap-2">
+										<span className="truncate">Verify token: {status.verifyToken}</span>
+										<CopyButton text={status.verifyToken} label="Verify token copied" />
+									</div>
+								)}
+								<div>Paste both in WhatsApp, Configuration, then subscribe to the "messages" field.</div>
+							</Dark>
+						</details>
+					</StepCard>
+
+					<h2 className="mt-9 text-xl font-semibold tracking-[-0.02em] text-white">Customer chats</h2>
+					<Dark framed className="mt-4">
+						<div className={`${PANEL} p-0`}>
+							{status.chats.length === 0 ? (
+								<div className="p-5 text-sm text-white/60">No chats yet. When a customer taps your ad or messages your number, the chat appears here.</div>
+							) : (
+								<div className="grid sm:grid-cols-[240px_1fr]">
+									<div className="max-h-[420px] overflow-y-auto border-white/10 sm:border-r">
+										{status.chats.map((c) => (
+											<button key={c.id} type="button" onClick={() => setOpenId(c.id)} className={`block w-full border-b border-white/5 px-4 py-3 text-left ${c.id === openId ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+												<div className="flex items-center justify-between gap-2 text-sm text-white">
+													<span className="truncate">{c.name}</span>
+													{c.unread > 0 && <span className="rounded-full px-1.5 text-[10px] font-semibold text-black" style={{ background: GREEN }}>{c.unread}</span>}
+												</div>
+												<div className="truncate text-[13px] text-white/55">{c.lastMessage}</div>
+												<div className="mt-1 flex gap-2 text-[10px]">
+													{c.source === 'ad' && <span style={{ color: GREEN }}>From ad</span>}
+													{c.needsHuman && <span className="text-amber-400">Needs you</span>}
+												</div>
+											</button>
+										))}
+									</div>
+									{open ? <Thread key={open.id} chat={open} onSent={() => void refresh()} /> : <div className="hidden p-5 text-sm text-white/50 sm:block">Pick a chat to read it.</div>}
+								</div>
+							)}
+						</div>
+					</Dark>
+				</>
 			)}
-		</div>
+		</TroopPage>
 	);
 }

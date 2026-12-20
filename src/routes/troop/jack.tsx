@@ -4,9 +4,21 @@ import { useSearchParams } from 'react-router';
 import { MicButton } from '@/components/mic-button';
 import { speak } from '@/lib/voice';
 import { apiClient, type JackSetupData } from '@/lib/api-client';
-import { BTN_GHOST, BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, LockedNotice, PANEL, PanelEyebrow, SitePicker, TroopHeader, useTroopSites } from './troop-shared';
+import { AddressBookIcon, ChatsCircleIcon, ChatTeardropTextIcon, GraduationCapIcon } from '@phosphor-icons/react';
+import { BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, LockedNotice, PANEL, PanelEyebrow, TroopHeader, useTroopSites } from './troop-shared';
+import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const LIME = '#14b8a6';
+const LIME_INK = TEAM_INK.maria;
+
+type Tool = 'teach' | 'try' | 'chats' | 'leads';
+
+const TOOLS: Array<ToolChoice<Tool>> = [
+	{ id: 'teach', label: 'Teach Maria', line: 'Prices, timings, address, offers', Icon: GraduationCapIcon },
+	{ id: 'try', label: 'Try Maria', line: 'Ask her like a customer would', Icon: ChatTeardropTextIcon },
+	{ id: 'chats', label: 'Customer chats', line: 'What customers asked', Icon: ChatsCircleIcon },
+	{ id: 'leads', label: 'Customer details', line: 'People who left a number', Icon: AddressBookIcon },
+];
 const TONES = [
 	{ id: 'friendly', label: 'Friendly' },
 	{ id: 'formal', label: 'Formal' },
@@ -100,6 +112,7 @@ export default function JackPage() {
 	const [saving, setSaving] = useState(false);
 	const [params] = useSearchParams();
 	const ask = params.get('say') ?? undefined;
+	const [tool, setTool] = useState<Tool>(ask ? 'try' : 'teach');
 
 	const load = useCallback(async (appId: string) => {
 		try {
@@ -117,7 +130,8 @@ export default function JackPage() {
 
 	const patch = (p: Partial<JackSetupData>) => setSetup((s) => (s ? { ...s, ...p } : s));
 
-	const connect = async () => {
+	/** Switches Maria on or off on the website and saves what she knows at the same time. */
+	const setEnabled = async (enabled: boolean) => {
 		if (!setup) return;
 		setSaving(true);
 		try {
@@ -127,10 +141,10 @@ export default function JackPage() {
 				knowledge: setup.knowledge,
 				tone: setup.tone,
 				greeting: setup.greeting,
-				enabled: true,
+				enabled,
 			});
-			patch({ enabled: true });
-			toast.success('Maria is connected to your website');
+			patch({ enabled });
+			toast.success(enabled ? 'Maria is on your website' : 'Maria is off your website');
 		} catch {
 			// the API client already shows the reason
 		}
@@ -156,138 +170,157 @@ export default function JackPage() {
 		setSaving(false);
 	};
 
+	const needsYou = setup?.conversations.filter((c) => c.needsHuman).length ?? 0;
+
 	return (
-		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
-			<title>Maria - AlwaysBro</title>
-			<TroopHeader person="maria" name="Maria" color={LIME} role="Customer support" line="Teach me your business and I will answer your customers." />
-			{error && <div className={PANEL}>{error}</div>}
-			{data && !data.access.jack && <LockedNotice agent="Maria" />}
+		<TroopPage title="Maria - AlwaysBro">
+			<Dark>
+				<TroopHeader person="maria" name="Maria" color={LIME} role="Customer chat" line="I answer your website visitors, day and night." />
+			</Dark>
+			{error && <div className={LIGHT_CARD}>{error}</div>}
+			{data && !data.access.jack && (
+				<Dark framed>
+					<LockedNotice agent="Maria" />
+				</Dark>
+			)}
 			{data && data.access.jack && (
 				<>
-					<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
-					{setup && (
-						<div className="grid gap-4">
-							<div className={PANEL}>
-								<div className="mb-3 flex items-center justify-between">
-									<div className="font-label text-[11px]" style={{ color: LIME }}>
-										What Maria knows
-									</div>
-									<label className="flex cursor-pointer items-center gap-2 text-sm text-white/85">
-										<input type="checkbox" checked={setup.enabled} onChange={(e) => patch({ enabled: e.target.checked })} className="size-4 accent-[#8bf0c4]" />
-										Maria is on
-									</label>
-								</div>
-								<label className="mb-3 block">
-									<span className={FIELD_LABEL}>Business name</span>
-									<input className={INPUT} value={setup.businessName} onChange={(e) => patch({ businessName: e.target.value })} />
-								</label>
-								<label className="mb-3 block">
-									<span className={FIELD_LABEL}>Add what customers ask: prices, timings, address, offers, policies</span>
-									<textarea
-										className={`${INPUT} min-h-40`}
-										value={setup.knowledge}
-										onChange={(e) => patch({ knowledge: e.target.value })}
-										placeholder={'Open: 10am to 8pm, Monday to Saturday\nHaircut: Rs 400\nAddress: ...\nWe accept UPI and cash'}
-									/>
-								</label>
-								<div className="mb-3">
-									<span className={FIELD_LABEL}>How Maria talks</span>
-									<div className="flex flex-wrap gap-2">
-										{TONES.map((t) => (
-											<button
-												key={t.id}
-												type="button"
-												onClick={() => patch({ tone: t.id })}
-												className="rounded-full border px-3 py-1.5 text-sm"
-												style={{
-													borderColor: setup.tone === t.id ? '#8bf0c4' : 'rgba(255,255,255,0.15)',
-													background: setup.tone === t.id ? '#8bf0c41a' : 'transparent',
-												}}
-											>
-												{t.label}
-											</button>
-										))}
-									</div>
-								</div>
-								<label className="mb-4 block">
-									<span className={FIELD_LABEL}>First message customers see</span>
-									<input className={INPUT} value={setup.greeting} onChange={(e) => patch({ greeting: e.target.value })} maxLength={200} />
-								</label>
-								<button type="button" disabled={saving} onClick={save} className={BTN_PRIMARY}>
-									{saving ? 'Saving...' : 'Save'}
-								</button>
-							</div>
-
-							<TestChat appId={setup.appId} enabled={setup.enabled} ask={ask} />
-
-							<div className={PANEL}>
-								<PanelEyebrow color={LIME}>Your website</PanelEyebrow>
-								{setup.enabled ? (
-									<p className="text-sm text-white/85">I am connected. Visitors now see my chat bubble on your website.</p>
-								) : (
-									<>
-										<p className="mb-3 text-sm text-white/85">Should I connect to your website?</p>
-										<div className="flex gap-2">
-											<button
-												type="button"
-												disabled={saving}
-												onClick={connect}
-												className={BTN_PRIMARY}
-											>
-												Yes, connect
-											</button>
-											<button type="button" onClick={() => toast('No problem. I will wait until you are ready.')} className={BTN_GHOST}>
-												No, not now
-											</button>
-										</div>
-									</>
-								)}
-								<details className="mt-4 text-[13px] text-white/50">
-									<summary className="cursor-pointer">Website not built here? Show the code line</summary>
-									<div className="mt-2 flex items-start gap-3 rounded-xl bg-black/30 p-3">
-										<code className="min-w-0 flex-1 break-all text-white/85">{setup.embedSnippet}</code>
-										<CopyButton text={setup.embedSnippet} label="Code copied" />
-									</div>
-								</details>
-							</div>
-
-							<div className={PANEL}>
-								<PanelEyebrow color={LIME}>Customers who left their details</PanelEyebrow>
-								{setup.leads.length === 0 && <div className="text-sm text-white/55">Nobody yet. When Maria cannot answer, she asks for a phone number or email and it shows here.</div>}
-								{setup.leads.map((l, i) => (
-									<div key={i} className="border-b border-white/5 py-2 text-sm last:border-0">
-										<div className="text-white">{l.contact}</div>
-										<div className="text-[13px] text-white/50">
-											{l.note} - {new Date(l.createdAt).toLocaleString()}
-										</div>
-									</div>
-								))}
-							</div>
-
-							<div className={PANEL}>
-								<PanelEyebrow color={LIME}>Recent chats</PanelEyebrow>
-								{setup.conversations.length === 0 && <div className="text-sm text-white/55">No chats yet.</div>}
-								{setup.conversations.map((c) => (
-									<details key={c.visitorId} className="border-b border-white/5 py-2 last:border-0">
-										<summary className="cursor-pointer text-sm text-white/90">
-											{c.turns.find((t) => t.role === 'user')?.content.slice(0, 70) ?? 'Chat'}
-											{c.needsHuman && <span className="ml-2 rounded-full border border-orange-400/60 px-2 text-[10px] text-orange-300">Needs you</span>}
-										</summary>
-										<div className="mt-2 space-y-1 text-sm">
-											{c.turns.map((t, i) => (
-												<div key={i} className={t.role === 'user' ? 'text-white' : 'text-white/60'}>
-													{t.role === 'user' ? 'Customer: ' : 'Maria: '}
-													{t.content}
-												</div>
-											))}
+					<div className="grid gap-4 md:grid-cols-2">
+						<StepCard n={1} done={!!selectedId} title="Your website" line="Maria answers questions about this business." ink={LIME_INK}>
+							<BusinessSelect sites={sites} selectedId={selectedId} onSelect={select} />
+						</StepCard>
+						<StepCard
+							n={2}
+							done={!!setup?.enabled}
+							title="Maria on your website"
+							line={!setup ? 'Checking…' : setup.enabled ? 'Visitors see her chat bubble and can ask anything.' : 'One tap and her chat bubble appears on your website.'}
+							ink={LIME_INK}
+						>
+							{setup && (
+								<>
+									{setup.enabled ? (
+										<button type="button" disabled={saving} onClick={() => void setEnabled(false)} className="text-[13px] text-white/55 underline">
+											Turn Maria off
+										</button>
+									) : (
+										<InkButton ink={LIME_INK} disabled={saving} onClick={() => void setEnabled(true)}>
+											{saving ? 'Saving…' : 'Put Maria on my website'}
+										</InkButton>
+									)}
+									<details className="mt-3 text-[13px] text-white/55">
+										<summary className="cursor-pointer">Website made somewhere else? Copy the code line</summary>
+										<div className="mt-2 flex items-start gap-3 rounded-xl border border-white/10 p-3">
+											<code className="min-w-0 flex-1 break-all text-white/80">{setup.embedSnippet}</code>
+											<Dark>
+												<CopyButton text={setup.embedSnippet} label="Code copied" />
+											</Dark>
 										</div>
 									</details>
-								))}
-							</div>
-						</div>
+								</>
+							)}
+						</StepCard>
+					</div>
+
+					{setup && (
+						<>
+							<ToolPicker
+								heading="What do you want to do?"
+								tools={TOOLS.map((t) => (t.id === 'chats' && needsYou > 0 ? { ...t, line: `${needsYou} need${needsYou === 1 ? 's' : ''} you` } : t))}
+								value={tool}
+								onChange={setTool}
+								ink={LIME_INK}
+							/>
+							<Dark framed className="mt-5">
+								{tool === 'teach' && (
+									<div className={PANEL}>
+										<div className="text-lg font-medium tracking-[-0.02em] text-white">What should Maria know?</div>
+										<p className="mt-1 mb-4 text-[14px] text-white/60">Write it the way you would tell a new shop helper.</p>
+										<label className="mb-3 block">
+											<span className={FIELD_LABEL}>Business name</span>
+											<input className={INPUT} value={setup.businessName} onChange={(e) => patch({ businessName: e.target.value })} />
+										</label>
+										<label className="mb-3 block">
+											<span className={FIELD_LABEL}>What customers ask: prices, timings, address, offers, policies</span>
+											<textarea
+												className={`${INPUT} min-h-40`}
+												value={setup.knowledge}
+												onChange={(e) => patch({ knowledge: e.target.value })}
+												placeholder={'Open: 10am to 8pm, Monday to Saturday\nHaircut: Rs 400\nAddress: ...\nWe accept UPI and cash'}
+											/>
+										</label>
+										<div className="mb-3">
+											<span className={FIELD_LABEL}>How Maria talks</span>
+											<div className="flex flex-wrap gap-2">
+												{TONES.map((t) => (
+													<button
+														key={t.id}
+														type="button"
+														onClick={() => patch({ tone: t.id })}
+														className="rounded-full border px-3 py-1.5 text-sm"
+														style={{
+															borderColor: setup.tone === t.id ? LIME : 'rgba(255,255,255,0.15)',
+															background: setup.tone === t.id ? `${LIME}1a` : 'transparent',
+														}}
+													>
+														{t.label}
+													</button>
+												))}
+											</div>
+										</div>
+										<label className="mb-4 block">
+											<span className={FIELD_LABEL}>First message customers see</span>
+											<input className={INPUT} value={setup.greeting} onChange={(e) => patch({ greeting: e.target.value })} maxLength={200} />
+										</label>
+										<button type="button" disabled={saving} onClick={() => void save()} className={BTN_PRIMARY}>
+											{saving ? 'Saving…' : 'Save'}
+										</button>
+									</div>
+								)}
+
+								{tool === 'try' && <TestChat appId={setup.appId} enabled={setup.enabled} ask={ask} />}
+
+								{tool === 'leads' && (
+									<div className={PANEL}>
+										<PanelEyebrow color={LIME}>Customers who left their details</PanelEyebrow>
+										{setup.leads.length === 0 && <div className="text-sm text-white/55">Nobody yet. When Maria cannot answer, she asks for a phone number or email and it shows here.</div>}
+										{setup.leads.map((l, i) => (
+											<div key={i} className="border-b border-white/5 py-2 text-sm last:border-0">
+												<div className="text-white">{l.contact}</div>
+												<div className="text-[13px] text-white/50">
+													{l.note} - {new Date(l.createdAt).toLocaleString()}
+												</div>
+											</div>
+										))}
+									</div>
+								)}
+
+								{tool === 'chats' && (
+									<div className={PANEL}>
+										<PanelEyebrow color={LIME}>Recent chats</PanelEyebrow>
+										{setup.conversations.length === 0 && <div className="text-sm text-white/55">No chats yet.</div>}
+										{setup.conversations.map((c) => (
+											<details key={c.visitorId} className="border-b border-white/5 py-2 last:border-0">
+												<summary className="cursor-pointer text-sm text-white/90">
+													{c.turns.find((t) => t.role === 'user')?.content.slice(0, 70) ?? 'Chat'}
+													{c.needsHuman && <span className="ml-2 rounded-full border border-orange-400/60 px-2 text-[10px] text-orange-300">Needs you</span>}
+												</summary>
+												<div className="mt-2 space-y-1 text-sm">
+													{c.turns.map((t, i) => (
+														<div key={i} className={t.role === 'user' ? 'text-white' : 'text-white/60'}>
+															{t.role === 'user' ? 'Customer: ' : 'Maria: '}
+															{t.content}
+														</div>
+													))}
+												</div>
+											</details>
+										))}
+									</div>
+								)}
+							</Dark>
+						</>
 					)}
 				</>
 			)}
-		</div>
+		</TroopPage>
 	);
 }

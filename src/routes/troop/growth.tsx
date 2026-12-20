@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
+import { BinocularsIcon, ChatCircleTextIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { apiClient, type LeoPlan, type RitaReply, type RitaWatch } from '@/lib/api-client';
-import { BTN_ACCENT, BTN_GHOST, CopyButton, FIELD_LABEL, INPUT, PANEL, PanelEyebrow, SitePicker, TEAM_COLOR, TroopHeader, accentButton, useTroopSites } from './troop-shared';
+import { BTN_ACCENT, CopyButton, FIELD_LABEL, INPUT, PANEL, PanelEyebrow, TEAM_COLOR, TroopHeader, accentButton, useTroopSites } from './troop-shared';
+import { BusinessSelect, Dark, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const LEO = TEAM_COLOR.leo;
 const RITA = TEAM_COLOR.rita;
 const STARS = [5, 4, 3, 2, 1];
+
+type Tool = 'customers' | 'reviews' | 'competitors';
+
+const TOOLS: Array<ToolChoice<Tool>> = [
+	{ id: 'customers', label: 'Find customers', line: 'Leo plans your week', Icon: UsersThreeIcon, ink: TEAM_INK.leo },
+	{ id: 'reviews', label: 'Reply to a review', line: 'Rita writes the reply', Icon: ChatCircleTextIcon, ink: TEAM_INK.rita },
+	{ id: 'competitors', label: 'Watch competitors', line: 'Rita checks what they do', Icon: BinocularsIcon, ink: TEAM_INK.rita },
+];
 
 function List({ items }: { items: string[] }) {
 	if (items.length === 0) return null;
@@ -105,109 +115,121 @@ function LeoPanel({ appId }: { appId: string }) {
 	);
 }
 
-function RitaPanel({ appId }: { appId: string }) {
+function ReviewPanel({ appId }: { appId: string }) {
 	const [review, setReview] = useState('');
 	const [rating, setRating] = useState<number | null>(null);
 	const [reply, setReply] = useState<RitaReply | null>(null);
-	const [competitors, setCompetitors] = useState('');
-	const [watch, setWatch] = useState<RitaWatch | null>(null);
-	const [busy, setBusy] = useState('');
+	const [busy, setBusy] = useState(false);
 
-	useEffect(() => {
-		setReply(null);
-		setWatch(null);
-	}, [appId]);
+	useEffect(() => setReply(null), [appId]);
 
 	const answer = async () => {
-		setBusy('reply');
+		setBusy(true);
 		try {
 			const res = await apiClient.ritaReply(appId, review, rating);
 			if (res.data) setReply(res.data);
 		} catch {
 			// the API client already shows the reason
 		}
-		setBusy('');
+		setBusy(false);
 	};
 
+	return (
+		<section className={PANEL}>
+			<PanelEyebrow color={RITA} face="rita">Rita / reviews</PanelEyebrow>
+			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">Reply to a review</h2>
+			<p className="mt-1 text-sm text-white/55">Paste a review from Google, Instagram or Facebook. Rita writes a kind, professional reply.</p>
+			<textarea value={review} onChange={(e) => setReview(e.target.value)} rows={4} maxLength={2000} placeholder="Paste the review here" className={`${INPUT} mt-4`} />
+			<div className="mt-2 flex flex-wrap items-center gap-2">
+				{STARS.map((s) => (
+					<button key={s} type="button" onClick={() => setRating(rating === s ? null : s)} className={`rounded-full border px-3 py-1 text-xs transition-colors ${rating === s ? 'text-black' : 'border-white/20 text-white/70 hover:bg-white/10'}`} style={rating === s ? { background: RITA, borderColor: RITA } : undefined}>
+						{s} star{s === 1 ? '' : 's'}
+					</button>
+				))}
+				<button type="button" disabled={busy || review.trim().length < 3} onClick={() => void answer()} className={`${BTN_ACCENT} ml-auto`} style={accentButton(RITA)}>
+					{busy ? 'Writing…' : 'Write my reply'}
+				</button>
+			</div>
+			{reply && (
+				<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm">
+					<div className="mb-1 flex items-center justify-between text-[12px] text-white/50">
+						Reply to post ({reply.sentiment})
+						<CopyButton text={reply.reply} />
+					</div>
+					<p className="whitespace-pre-wrap text-white/90">{reply.reply}</p>
+					{reply.ownerNote && <p className="mt-2 text-[13px] text-amber-200/80">For you: {reply.ownerNote}</p>}
+				</div>
+			)}
+		</section>
+	);
+}
+
+function CompetitorPanel({ appId }: { appId: string }) {
+	const [competitors, setCompetitors] = useState('');
+	const [watch, setWatch] = useState<RitaWatch | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	useEffect(() => setWatch(null), [appId]);
+
 	const check = async () => {
-		setBusy('watch');
+		setBusy(true);
 		try {
 			const res = await apiClient.ritaWatch(appId, competitors.split(/\n|,/));
 			if (res.data) setWatch(res.data);
 		} catch {
 			// the API client already shows the reason
 		}
-		setBusy('');
+		setBusy(false);
 	};
 
 	return (
 		<section className={PANEL}>
-			<PanelEyebrow color={RITA} face="rita">Rita / reputation</PanelEyebrow>
-			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">Reviews and competitors</h2>
-
-			<div className="mt-4">
-				<span className={FIELD_LABEL}>Paste a Google, Instagram or Facebook review</span>
-				<textarea value={review} onChange={(e) => setReview(e.target.value)} rows={4} maxLength={2000} className={INPUT} />
-				<div className="mt-2 flex flex-wrap items-center gap-2">
-					{STARS.map((s) => (
-						<button key={s} type="button" onClick={() => setRating(rating === s ? null : s)} className={`rounded-full border px-3 py-1 text-xs transition-colors ${rating === s ? 'text-black' : 'border-white/20 text-white/70 hover:bg-white/10'}`} style={rating === s ? { background: RITA, borderColor: RITA } : undefined}>
-							{s} star{s === 1 ? '' : 's'}
-						</button>
-					))}
-					<button type="button" disabled={busy !== '' || review.trim().length < 3} onClick={() => void answer()} className={`${BTN_ACCENT} ml-auto`} style={accentButton(RITA)}>
-						{busy === 'reply' ? 'Writing…' : 'Write my reply'}
-					</button>
+			<PanelEyebrow color={RITA} face="rita">Rita / competitors</PanelEyebrow>
+			<h2 className="text-xl font-medium tracking-[-0.02em] text-white">What are your competitors doing?</h2>
+			<p className="mt-1 text-sm text-white/55">Add up to 3 names or websites. Rita looks them up and gives you ideas for this week.</p>
+			<textarea value={competitors} onChange={(e) => setCompetitors(e.target.value)} rows={3} placeholder={'Lakme Salon Indiranagar\nhttps://example-salon.in'} className={`${INPUT} mt-4`} />
+			<button type="button" disabled={busy || competitors.trim().length < 2} onClick={() => void check()} className={`${BTN_ACCENT} mt-2`} style={accentButton(RITA)}>
+				{busy ? 'Rita is checking…' : 'Check them'}
+			</button>
+			{watch && (
+				<div className="mt-4 space-y-3 text-sm">
+					<div>
+						<div className={FIELD_LABEL}>Ideas for this week</div>
+						<List items={watch.ideas} />
+					</div>
+					<details className="text-white/60">
+						<summary className="cursor-pointer">What Rita found</summary>
+						<p className="mt-2 whitespace-pre-wrap">{watch.notes}</p>
+					</details>
 				</div>
-				{reply && (
-					<div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-sm">
-						<div className="mb-1 flex items-center justify-between text-[12px] text-white/50">
-							Reply to post ({reply.sentiment})
-							<CopyButton text={reply.reply} />
-						</div>
-						<p className="whitespace-pre-wrap text-white/90">{reply.reply}</p>
-						{reply.ownerNote && <p className="mt-2 text-[13px] text-amber-200/80">For you: {reply.ownerNote}</p>}
-					</div>
-				)}
-			</div>
-
-			<div className="mt-6 border-t border-white/10 pt-5">
-				<span className={FIELD_LABEL}>Competitors to watch (names or websites, up to 3)</span>
-				<textarea value={competitors} onChange={(e) => setCompetitors(e.target.value)} rows={3} placeholder={'Lakme Salon Indiranagar\nhttps://example-salon.in'} className={INPUT} />
-				<button type="button" disabled={busy !== '' || competitors.trim().length < 2} onClick={() => void check()} className={`${BTN_GHOST} mt-2`}>
-					{busy === 'watch' ? 'Rita is checking…' : 'What are they doing?'}
-				</button>
-				{watch && (
-					<div className="mt-3 space-y-3 text-sm">
-						<div>
-							<div className={FIELD_LABEL}>Ideas for this week</div>
-							<List items={watch.ideas} />
-						</div>
-						<details className="text-white/60">
-							<summary className="cursor-pointer">What Rita found</summary>
-							<p className="mt-2 whitespace-pre-wrap">{watch.notes}</p>
-						</details>
-					</div>
-				)}
-			</div>
+			)}
 		</section>
 	);
 }
 
 export default function GrowthPage() {
 	const { error, sites, selectedId, select } = useTroopSites(true);
+	const [tool, setTool] = useState<Tool>('customers');
 
 	return (
-		<main data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
-			<title>Leo and Rita - AlwaysBro</title>
-			<TroopHeader guests={["leo", "rita"]} name="Leo and Rita" color={LEO} role="Growth" line="We find your next customers and look after your name online." />
-			{error && <div className={PANEL}>{error}</div>}
-			<SitePicker sites={sites} selectedId={selectedId} onSelect={select} />
+		<TroopPage title="Leo and Rita - AlwaysBro">
+			<Dark>
+				<TroopHeader guests={['leo', 'rita']} name="Leo and Rita" color={LEO} role="Grow" line="We find your next customers and look after your name online." />
+			</Dark>
+			{error && <div className={LIGHT_CARD}>{error}</div>}
+			<StepCard n={1} done={!!selectedId} title="Your business" line="Leo and Rita work from this business's profile." ink={TEAM_INK.leo}>
+				<BusinessSelect sites={sites} selectedId={selectedId} onSelect={select} />
+			</StepCard>
 			{selectedId && (
-				<div className="space-y-6">
-					<LeoPanel appId={selectedId} />
-					<RitaPanel appId={selectedId} />
-				</div>
+				<>
+					<ToolPicker heading="What do you want to do?" tools={TOOLS} value={tool} onChange={setTool} ink={TEAM_INK.leo} />
+					<Dark framed className="mt-5">
+						{tool === 'customers' && <LeoPanel appId={selectedId} />}
+						{tool === 'reviews' && <ReviewPanel appId={selectedId} />}
+						{tool === 'competitors' && <CompetitorPanel appId={selectedId} />}
+					</Dark>
+				</>
 			)}
-		</main>
+		</TroopPage>
 	);
 }
