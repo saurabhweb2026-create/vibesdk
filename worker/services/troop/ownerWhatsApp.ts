@@ -74,9 +74,13 @@ export async function connectLine(env: Env, verifyToken: string): Promise<LineSt
 	const line = platformLine(env);
 	const businessId = vars(env).ALWAYSBRO_WA_BUSINESS_ID?.trim();
 	if (!line || !businessId) throw new Error('Add the four WhatsApp settings first');
-	await graph(`${GRAPH}/${businessId}/subscribed_apps`, {
+	const url = `${GRAPH}/${businessId}/subscribed_apps`;
+	const headers = { authorization: `Bearer ${line.token}`, 'content-type': 'application/json' };
+	// Meta only accepts a callback override once the app itself is subscribed to the account.
+	await graph(url, { method: 'POST', headers, body: '{}' });
+	await graph(url, {
 		method: 'POST',
-		headers: { authorization: `Bearer ${line.token}`, 'content-type': 'application/json' },
+		headers,
 		body: JSON.stringify({ override_callback_uri: webhookUrl(env), verify_token: verifyToken }),
 	});
 	return lineStatus(env);
