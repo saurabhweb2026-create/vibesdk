@@ -193,7 +193,7 @@ export default function JackPage() {
 							n={2}
 							done={!!setup?.enabled}
 							title="Maria on your website"
-							line={!setup ? 'Checking…' : setup.enabled ? 'Visitors see her chat bubble and can ask anything.' : 'One tap and her chat bubble appears on your website.'}
+							line={!selectedId ? 'Needs a website first.' : !setup ? 'Checking…' : setup.enabled ? 'Visitors see her chat bubble and can ask anything.' : 'One tap and her chat bubble appears on your website.'}
 							ink={LIME_INK}
 						>
 							{setup && (
