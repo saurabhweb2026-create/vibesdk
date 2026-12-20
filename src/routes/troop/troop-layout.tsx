@@ -9,7 +9,7 @@ import { INPUT } from './troop-shared';
  */
 
 /** Teammate colours deepened so they read on the light page. */
-export const TEAM_INK = { john: '#be185d', maria: '#0f766e', anni: '#15803d', leo: '#b45309', rita: '#6d28d9' } as const;
+export const TEAM_INK = { john: '#be185d', maria: '#0f766e', anni: '#15803d', leo: '#b45309', rita: '#6d28d9', zoya: '#c2410c', arjun: '#0369a1' } as const;
 
 /** A white card on the light page. */
 export const LIGHT_CARD = 'lp-card-shadow rounded-3xl border border-white/10 bg-black p-5';

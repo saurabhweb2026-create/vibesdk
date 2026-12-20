@@ -82,7 +82,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 }
 
 /** Teammate colours used across the troop pages. */
-export const TEAM_COLOR = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa' } as const;
+export const TEAM_COLOR = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa', zoya: '#fb923c', arjun: '#38bdf8' } as const;
 
 /** The teammate's colour as a filled button, the way John's and Maria's pages show their main action. */
 export const accentButton = (color: string) => ({ background: color });

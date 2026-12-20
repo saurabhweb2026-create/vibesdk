@@ -168,6 +168,15 @@ function PairFaces({ left, right }: { left: string; right: string }) {
 	);
 }
 
+/** A teammate without artwork yet: their initial on their colour, the size of a teammate face. */
+function Monogram({ letter, color }: { letter: string; color: string }) {
+	return (
+		<span className="-mr-1 flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white ring-1 ring-white/15" style={{ background: color }}>
+			{letter}
+		</span>
+	);
+}
+
 /** A round icon the size of a teammate face, for the pages that belong to the business rather than a teammate. */
 function RoundIcon({ Icon }: { Icon: typeof AddressBookIcon }) {
 	return (
@@ -481,6 +490,26 @@ export function AppSidebar() {
 								onClick={() => navigate('/grow')}
 							>
 								Leo and Rita · Grow
+							</Sidebar.MenuButton>
+							<Sidebar.MenuButton
+								className="text-sm"
+								active={pathname === '/zoya'}
+								icon={<Monogram letter="Z" color="#ea580c" />}
+								id="zoya-link"
+								tooltip="Zoya, brand designer"
+								onClick={() => navigate('/zoya')}
+							>
+								Zoya · Logo and designs
+							</Sidebar.MenuButton>
+							<Sidebar.MenuButton
+								className="text-sm"
+								active={pathname === '/arjun'}
+								icon={<Monogram letter="A" color="#0284c7" />}
+								id="arjun-link"
+								tooltip="Arjun, accounts"
+								onClick={() => navigate('/arjun')}
+							>
+								Arjun · Bills and GST
 							</Sidebar.MenuButton>
 							<div className="font-label mt-3 px-2 text-[11px] text-kumo-subtle">
 								Your business

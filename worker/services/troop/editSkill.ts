@@ -1,6 +1,7 @@
 import { parseJsonObject, troopComplete } from './troopLlm';
 import type { Brand } from './plan';
 import type { SiteInfo } from './troopStore';
+import { runFlux2 } from './flux2';
 
 export type MediaKind = 'image' | 'video';
 export type EditMethodId = 'reshape' | 'look' | 'text' | 'trim' | 'mute' | 'caption';
@@ -161,47 +162,14 @@ Use only the tools needed. The owner may write in Hindi or Hinglish; understand 
 	};
 }
 
-/** The multipart form of the image models, which the generated binding types do not describe. */
-interface PhotoEditRunner {
-	run(model: string, input: { multipart: { body: ReadableStream<Uint8Array> | null; contentType: string } }): Promise<{ image?: string } | null>;
-}
-
-/** Instruction-based photo editing on Workers AI. The first model is the fast one; the second is the fallback. */
-const PHOTO_EDIT_MODELS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-2-dev'] as const;
 export const MAX_EDIT_IMAGE_BYTES = 1_500_000;
-
-/** Output sides must be multiples of 16; the longest side is kept at or under 1024 pixels. */
-function outputSize(width: number, height: number): { width: number; height: number } {
-	const w = width > 0 ? width : 1024;
-	const h = height > 0 ? height : 1024;
-	const scale = Math.min(1, 1024 / Math.max(w, h));
-	const snap = (n: number) => Math.max(256, Math.round((n * scale) / 16) * 16);
-	return { width: snap(w), height: snap(h) };
-}
 
 /** Applies an AI edit to a photo and returns the edited photo as a data URL. */
 export async function aiEditPhoto(env: Env, photo: Uint8Array, mime: string, instruction: string, size: { width: number; height: number }): Promise<string> {
-	const { width, height } = outputSize(size.width, size.height);
-	const runner = env.AI as unknown as PhotoEditRunner;
-	let lastError: unknown = null;
-	for (const model of PHOTO_EDIT_MODELS) {
-		try {
-			const form = new FormData();
-			form.append('prompt', instruction);
-			form.append('input_image_0', new Blob([photo], { type: mime }), 'photo');
-			form.append('width', String(width));
-			form.append('height', String(height));
-			const body = new Response(form);
-			const result = await runner.run(model, { multipart: { body: body.body, contentType: body.headers.get('content-type') ?? 'multipart/form-data' } });
-			if (result?.image) {
-				const type = result.image.startsWith('/9j/') ? 'image/jpeg' : result.image.startsWith('UklGR') ? 'image/webp' : 'image/png';
-				return `data:${type};base64,${result.image}`;
-			}
-			lastError = new Error('The photo editor returned no picture');
-		} catch (error) {
-			lastError = error;
-		}
+	try {
+		return await runFlux2(env, { prompt: instruction, width: size.width, height: size.height, images: [{ bytes: photo, mime }] });
+	} catch (error) {
+		console.error('Photo edit failed', error instanceof Error ? error.message : error);
+		throw new Error('John could not change the photo this time. Please try again or say it differently.');
 	}
-	console.error('Photo edit failed', lastError instanceof Error ? lastError.message : lastError);
-	throw new Error('John could not change the photo this time. Please try again or say it differently.');
 }

@@ -1663,6 +1663,42 @@ class ApiClient {
 	}
 
 	/** Sends one recorded request (WAV) and returns what was said. */
+	async getAccounts(appId: string): Promise<ApiResponse<AccountsData>> {
+		return this.request<AccountsData>(`/api/accounts/${encodeURIComponent(appId)}`, { method: 'GET' });
+	}
+
+	async saveBusinessContact(appId: string, contact: BusinessContact): Promise<ApiResponse<BusinessContact>> {
+		return this.request<BusinessContact>(`/api/accounts/${encodeURIComponent(appId)}/contact`, { method: 'POST', body: contact });
+	}
+
+	async draftBill(appId: string, said: string): Promise<ApiResponse<BillDraft>> {
+		return this.request<BillDraft>(`/api/accounts/${encodeURIComponent(appId)}/draft`, { method: 'POST', body: { said } });
+	}
+
+	async createBill(appId: string, bill: BillInput): Promise<ApiResponse<Bill>> {
+		return this.request<Bill>(`/api/accounts/${encodeURIComponent(appId)}/bills`, { method: 'POST', body: bill });
+	}
+
+	async setBillStatus(id: string, status: BillStatus): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>(`/api/bills/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status } });
+	}
+
+	async getPublicBill(token: string): Promise<ApiResponse<PublicBill>> {
+		return this.request<PublicBill>(`/api/public/bills/${encodeURIComponent(token)}`, { method: 'GET' }, true);
+	}
+
+	async makeBrandKit(appId: string): Promise<ApiResponse<BrandKit>> {
+		return this.request<BrandKit>(`/api/design/${encodeURIComponent(appId)}/kit`, { method: 'POST', body: {} });
+	}
+
+	async makeLogoIdeas(appId: string, style: LogoStyle, wish: string): Promise<ApiResponse<{ images: string[] }>> {
+		return this.request<{ images: string[] }>(`/api/design/${encodeURIComponent(appId)}/logos`, { method: 'POST', body: { style, wish } });
+	}
+
+	async writeDesign(appId: string, kind: DesignKind, wish: string): Promise<ApiResponse<DesignCopy>> {
+		return this.request<DesignCopy>(`/api/design/${encodeURIComponent(appId)}/write`, { method: 'POST', body: { kind, wish } });
+	}
+
 	/** Which extra upload sources this site has set up. */
 	async getUploadConfig(): Promise<ApiResponse<UploadConfigData>> {
 		return this.request<UploadConfigData>('/api/uploads/config', { method: 'GET' }, true);
@@ -1863,6 +1899,46 @@ export type MetaStatus = { configured: boolean; connected: boolean; pageName: st
 export type EditMethodId = 'reshape' | 'look' | 'text' | 'trim' | 'mute' | 'caption';
 export type EditOption = { id: EditMethodId; label: string; what: string; why: string; recommended: boolean };
 export type EditPlan = { greeting: string; options: EditOption[] };
+export type BusinessContact = { legalName: string; phone: string; email: string; address: string; state: string; gstin: string };
+export type BillKind = 'invoice' | 'quote';
+export type BillStatus = 'unpaid' | 'paid' | 'cancelled';
+export type BillItemInput = { name: string; hsn: string; qty: number; rate: number; gst: number };
+export type BillItem = BillItemInput & { taxable: number; tax: number };
+export type BillInput = {
+	kind: BillKind;
+	customerName: string;
+	customerPhone: string;
+	customerAddress: string;
+	customerGstin: string;
+	customerState: string;
+	items: BillItemInput[];
+	notes: string;
+	dueDate: string;
+};
+/** Amounts are in paise. */
+export type Bill = Omit<BillInput, 'items'> & {
+	id: string;
+	siteId: string;
+	number: string;
+	items: BillItem[];
+	sameState: boolean;
+	taxed: boolean;
+	subtotal: number;
+	tax: number;
+	total: number;
+	status: BillStatus;
+	createdAt: number;
+	paidAt: number | null;
+	shareToken: string;
+};
+export type PublicBill = Bill & { business: BusinessContact & { name: string; upiId: string } };
+export type AccountsData = { contact: BusinessContact; bills: Bill[]; upiId: string };
+export type BillDraft = Pick<BillInput, 'customerName' | 'customerPhone' | 'items' | 'notes' | 'kind'>;
+export type BrandKit = { palette: Array<{ hex: string; name: string; use: string }>; headingFont: string; bodyFont: string; tagline: string; voice: string };
+export type DesignKind = 'flyer' | 'menu' | 'card' | 'poster' | 'post';
+export type LogoStyle = 'modern' | 'classic' | 'playful' | 'handmade';
+export type DesignCopy = { headline: string; subline: string; lines: Array<{ text: string; price: string }>; badge: string; cta: string };
+
 export type UploadConfigData = { drive: { clientId: string; apiKey: string; appId: string } | null };
 export type DocumentTextData = { name: string; text: string; note: string };
 

@@ -28,6 +28,7 @@ function guarded(path: string, load: () => Promise<Page>, wrap: (children: React
 const dark = (children: ReactNode) => <DarkSurface>{children}</DarkSurface>;
 
 const routes = [
+	{ path: '/bill/:token', lazy: page(() => import('./routes/bill')) },
 	{
 		path: '/',
 		Component: App,
@@ -52,6 +53,8 @@ const routes = [
 			guarded('anni', () => import('./routes/troop/anni')),
 			guarded('grow', () => import('./routes/troop/growth')),
 			guarded('leads', () => import('./routes/troop/leads')),
+			guarded('zoya', () => import('./routes/troop/zoya')),
+			guarded('arjun', () => import('./routes/troop/arjun')),
 		],
 	},
 ] satisfies RouteObject[];
