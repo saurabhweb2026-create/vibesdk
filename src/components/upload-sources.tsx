@@ -138,7 +138,7 @@ export function UploadSourceMenu(props: UploadSourcesProps & { trigger: (open: (
 			{inputs}
 			{props.trigger(toggle)}
 			{open && (
-				<div role="menu" className="absolute bottom-full left-0 z-50 mb-2 min-w-52 overflow-hidden rounded-xl border border-kumo-line bg-kumo-elevated p-1 shadow-xl">
+				<div role="menu" className="absolute bottom-full right-0 z-50 mb-2 min-w-60 overflow-hidden rounded-xl border border-kumo-line bg-kumo-elevated p-1 shadow-xl">
 					{choices.map((c) => (
 						<button
 							key={c.key}
