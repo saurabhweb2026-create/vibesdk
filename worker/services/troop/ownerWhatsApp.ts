@@ -387,17 +387,20 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 		}
 	}
 
-	const owner = await env.DB.prepare('SELECT user_id, code, verified FROM owner_whatsapp WHERE number = ?1 ORDER BY verified DESC, updated_at DESC LIMIT 1').bind(from).first<{ user_id: string; code: string; verified: number }>();
 	const code = /code[:\s]*([A-Z0-9]{6})/i.exec(text)?.[1]?.toUpperCase();
-
-	if (owner && owner.verified !== 1 && code === owner.code) {
+	// Several accounts may have saved this number; a link code picks the account it was issued to.
+	const claimed = code
+		? await env.DB.prepare('SELECT user_id FROM owner_whatsapp WHERE number = ?1 AND code = ?2 LIMIT 1').bind(from, code).first<{ user_id: string }>()
+		: null;
+	if (claimed) {
 		// The same number can only be linked to one account at a time.
-		await env.DB.prepare('UPDATE owner_whatsapp SET verified = 0 WHERE number = ?1 AND user_id != ?2').bind(from, owner.user_id).run();
-		await env.DB.prepare('UPDATE owner_whatsapp SET verified = 1, updated_at = ?2 WHERE user_id = ?1').bind(owner.user_id, Date.now()).run();
+		await env.DB.prepare('UPDATE owner_whatsapp SET verified = 0 WHERE number = ?1 AND user_id != ?2').bind(from, claimed.user_id).run();
+		await env.DB.prepare('UPDATE owner_whatsapp SET verified = 1, updated_at = ?2 WHERE user_id = ?1').bind(claimed.user_id, Date.now()).run();
 		await send(env, line, from, 'You are linked! This is your AlwaysBro team on WhatsApp. Just tell me what you need, by text or voice note. For example: "change my website heading to Fresh cakes daily" or "make a post for Diwali offers".');
 		return;
 	}
-	if (!owner || owner.verified !== 1) {
+	const owner = await env.DB.prepare('SELECT user_id FROM owner_whatsapp WHERE number = ?1 AND verified = 1 LIMIT 1').bind(from).first<{ user_id: string }>();
+	if (!owner) {
 		await send(env, line, from, `Hi! This number is not linked to an AlwaysBro account yet. Open ${site(env, '/settings')} and add this WhatsApp number, then tap "Chat on WhatsApp" to link it.`);
 		return;
 	}
