@@ -31,10 +31,17 @@ export async function isTestAccount(env: Env, userId: string): Promise<boolean> 
 	if (allowed.includes(row.email.toLowerCase())) return true;
 	// Accounts the owner grants full access to by id, kept in the database so no address sits in the code.
 	if (!fullAccessReady) {
-		await env.DB.prepare('CREATE TABLE IF NOT EXISTS full_access_accounts (user_id TEXT PRIMARY KEY)').run();
+		await env.DB.batch([
+			env.DB.prepare('CREATE TABLE IF NOT EXISTS full_access_accounts (user_id TEXT PRIMARY KEY)'),
+			env.DB.prepare('CREATE TABLE IF NOT EXISTS full_access_emails (email TEXT PRIMARY KEY)'),
+		]);
 		fullAccessReady = true;
 	}
-	return !!(await env.DB.prepare('SELECT 1 AS ok FROM full_access_accounts WHERE user_id = ?1').bind(userId).first());
+	// An address can be granted before its owner has signed in; it applies once the email is verified.
+	return !!(await env.DB
+		.prepare('SELECT 1 AS ok WHERE EXISTS (SELECT 1 FROM full_access_accounts WHERE user_id = ?1) OR EXISTS (SELECT 1 FROM full_access_emails WHERE email = ?2)')
+		.bind(userId, row.email.toLowerCase())
+		.first());
 }
 
 export interface AdminOverview {
