@@ -69,11 +69,34 @@ export async function lineStatus(env: Env): Promise<LineStatus> {
 	return status;
 }
 
+/**
+ * Meta rejects per-account callback overrides until the app has a default WhatsApp webhook.
+ * Sets one pointing at this site only when the app has none, so an existing default is never replaced.
+ */
+async function ensureAppWebhook(env: Env, verifyToken: string): Promise<void> {
+	const v = vars(env);
+	const appId = v.META_APP_ID?.trim();
+	const secret = v.META_APP_SECRET?.trim();
+	if (!appId || !secret) throw new Error('Add META_APP_ID and META_APP_SECRET first');
+	const appToken = `${appId}|${secret}`;
+	const current = await graph<{ data?: Array<{ object?: string; active?: boolean }> }>(`${GRAPH}/${appId}/subscriptions?access_token=${encodeURIComponent(appToken)}`);
+	if ((current.data ?? []).some((s) => s.object === 'whatsapp_business_account' && s.active !== false)) return;
+	const body = new URLSearchParams({
+		object: 'whatsapp_business_account',
+		callback_url: webhookUrl(env),
+		verify_token: verifyToken,
+		fields: 'messages',
+		access_token: appToken,
+	});
+	await graph(`${GRAPH}/${appId}/subscriptions`, { method: 'POST', body });
+}
+
 /** Tells Meta to send this line's messages to this site (the live site or the test copy, whichever runs this). */
 export async function connectLine(env: Env, verifyToken: string): Promise<LineStatus> {
 	const line = platformLine(env);
 	const businessId = vars(env).ALWAYSBRO_WA_BUSINESS_ID?.trim();
 	if (!line || !businessId) throw new Error('Add the four WhatsApp settings first');
+	await ensureAppWebhook(env, verifyToken);
 	const url = `${GRAPH}/${businessId}/subscribed_apps`;
 	const headers = { authorization: `Bearer ${line.token}`, 'content-type': 'application/json' };
 	// Meta only accepts a callback override once the app itself is subscribed to the account.
