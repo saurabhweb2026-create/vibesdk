@@ -8,6 +8,8 @@ import {
 	LockKeyIcon,
 	MagnifyingGlassIcon,
 	PlusIcon,
+	StorefrontIcon,
+	TShirtIcon,
 	UsersThreeIcon,
 } from '@phosphor-icons/react';
 import { isValid } from 'date-fns';
@@ -166,11 +168,11 @@ function PairFaces({ left, right }: { left: string; right: string }) {
 	);
 }
 
-/** A teammate-coloured round icon, sized like the teammate faces beside it. */
-function TintedIcon({ color, Icon }: { color: string; Icon: typeof AddressBookIcon }) {
+/** A round icon the size of a teammate face, for the pages that belong to the business rather than a teammate. */
+function RoundIcon({ Icon }: { Icon: typeof AddressBookIcon }) {
 	return (
-		<span className="-mr-1 flex size-7 items-center justify-center rounded-full ring-1 ring-white/15" style={{ background: `${color}26` }}>
-			<Icon className="size-4" weight="bold" style={{ color }} />
+		<span className="-mr-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-kumo-tint ring-1 ring-white/15">
+			<Icon className="size-[15px] text-kumo-default" weight="duotone" />
 		</span>
 	);
 }
@@ -428,7 +430,7 @@ export function AppSidebar() {
 								Discover
 							</Sidebar.MenuButton>
 							<div className="font-label mt-3 px-2 text-[11px] text-kumo-subtle">
-								Your crew
+								Your team
 							</div>
 							<Sidebar.MenuButton
 								className="text-sm"
@@ -480,10 +482,13 @@ export function AppSidebar() {
 							>
 								Leo and Rita · Grow
 							</Sidebar.MenuButton>
+							<div className="font-label mt-3 px-2 text-[11px] text-kumo-subtle">
+								Your business
+							</div>
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/leads'}
-								icon={<TintedIcon color="#14b8a6" Icon={AddressBookIcon} />}
+								icon={<RoundIcon Icon={AddressBookIcon} />}
 								id="leads-link"
 								tooltip="All your leads"
 								onClick={() => navigate('/leads')}
@@ -493,7 +498,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/team'}
-								icon={<BrandFace face="caesar" className="size-7 -mr-1 ring-1 ring-white/15" />}
+								icon={<RoundIcon Icon={StorefrontIcon} />}
 								id="team-link"
 								tooltip={teamLabel}
 								onClick={() => navigate('/team')}
@@ -503,7 +508,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/wardrobe'}
-								icon={<BrandFace face="louie" className="size-7 -mr-1 ring-1 ring-white/15" />}
+								icon={<RoundIcon Icon={TShirtIcon} />}
 								id="wardrobe-link"
 								tooltip="Outfits"
 								onClick={() => navigate('/wardrobe')}
