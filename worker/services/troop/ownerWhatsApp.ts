@@ -7,6 +7,7 @@ import { transcribe } from './stt';
 import { FILE_LIMITS, LIMITS_TEXT, mb, ownerFileUrl, readDocument, storeOwnerFile, type FileKind } from './ownerMedia';
 import type { ImageAttachment, SupportedImageMimeType } from '../../types/image-attachment';
 import { voiceTurn, type VoiceHistoryTurn } from './voice';
+import { handleDesk, isGreeting, sendButtons, sendMenu } from './bobDesk';
 
 interface PlatformLine {
 	phoneId: string;
@@ -211,6 +212,8 @@ export interface OwnerIncoming {
 	image?: IncomingMedia;
 	video?: IncomingMedia;
 	document?: IncomingMedia;
+	/** A tap on one of Bob's menu rows or buttons. */
+	interactive?: { type?: string; list_reply?: { id?: string; title?: string }; button_reply?: { id?: string; title?: string } };
 }
 
 /** A file the owner sent, waiting for (or carrying) an instruction. */
@@ -396,12 +399,30 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 		// The same number can only be linked to one account at a time.
 		await env.DB.prepare('UPDATE owner_whatsapp SET verified = 0 WHERE number = ?1 AND user_id != ?2').bind(from, claimed.user_id).run();
 		await env.DB.prepare('UPDATE owner_whatsapp SET verified = 1, updated_at = ?2 WHERE user_id = ?1').bind(claimed.user_id, Date.now()).run();
-		await send(env, line, from, 'You are linked! This is your AlwaysBro team on WhatsApp. Just tell me what you need, by text or voice note. For example: "change my website heading to Fresh cakes daily" or "make a post for Diwali offers".');
+		await send(env, line, from, 'You are linked! This is your AlwaysBro team on WhatsApp. Tell me what you need by text or voice note, or pick a teammate from the menu below.');
+		await sendMenu(env, line, from, claimed.user_id, '');
 		return;
 	}
 	const owner = await env.DB.prepare('SELECT user_id FROM owner_whatsapp WHERE number = ?1 AND verified = 1 LIMIT 1').bind(from).first<{ user_id: string }>();
 	if (!owner) {
 		await send(env, line, from, `Hi! This number is not linked to an AlwaysBro account yet. Open ${site(env, '/settings')} and add this WhatsApp number, then tap "Chat on WhatsApp" to link it.`);
+		return;
+	}
+	// Menu rows and buttons Bob sent come back as taps; they are handled before anything else.
+	const replyId = message.type === 'interactive' ? (message.interactive?.list_reply?.id ?? message.interactive?.button_reply?.id ?? '') : '';
+	if (replyId) {
+		if (!(await remember(env, owner.user_id, 'user', `[tapped ${message.interactive?.list_reply?.title ?? message.interactive?.button_reply?.title ?? replyId}]`, `wamid:${message.id}`))) return;
+		try {
+			await handleDesk(env, line, from, owner.user_id, { text: '', replyId });
+		} catch (error) {
+			console.error('Bob menu failed', error instanceof Error ? error.message : error);
+			await send(env, line, from, 'Sorry, that did not work. Please try again.');
+		}
+		return;
+	}
+	if (text && isGreeting(text)) {
+		if (!(await remember(env, owner.user_id, 'user', text, `wamid:${message.id}`))) return;
+		await sendMenu(env, line, from, owner.user_id, '');
 		return;
 	}
 	const kind: FileKind | null = message.type === 'image' || message.type === 'video' || message.type === 'document' ? message.type : null;
@@ -440,7 +461,26 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 	}
 
 	const files = await waitingFiles(env, owner.user_id);
-	const withFiles = files.length ? `${text}\n\n(The owner also sent ${files.length} file${files.length === 1 ? '' : 's'}: ${files.map((f) => `${KIND_WORD[f.kind]} "${f.name}"`).join(', ')}.)` : text;
+	let desk: Awaited<ReturnType<typeof handleDesk>> = { handled: false };
+	try {
+		desk = await handleDesk(env, line, from, owner.user_id, { text, replyId: '' });
+	} catch (error) {
+		console.error('Bob desk failed', error instanceof Error ? error.message : error);
+	}
+	if (desk.handled) return;
+	if (desk.action) {
+		try {
+			const done = await carryOut(env, owner.user_id, desk.action.type, desk.action.task, files);
+			await sendButtons(line, from, done || 'On it.', [{ id: 'bob:schedule', title: 'Schedule a task' }, { id: 'bob:today', title: "Today's summary" }]);
+			await remember(env, owner.user_id, 'assistant', done);
+		} catch (error) {
+			console.error('WhatsApp action failed', error instanceof Error ? error.message : error);
+			await send(env, line, from, `I could not start that from here. Please open ${site(env, '/')} and try again.`);
+		}
+		return;
+	}
+	const said = desk.forward ?? text;
+	const withFiles = files.length ? `${said}\n\n(The owner also sent ${files.length} file${files.length === 1 ? '' : 's'}: ${files.map((f) => `${KIND_WORD[f.kind]} "${f.name}"`).join(', ')}.)` : said;
 
 	try {
 		const turn = await voiceTurn(env, { text: withFiles, history: await recentTurns(env, owner.user_id), speaker: 'bob', lang: '', page: 'WhatsApp chat' });

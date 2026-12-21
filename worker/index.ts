@@ -14,6 +14,8 @@ import { sendMorningNotes } from './services/troop/morning';
 import { appForHostname } from './services/domains/customDomains';
 import { sendDomainRenewalReminders } from './services/domains/registrar';
 import { handleJackPublic, isJackPublicPath } from './api/handlers/jack-public';
+import { sendDueTasks } from './services/troop/bobDesk';
+import { platformLine } from './services/troop/ownerWhatsApp';
 import { acceptWebhook, verifyWebhook } from './services/troop/anni';
 import { handleRazorpayWebhook } from './services/credits/purchasedCredits';
 import {
@@ -399,6 +401,7 @@ const worker = {
 		ctx.waitUntil(sendDuePosts(env));
 		ctx.waitUntil(sendMorningNotes(env));
 		ctx.waitUntil(sendDomainRenewalReminders(env));
+		ctx.waitUntil(sendDueTasks(env, platformLine(env)));
 	},
 } satisfies ExportedHandler<Env>;
 

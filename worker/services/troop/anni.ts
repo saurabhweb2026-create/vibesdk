@@ -69,6 +69,7 @@ interface WaMessage {
 	image?: { id?: string; mime_type?: string; caption?: string };
 	video?: { id?: string; mime_type?: string; caption?: string };
 	document?: { id?: string; mime_type?: string; caption?: string; filename?: string };
+	interactive?: { type?: string; list_reply?: { id?: string; title?: string }; button_reply?: { id?: string; title?: string } };
 	referral?: { source_type?: string; headline?: string };
 }
 
@@ -246,7 +247,7 @@ async function processPayload(env: Env, payload: WebhookPayload): Promise<void> 
 			// Messages to AlwaysBro's own number come from owners talking to their team.
 			if (phoneId === platformLine(env)?.phoneId) {
 				for (const message of value.messages ?? []) {
-					if (message.id && message.from) await handleOwnerMessage(env, { id: message.id, from: message.from, type: message.type, text: message.text, audio: message.audio, image: message.image, video: message.video, document: message.document });
+					if (message.id && message.from) await handleOwnerMessage(env, { id: message.id, from: message.from, type: message.type, text: message.text, audio: message.audio, image: message.image, video: message.video, document: message.document, interactive: message.interactive });
 				}
 				continue;
 			}
