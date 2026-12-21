@@ -160,7 +160,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								className="w-full resize-none bg-transparent px-3 py-2 text-base text-white outline-none placeholder:text-white/35"
 							/>
 							<div className="flex items-center justify-between px-1 pt-1">
-								<span className="font-label px-2 text-[11px] text-white/35">All 6 helpers free · no card needed</span>
+								<span className="font-label px-2 text-[11px] text-white/35">All 8 helpers free · no card needed</span>
 								<span className="flex items-center gap-2">
 									<MicButton onText={(t) => setPrompt((p) => `${p} ${t}`.trim())} />
 									<button type="submit" className="rounded-full bg-white px-5 py-2 text-sm font-medium text-black transition-colors hover:bg-white/85">Build it</button>
