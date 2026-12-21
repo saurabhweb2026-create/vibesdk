@@ -16,7 +16,7 @@ for(var k=n.firstElementChild;k;k=k.nextElementSibling){if(k.contains(box.el))co
 function behind(el){var b=el.getBoundingClientRect();var box={el:el,left:b.left,right:b.right,top:b.top,bottom:b.bottom};var layers=[];for(var n=el;n&&n.nodeType===1;n=n.parentElement){var s=getComputedStyle(n);if(n===el&&clipped(s))continue;if(s.backgroundImage&&s.backgroundImage!=='none')return null;if(n!==el&&layered(n,box))return null;var c=parse(s.backgroundColor);if(c&&c[3]>0){layers.push(c);if(c[3]>=1)break;}}
 var base=[255,255,255,1];for(var i=layers.length-1;i>=0;i--)base=mix(layers[i],base);return base;}
 function clipped(s){return (s.webkitBackgroundClip||s.backgroundClip)==='text';}
-function stops(s){var m=s.backgroundImage.match(/rgba?\([^)]+\)/g)||[];return m.map(parse).filter(function(c){return c&&c[3]>.2;});}
+function stops(s){var m=s.backgroundImage.match(/rgba?\\([^)]+\\)/g)||[];return m.map(parse).filter(function(c){return c&&c[3]>.2;});}
 function ownText(el){for(var c=el.firstChild;c;c=c.nextSibling)if(c.nodeType===3&&c.nodeValue.trim())return true;return false;}
 var obs=new MutationObserver(function(){soon();});
 function watch(){obs.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme','data-mode','data-bs-theme','data-color-mode'],childList:true,subtree:true});}
