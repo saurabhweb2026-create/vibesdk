@@ -51,7 +51,7 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 								className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${d.free ? 'border-[color-mix(in_oklab,var(--lp-accent)_55%,transparent)] bg-[color-mix(in_oklab,var(--lp-accent)_8%,transparent)]' : 'border-white/10 bg-white/[0.02]'}`}
 							>
 								<div className="min-w-0">
-									<div className={`truncate text-base font-medium ${d.soon ? 'text-white/35' : 'text-white'}`}>{base}{d.end}</div>
+									<div className={`truncate text-base font-medium ${d.soon ? 'text-white/55' : 'text-white'}`}>{base}{d.end}</div>
 									<div className={`text-sm ${d.free ? 'font-medium text-[var(--lp-accent)]' : 'text-white/50'}`}>{d.note}</div>
 								</div>
 								{!d.soon && (

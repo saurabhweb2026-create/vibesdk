@@ -293,7 +293,7 @@ export function VoiceDock() {
 						onClick={press}
 						aria-label="Talk to Bob, the voice assistant. Drag to move."
 						title="Tap to talk, drag to move"
-						className="flex items-center gap-2.5 rounded-full border border-white/70 bg-white/45 py-1.5 pr-4 pl-1.5 text-[#0c1018] shadow-[0_10px_30px_-6px_rgba(11,138,94,0.35),0_0_0_4px_rgba(139,240,196,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#8bf0c4]/60 backdrop-blur-xl backdrop-saturate-150 transition-transform hover:scale-105 active:scale-95"
+						className="flex items-center gap-2.5 rounded-full border border-white/70 bg-white/90 py-1.5 pr-4 pl-1.5 text-[#0c1018] shadow-[0_10px_30px_-6px_rgba(11,138,94,0.35),0_0_0_4px_rgba(139,240,196,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#8bf0c4]/60 backdrop-blur-xl backdrop-saturate-150 transition-transform hover:scale-105 active:scale-95"
 					>
 						<span className="relative size-11 shrink-0">
 							<span className="absolute -inset-1 rounded-full bg-[#8bf0c4]/40 blur-sm" style={{ animation: 'voice-pulse 2.4s ease-in-out infinite' }} />
@@ -306,7 +306,7 @@ export function VoiceDock() {
 						</span>
 						<span className="text-left leading-tight">
 							<span className="block text-sm font-semibold">Bob</span>
-							<span className="font-label block text-[9px] text-[#0b8a5e]">Voice assistant</span>
+							<span className="font-label block text-[9px] text-[#065f46]">Voice assistant</span>
 						</span>
 					</button>
 				</DraggableDock>

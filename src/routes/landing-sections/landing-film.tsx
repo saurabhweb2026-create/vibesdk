@@ -392,7 +392,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 						</div>
 					</div>
 
-					<div className="font-label absolute bottom-4 left-1/2 z-10 -translate-x-1/2 text-[10px] text-white/35 lg:left-[6vw] lg:translate-x-0">
+					<div className="font-label absolute bottom-4 left-1/2 z-10 -translate-x-1/2 text-[10px] text-white/55 lg:left-[6vw] lg:translate-x-0">
 						{chapter === 0 ? 'Scroll to play the day' : `${chapter + 1} / ${N}`}
 					</div>
 				</div>

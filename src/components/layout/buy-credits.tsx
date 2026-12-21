@@ -238,13 +238,13 @@ export function BuyCredits() {
 					<div className="border-b border-white/10 bg-[linear-gradient(180deg,rgba(139,240,196,0.07),transparent)] px-5 py-5 sm:px-7">
 						<DialogHeader className="space-y-1.5 text-left">
 							<div className="font-label text-[11px] tracking-[0.2em]" style={{ color: ACCENT }}>UPGRADE</div>
-							<DialogTitle className="text-2xl font-medium tracking-tight sm:text-3xl">{text.title}</DialogTitle>
+							<DialogTitle className="text-future-bright text-2xl font-medium tracking-tight sm:text-3xl">{text.title}</DialogTitle>
 							<DialogDescription className="text-sm text-white/55">{text.body}</DialogDescription>
 						</DialogHeader>
 						<div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 text-sm">
-							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">PLAN</div><div className="mt-0.5 truncate">{owned.length > 0 ? owned.join(', ') : 'Free'}</div></div>
-							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">CREDITS</div><div className="mt-0.5">{(status?.balance ?? 0) > 0 ? (status?.balance ?? 0).toLocaleString('en-IN') : `${FREE_DAILY_CREDITS} free a day`}</div></div>
-							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/40">THIS MONTH</div><div className="mt-0.5 truncate">{(status?.media.picturesIncluded ?? 0) + (status?.media.reelsIncluded ?? 0) > 0 ? `${status?.media.picturesLeft} pics, ${status?.media.reelsLeft} reels` : 'None included'}</div></div>
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/60">PLAN</div><div className="mt-0.5 truncate">{owned.length > 0 ? owned.join(', ') : 'Free'}</div></div>
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/60">CREDITS</div><div className="mt-0.5">{(status?.balance ?? 0) > 0 ? (status?.balance ?? 0).toLocaleString('en-IN') : `${FREE_DAILY_CREDITS} free a day`}</div></div>
+							<div className="bg-[#06080b] px-3 py-2.5"><div className="font-label text-[10px] tracking-widest text-white/60">THIS MONTH</div><div className="mt-0.5 truncate">{(status?.media.picturesIncluded ?? 0) + (status?.media.reelsIncluded ?? 0) > 0 ? `${status?.media.picturesLeft} pics, ${status?.media.reelsLeft} reels` : 'None included'}</div></div>
 						</div>
 					</div>
 
@@ -262,10 +262,10 @@ export function BuyCredits() {
 									>
 										<div className="flex items-start justify-between gap-3">
 											<div>
-												<div className="font-label text-[10px] tracking-[0.18em] text-white/40">{p.tag.toUpperCase()}</div>
+												<div className="font-label text-[10px] tracking-[0.18em] text-white/60">{p.tag.toUpperCase()}</div>
 												<div className="mt-1 text-lg font-medium">{p.name}</div>
 											</div>
-											<div className="text-right"><span className="text-xl font-medium">{formatRupees(p.priceInr)}</span><span className="text-xs text-white/40"> /mo</span></div>
+											<div className="text-right"><span className="text-xl font-medium">{formatRupees(p.priceInr)}</span><span className="text-xs text-white/60"> /mo</span></div>
 										</div>
 										<div className="mt-1 text-sm text-white/60">{p.headline}</div>
 										<ul className="mt-3 flex-1 space-y-1 text-[13px] text-white/55">
@@ -301,11 +301,11 @@ export function BuyCredits() {
 
 						<div className="rounded-xl border border-white/10 p-4">
 							<div className="font-label text-[11px] tracking-[0.18em] text-white/50">WHAT CREDITS BUY</div>
-							<p className="mt-1 text-xs text-white/40">1 credit is about one rupee. Free accounts get {FREE_DAILY_CREDITS} credits every day.</p>
+							<p className="mt-1 text-xs text-white/60">1 credit is about one rupee. Free accounts get {FREE_DAILY_CREDITS} credits every day.</p>
 							<div className="mt-2 divide-y divide-white/5 text-sm">
 								{CREDIT_COSTS.map((c) => (
 									<div key={c.id} className="flex items-center justify-between gap-3 py-1.5">
-										<span className="text-white/75">{c.label}<span className="text-white/35"> · {c.per}</span></span>
+										<span className="text-white/75">{c.label}<span className="text-white/55"> · {c.per}</span></span>
 										<span className="shrink-0 tabular-nums">{c.credits}</span>
 									</div>
 								))}
@@ -324,7 +324,7 @@ export function BuyCredits() {
 											onClick={() => void buyPack(pack.id, pack.label, pack.credits)}
 											className="rounded-xl border border-white/10 p-3 text-left transition-colors hover:border-[#8bf0c4]/60 hover:bg-white/[0.03] disabled:opacity-40"
 										>
-											<div className="text-lg">{pack.credits.toLocaleString('en-IN')} <span className="text-sm text-white/45">credits</span></div>
+											<div className="text-lg">{pack.credits.toLocaleString('en-IN')} <span className="text-sm text-white/60">credits</span></div>
 											<div className="mt-1 text-sm" style={{ color: ACCENT }}>{busy === pack.id ? 'Please wait...' : formatRupees(pack.priceInr)}</div>
 										</button>
 									))}
@@ -338,7 +338,7 @@ export function BuyCredits() {
 								<div className="mt-2 divide-y divide-white/5 text-sm">
 									{(status?.ledger ?? []).map((row, i) => (
 										<div key={`${row.at}-${i}`} className="flex items-center justify-between gap-3 py-1.5">
-											<span className="text-white/70">{row.reason}<span className="text-white/30"> · {when(row.at)}</span></span>
+											<span className="text-white/70">{row.reason}<span className="text-white/55"> · {when(row.at)}</span></span>
 											<span className="tabular-nums" style={{ color: row.delta > 0 ? ACCENT : undefined }}>{row.delta > 0 ? '+' : ''}{row.delta}</span>
 										</div>
 									))}
@@ -347,7 +347,7 @@ export function BuyCredits() {
 						)}
 
 						{message && <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">{message}</p>}
-						<p className="text-xs text-white/35">Payments are handled by Razorpay. Plans renew monthly and you can stop renewals any time.</p>
+						<p className="text-xs text-white/55">Payments are handled by Razorpay. Plans renew monthly and you can stop renewals any time.</p>
 					</div>
 				</DialogContent>
 			</Dialog>

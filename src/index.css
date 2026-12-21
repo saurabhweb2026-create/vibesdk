@@ -587,6 +587,14 @@
 	-webkit-background-clip: text;
 	background-clip: text;
 }
+/* Headlines that sit on a dark panel in every theme. */
+.text-future-bright,
+[data-mode='light'] .text-future-bright {
+	background: linear-gradient(100deg, #ffffff 10%, #8bf0c4 45%, #7aa2ff 75%, #c084fc 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
 .lp-dark .text-future {
 	background: linear-gradient(100deg, #ffffff 10%, #8bf0c4 45%, #7aa2ff 75%, #c084fc 100%);
 	-webkit-background-clip: text;
