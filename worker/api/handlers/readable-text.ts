@@ -10,7 +10,10 @@ function parse(c){var m=c&&c.match(/rgba?\\(([^)]+)\\)/);if(!m)return null;var p
 function lum(c){var a=[c[0],c[1],c[2]].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
 function ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 function mix(top,under){var a=top[3];return [top[0]*a+under[0]*(1-a),top[1]*a+under[1]*(1-a),top[2]*a+under[2]*(1-a),1];}
-function behind(el){var layers=[];for(var n=el;n&&n.nodeType===1;n=n.parentElement){var s=getComputedStyle(n);if(s.backgroundImage&&s.backgroundImage!=='none')return null;var c=parse(s.backgroundColor);if(c&&c[3]>0){layers.push(c);if(c[3]>=1)break;}}
+function painted(s){var c=parse(s.backgroundColor);return (s.backgroundImage&&s.backgroundImage!=='none')||(c&&c[3]>0);}
+function layered(n,box){var p=['::before','::after'];for(var i=0;i<2;i++){var ps=getComputedStyle(n,p[i]);if(ps.content&&ps.content!=='none'&&painted(ps))return true;}
+for(var k=n.firstElementChild;k;k=k.nextElementSibling){if(k.contains(box.el))continue;var ks=getComputedStyle(k);var media=/^(IMG|VIDEO|CANVAS|PICTURE|IFRAME|svg)$/.test(k.tagName);if(!media&&!(ks.position==='absolute'||ks.position==='fixed'||ks.position==='sticky'))continue;if(!media&&!painted(ks)&&!k.querySelector('img,video,canvas,picture'))continue;var r=k.getBoundingClientRect();if(r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom)return true;}return false;}
+function behind(el){var b=el.getBoundingClientRect();var box={el:el,left:b.left,right:b.right,top:b.top,bottom:b.bottom};var layers=[];for(var n=el;n&&n.nodeType===1;n=n.parentElement){var s=getComputedStyle(n);if(s.backgroundImage&&s.backgroundImage!=='none')return null;if(n!==el&&layered(n,box))return null;var c=parse(s.backgroundColor);if(c&&c[3]>0){layers.push(c);if(c[3]>=1)break;}}
 var base=[255,255,255,1];for(var i=layers.length-1;i>=0;i--)base=mix(layers[i],base);return base;}
 function ownText(el){for(var c=el.firstChild;c;c=c.nextSibling)if(c.nodeType===3&&c.nodeValue.trim())return true;return false;}
 var obs=new MutationObserver(function(){soon();});
