@@ -1709,6 +1709,51 @@ class ApiClient {
 		return this.request<DocumentTextData>(`/api/uploads/read${length === 'full' ? '?length=full' : ''}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
 	}
 
+	/** John's video library: raw clips, his edits and the approved ones. */
+	async getVideos(appId: string): Promise<ApiResponse<VideoLibraryData>> {
+		return this.request<VideoLibraryData>(`/api/videos/${encodeURIComponent(appId)}`);
+	}
+
+	/** Uploads a video with progress, which large phone clips need. */
+	async uploadVideo(appId: string, file: Blob, meta: VideoUploadMeta, onProgress: (done: number) => void): Promise<VideoRow> {
+		await this.ensureCsrfToken('POST');
+		const headers = await this.getAuthHeaders();
+		return new Promise<VideoRow>((resolve, reject) => {
+			const xhr = new XMLHttpRequest();
+			xhr.open('POST', `${this.baseUrl}/api/videos/${encodeURIComponent(appId)}`);
+			xhr.withCredentials = true;
+			for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+			xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+			xhr.setRequestHeader('X-Video-Meta', encodeURIComponent(JSON.stringify(meta)));
+			xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+			xhr.onload = () => {
+				try {
+					const body = JSON.parse(xhr.responseText) as ApiResponse<{ video: VideoRow }>;
+					if (xhr.status >= 200 && xhr.status < 300 && body.data?.video) resolve(body.data.video);
+					else reject(new Error(body.error?.message ?? body.message ?? 'The video could not be saved'));
+				} catch {
+					reject(new Error(xhr.status === 413 ? 'That video is too large' : 'The video could not be saved'));
+				}
+			};
+			xhr.onerror = () => reject(new Error('The upload stopped. Check your connection and try again.'));
+			xhr.send(file);
+		});
+	}
+
+	async updateVideo(id: string, change: { for?: 'post' | 'ad' | 'both' | null; title?: string }): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>(`/api/videos/item/${encodeURIComponent(id)}`, { method: 'POST', body: change });
+	}
+
+	async deleteVideo(id: string): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>(`/api/videos/item/${encodeURIComponent(id)}`, { method: 'DELETE' });
+	}
+
+	/** Every spoken word in a video's sound (16 kHz WAV) with its timing. */
+	async captionVideo(wav: Blob, lang = ''): Promise<ApiResponse<{ words: CaptionWordData[] }>> {
+		const query = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+		return this.request<{ words: CaptionWordData[] }>(`/api/video-captions${query}`, { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } });
+	}
+
 	/** Keeps a picture for the website and says what it shows. */
 	async uploadAsset(file: Blob, name: string): Promise<ApiResponse<UploadedAssetData>> {
 		return this.request<UploadedAssetData>('/api/uploads/asset', { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'image/jpeg', 'X-File-Name': encodeURIComponent(name) } });
@@ -1947,6 +1992,24 @@ export type DesignCopy = { headline: string; subline: string; lines: Array<{ tex
 export type UploadConfigData = { drive: { clientId: string; apiKey: string; appId: string } | null };
 export type DocumentTextData = { name: string; text: string; note: string };
 export type AssetKind = 'logo' | 'product' | 'food' | 'menu' | 'catalog-page' | 'brand-kit' | 'storefront' | 'interior' | 'team' | 'work-sample' | 'screenshot' | 'photo';
+export type VideoStage = 'raw' | 'edited' | 'approved';
+export type VideoRow = {
+	id: string;
+	appId: string;
+	stage: VideoStage;
+	title: string;
+	bytes: number;
+	seconds: number;
+	width: number;
+	height: number;
+	parentId: string | null;
+	approvedFor: 'post' | 'ad' | 'both' | null;
+	url: string;
+	createdAt: number;
+};
+export type VideoLibraryData = { videos: VideoRow[]; limits: { rawMb: number; editedMb: number; maxSeconds: number; videos: number; totalMb: number } };
+export type VideoUploadMeta = { stage: 'raw' | 'edited'; title: string; seconds: number; width: number; height: number; parentId: string | null };
+export type CaptionWordData = { word: string; start: number; end: number };
 export type UploadedAssetData = { name: string; url: string; kind: AssetKind; caption: string; text: string; colors: string[] };
 
 /** What John will do for a request typed or spoken in the upload studio; `image` is the AI-edited photo when there is one. */
@@ -1964,7 +2027,7 @@ export type EditRequestResult = {
 export type EditFacts = { kind: 'image' | 'video'; note: string; width: number; height: number; seconds: number };
 export type OnboardingData = { onboarded: boolean; need: string; agents: AgentId[]; trials: Partial<Record<AgentId, number>>; recommended: string[] };
 export type MetaAdRow = { id: string; appId: string; message: string; dailyBudget: number; days: number; status: 'active' | 'failed'; campaignId: string | null; error: string | null; createdAt: number };
-export type MetaAdRequest = { appId: string; message: string; image: string; dailyBudget: number; days: number; whatsappNumber: string; ageMin?: number; ageMax?: number };
+export type MetaAdRequest = { appId: string; message: string; image: string; dailyBudget: number; days: number; whatsappNumber: string; ageMin?: number; ageMax?: number; videoId?: string };
 export type AnniChat = { id: string; waId: string; name: string; source: 'ad' | 'direct'; adHeadline: string | null; needsHuman: boolean; lastMessage: string; lastAt: number; unread: number };
 export type AnniMessage = { id: string; from: 'customer' | 'anni' | 'team'; body: string; at: number };
 export type AnniStatus = { connected: boolean; displayNumber: string | null; appId: string | null; autoReply: boolean; webhookUrl: string; verifyToken: string | null; chats: AnniChat[] };
@@ -1988,7 +2051,7 @@ export type PlanItem = {
 	error: string | null;
 };
 export type PlanData = { brand: PlanBrand | null; items: PlanItem[]; siteLink: string };
-export type MetaPostRequest = { appId: string; message: string; target: MetaTarget; image?: string; video?: string; scheduleAt?: number };
+export type MetaPostRequest = { appId: string; message: string; target: MetaTarget; image?: string; video?: string; videoId?: string; scheduleAt?: number };
 export type DomainOffer = { domain: string; available: boolean; priceInr: number | null; renewalInr: number | null; free: boolean; note: string };
 export type RegistrantContact = { name: string; organization?: string; email: string; phone: string; street: string; city: string; state: string; postalCode: string };
 export type OwnedDomain = { domain: string; appId: string; status: 'awaiting_payment' | 'registering' | 'succeeded' | 'failed' | 'refunded'; free: boolean; renewalInr: number; expiresAt: number | null; error: string | null };

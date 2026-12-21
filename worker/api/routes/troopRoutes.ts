@@ -19,6 +19,8 @@ import { OwnerWhatsAppController } from '../controllers/ownerWhatsApp/controller
 import { UploadsController } from '../controllers/uploads/controller';
 import { AccountsController } from '../controllers/accounts/controller';
 import { DesignController } from '../controllers/design/controller';
+import { VideosController } from '../controllers/videos/controller';
+import { serveVideo } from '../../services/troop/videoLibrary';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
 import { LANGUAGES, isSpeaker, type Speaker } from '../../services/troop/voice';
 import { adaptController } from '../honoAdapter';
@@ -135,6 +137,13 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/plan/:appId/generate', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.generate));
 	app.patch('/api/plan/item/:id', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.edit));
 	app.post('/api/plan/:appId/item/:id/remake', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.remake));
+	app.get('/api/videos/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(VideosController, VideosController.list));
+	app.post('/api/videos/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(VideosController, VideosController.upload));
+	app.post('/api/videos/item/:id', setAuthLevel(AuthConfig.authenticated), adaptController(VideosController, VideosController.approve));
+	app.delete('/api/videos/item/:id', setAuthLevel(AuthConfig.authenticated), adaptController(VideosController, VideosController.remove));
+	app.post('/api/video-captions', setAuthLevel(AuthConfig.authenticated), adaptController(VideosController, VideosController.captions));
+	// Library videos at unguessable addresses, so the owner's phone can play them and Meta can fetch them.
+	app.get('/api/video-files/:id/:token', setAuthLevel(AuthConfig.public), (c) => serveVideo(c.env, c.req.param('id'), c.req.param('token'), c.req.raw));
 	app.post('/api/plan/item/:id/approve', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.approve));
 	app.get('/api/voice/status', setAuthLevel(AuthConfig.authenticated), (c) => c.json({ success: true, data: { studio: ttsConfigured(c.env) } }));
 	app.post('/api/voice/speak', setAuthLevel(AuthConfig.authenticated), async (c) => {

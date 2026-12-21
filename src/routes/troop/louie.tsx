@@ -7,8 +7,10 @@ import {
 	MegaphoneIcon,
 	PencilSimpleLineIcon,
 	UploadSimpleIcon,
+	FilmSlateIcon,
 } from '@phosphor-icons/react';
-import { apiClient, type MetaPostRow, type MetaStatus } from '@/lib/api-client';
+import { apiClient, type MetaPostRow, type MetaStatus, type VideoRow } from '@/lib/api-client';
+import { VideoStudio } from './video-studio';
 import { canListen, useListen } from '@/lib/voice';
 import { useMetaStatus } from '@/components/meta-post-dialog';
 import { MarketingCouncil } from './marketing-council';
@@ -23,10 +25,11 @@ import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPi
 const PINK = '#ec4899';
 const PINK_INK = TEAM_INK.john;
 
-type Tool = 'make' | 'upload' | 'plan' | 'ad' | 'ideas';
+type Tool = 'make' | 'videos' | 'upload' | 'plan' | 'ad' | 'ideas';
 
 const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'make', label: 'Make a post', line: 'Tell John what you need', Icon: PencilSimpleLineIcon },
+	{ id: 'videos', label: 'Video studio', line: 'Raw clips to finished reels', Icon: FilmSlateIcon },
 	{ id: 'upload', label: 'Post my photo', line: 'Upload a picture or video', Icon: UploadSimpleIcon },
 	{ id: 'plan', label: 'Plan my month', line: 'A month of posts to approve', Icon: CalendarBlankIcon },
 	{ id: 'ad', label: 'Run an ad', line: 'Customers message you on WhatsApp', Icon: MegaphoneIcon },
@@ -165,6 +168,7 @@ export default function LouiePage() {
 	const [ask, setAsk] = useState(params.get('say') ?? '');
 	const [typed, setTyped] = useState('');
 	const [tool, setTool] = useState<Tool>('make');
+	const [adVideo, setAdVideo] = useState<VideoRow | null>(null);
 	const { listen, listening } = useListen();
 	const brand = sites.find((x) => x.id === selectedId)?.title ?? 'AlwaysBro';
 	const ready = !!data?.access.louie;
@@ -252,11 +256,24 @@ export default function LouiePage() {
 										{ask && <QuickCampaign key={`${selectedId}-${ask}`} appId={selectedId} brand={brand} request={ask} meta={meta} onPosted={() => void refreshMeta()} />}
 									</>
 								)}
+								{tool === 'videos' && (
+									<VideoStudio
+										key={`vid-${selectedId}`}
+										appId={selectedId}
+										brand={brand}
+										meta={meta}
+										onPosted={() => void refreshMeta()}
+										onUseInAd={(video) => {
+											setAdVideo(video);
+											setTool('ad');
+										}}
+									/>
+								)}
 								{tool === 'upload' && <UploadStudio key={`up-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
 								{tool === 'plan' && <ContentCalendar key={`plan-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
 								{tool === 'ad' &&
 									(meta?.connected ? (
-										<AdLauncher key={`ads-${selectedId}`} appId={selectedId} brand={brand} meta={meta} />
+										<AdLauncher key={`ads-${selectedId}`} appId={selectedId} brand={brand} meta={meta} video={adVideo?.appId === selectedId ? adVideo : null} onClearVideo={() => setAdVideo(null)} />
 									) : (
 										<div className={PANEL}>
 											<div className="text-lg font-medium tracking-[-0.02em] text-white">Connect Facebook and Instagram first</div>

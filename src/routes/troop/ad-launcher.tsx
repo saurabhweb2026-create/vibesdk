@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { apiClient, type MetaAdRow, type MetaStatus } from '@/lib/api-client';
+import { apiClient, type MetaAdRow, type MetaStatus, type VideoRow } from '@/lib/api-client';
+import { videoCover } from '@/lib/video-studio';
 import { drawPicture } from '@/lib/make-media';
 import { toJpegDataUrl } from '@/components/meta-post-dialog';
 import { INPUT, PANEL } from './troop-shared';
@@ -11,10 +12,13 @@ interface Props {
 	appId: string;
 	brand: string;
 	meta: MetaStatus | null;
+	/** An approved video from the studio to run instead of a picture. */
+	video?: VideoRow | null;
+	onClearVideo?: () => void;
 }
 
 /** Paid click-to-WhatsApp ads: John writes the text and picture, the owner sets budget and confirms. */
-export function AdLauncher({ appId, brand, meta }: Props) {
+export function AdLauncher({ appId, brand, meta, video = null, onClearVideo }: Props) {
 	const [text, setText] = useState('');
 	const [headline, setHeadline] = useState('');
 	const [picture, setPicture] = useState('');
@@ -29,6 +33,14 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 		apiClient.getMetaAds().then((r) => setAds(r.data?.ads.filter((a) => a.appId === appId) ?? [])).catch(() => undefined);
 		apiClient.getAnniStatus().then((r) => r.data?.displayNumber && setNumber(r.data.displayNumber.replace(/\D/g, ''))).catch(() => undefined);
 	}, [meta?.adsReady, appId]);
+
+	// With a studio video, its opening frame is the cover Meta shows before it plays.
+	useEffect(() => {
+		if (!video) return;
+		videoCover(video.url)
+			.then(setPicture)
+			.catch(() => toast.error('Could not read the video cover. Let John write the ad to get a picture.'));
+	}, [video]);
 
 	if (!meta?.connected) return null;
 	if (!meta.adsReady) {
@@ -49,7 +61,7 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 			if (!ad) throw new Error('John had no ad ready. Try again.');
 			setText(ad.primaryText);
 			setHeadline(ad.headline);
-			setPicture(await drawPicture(appId, creative?.imagePrompt || creative?.visual || ad.headline, creative?.overlayText || ad.headline, brand, PINK, { cta: 'Chat on WhatsApp' }));
+			if (!video) setPicture(await drawPicture(appId, creative?.imagePrompt || creative?.visual || ad.headline, creative?.overlayText || ad.headline, brand, PINK, { cta: 'Chat on WhatsApp' }));
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : 'John could not write the ad');
 		}
@@ -61,7 +73,7 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 		if (!window.confirm(`Start this ad now? Meta will charge up to ₹${budget} a day for ${days} days.`)) return;
 		setBusy('launch');
 		try {
-			const res = await apiClient.launchMetaAd({ appId, message: text, image: await toJpegDataUrl(picture), dailyBudget: budget, days, whatsappNumber: number });
+			const res = await apiClient.launchMetaAd({ appId, message: text, image: await toJpegDataUrl(picture), dailyBudget: budget, days, whatsappNumber: number, videoId: video?.id });
 			const ad = res.data?.ad;
 			if (ad?.status === 'active') toast.success('Your ad is live. Chats will appear with Anni.');
 			else toast.error(`Meta did not start the ad: ${ad?.error ?? 'unknown reason'}`);
@@ -76,12 +88,23 @@ export function AdLauncher({ appId, brand, meta }: Props) {
 		<div className={`${PANEL} mt-4`}>
 			<div className="text-sm font-medium text-white">Run an ad on Facebook and Instagram</div>
 			<div className="mt-1 text-[13px] text-white/55">Customers who tap the ad open WhatsApp, and Anni answers them. Ad account: {meta.adAccountName}</div>
+			{video && (
+				<div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2 text-[13px] text-white/75">
+					<video src={`${video.url}#t=0.5`} muted playsInline preload="metadata" className="h-16 w-12 rounded-lg object-cover" />
+					<span className="flex-1">Running your approved video "{video.title}"</span>
+					{onClearVideo && (
+						<button type="button" onClick={onClearVideo} className="text-white/55 underline">
+							Use a picture instead
+						</button>
+					)}
+				</div>
+			)}
 			<button type="button" onClick={() => void write()} disabled={busy !== ''} className="mt-3 rounded-full px-4 py-1.5 text-sm font-medium text-black disabled:opacity-50" style={{ background: PINK }}>
 				{busy === 'write' ? 'John is writing…' : text ? 'Write another' : 'Let John write the ad'}
 			</button>
 			{picture && (
 				<div className="mt-4 grid gap-4 sm:grid-cols-[180px_1fr]">
-					<img src={picture} alt="Ad preview" className="w-full rounded-xl border border-white/10" />
+					{video ? <video src={video.url} controls muted playsInline className="w-full rounded-xl border border-white/10" /> : <img src={picture} alt="Ad preview" className="w-full rounded-xl border border-white/10" />}
 					<div className="space-y-2">
 						{headline && <div className="text-[13px] text-white/55">Headline: {headline}</div>}
 						<textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={500} className={INPUT} />

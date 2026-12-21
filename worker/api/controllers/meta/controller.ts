@@ -1,4 +1,5 @@
 import { BaseController } from '../baseController';
+import { ownedVideoUrl, readOwnedVideo } from '../../../services/troop/videoLibrary';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
@@ -22,6 +23,8 @@ interface PostBody {
 	message?: string;
 	image?: string;
 	video?: string;
+	/** A video from John's library, posted instead of an uploaded one. */
+	videoId?: string;
 	target?: string;
 	scheduleAt?: number;
 }
@@ -35,9 +38,18 @@ interface AdBody {
 	whatsappNumber: string;
 	ageMin: number;
 	ageMax: number;
+	/** A video from John's library; the picture becomes its cover. */
+	videoId?: string;
 }
 
 const TARGETS: MetaTarget[] = ['facebook', 'instagram', 'both'];
+
+function toBase64(bytes: Uint8Array): string {
+	let binary = '';
+	const step = 0x8000;
+	for (let i = 0; i < bytes.length; i += step) binary += String.fromCharCode(...bytes.subarray(i, i + step));
+	return btoa(binary);
+}
 
 export class MetaController extends BaseController {
 	static logger = createLogger('MetaController');
@@ -77,6 +89,13 @@ export class MetaController extends BaseController {
 			if (!(await getOwnedSite(env, user.id, appId))) throw new Error('Website not found');
 			const target = TARGETS.find((t) => t === body.target);
 			if (!target) throw new Error('Choose where to post');
+			if (typeof body.videoId === 'string' && body.videoId) {
+				const stored = await readOwnedVideo(env, user.id, body.videoId);
+				if (!stored) throw new Error('That video was not found');
+				if (stored.type !== 'video/mp4') throw new Error('Facebook and Instagram take MP4. Let John edit this video first; his edits are saved as MP4.');
+				if (stored.bytes.byteLength > 18 * 1024 * 1024) throw new Error('This video is over 18 MB. Let John trim it first.');
+				body.video = `data:video/mp4;base64,${toBase64(stored.bytes)}`;
+			}
 			const kind = typeof body.video === 'string' && body.video ? 'reel' : typeof body.image === 'string' && body.image ? 'picture' : null;
 			if (kind && !(await canAffordMedia(env, user.id, kind))) {
 				throw new Error(`Your monthly ${kind}s are used up. Top up credits to post another.`);
@@ -112,7 +131,10 @@ export class MetaController extends BaseController {
 			const body = (await request.json()) as Partial<AdBody>;
 			const appId = String(body.appId ?? '');
 			if (!(await getOwnedSite(env, user.id, appId))) throw new Error('Website not found');
+			const videoUrl = typeof body.videoId === 'string' && body.videoId ? await ownedVideoUrl(env, user.id, body.videoId) : undefined;
+			if (body.videoId && !videoUrl) throw new Error('That video was not found, or is not an MP4. Let John edit it first.');
 			const ad = await launchAd(env, user.id, {
+				videoUrl: videoUrl ?? undefined,
 				appId,
 				message: String(body.message ?? ''),
 				image: String(body.image ?? ''),

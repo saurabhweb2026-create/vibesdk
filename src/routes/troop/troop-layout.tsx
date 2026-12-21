@@ -90,7 +90,7 @@ export interface ToolChoice<T extends string> {
 
 /** Big plain choices; the page shows only the chosen tool. */
 export function ToolPicker<T extends string>({ heading, tools, value, onChange, ink }: { heading: string; tools: Array<ToolChoice<T>>; value: T; onChange: (id: T) => void; ink: string }) {
-	const cols = tools.length >= 5 ? 'lg:grid-cols-5' : tools.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
+	const cols = tools.length === 6 ? 'lg:grid-cols-6' : tools.length >= 5 ? 'lg:grid-cols-5' : tools.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3';
 	return (
 		<>
 			<h2 className="mt-9 text-xl font-semibold tracking-[-0.02em] text-white">{heading}</h2>

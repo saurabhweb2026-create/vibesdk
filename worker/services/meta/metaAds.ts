@@ -17,6 +17,8 @@ export interface AdInput {
 	ageMax?: number;
 	/** Two-letter country codes; defaults to India. */
 	countries?: string[];
+	/** A public MP4 address from John's library; the picture then becomes the video's cover. */
+	videoUrl?: string;
 }
 
 export interface AdRow {
@@ -134,18 +136,27 @@ export async function launchAd(env: Env, userId: string, input: AdInput): Promis
 			end_time: new Date(now + input.days * 24 * 60 * 60 * 1000).toISOString(),
 			status: 'ACTIVE',
 		});
-		const creative = await post<{ id: string }>(`${account}/adcreatives`, token, {
-			name,
-			object_story_spec: {
-				page_id: conn.page_id,
-				link_data: {
-					message: input.message.trim(),
-					link: `https://api.whatsapp.com/send?phone=${input.whatsappNumber}`,
-					picture,
-					call_to_action: { type: 'WHATSAPP_MESSAGE', value: { app_destination: 'WHATSAPP' } },
-				},
-			},
-		});
+		const callToAction = { type: 'WHATSAPP_MESSAGE', value: { app_destination: 'WHATSAPP' } };
+		const story = input.videoUrl
+			? {
+					page_id: conn.page_id,
+					video_data: {
+						video_id: (await post<{ id: string }>(`${account}/advideos`, token, { file_url: input.videoUrl, name })).id,
+						message: input.message.trim(),
+						image_url: picture,
+						call_to_action: callToAction,
+					},
+				}
+			: {
+					page_id: conn.page_id,
+					link_data: {
+						message: input.message.trim(),
+						link: `https://api.whatsapp.com/send?phone=${input.whatsappNumber}`,
+						picture,
+						call_to_action: callToAction,
+					},
+				};
+		const creative = await post<{ id: string }>(`${account}/adcreatives`, token, { name, object_story_spec: story });
 		await post<{ id: string }>(`${account}/ads`, token, {
 			name,
 			adset_id: adset.id,
