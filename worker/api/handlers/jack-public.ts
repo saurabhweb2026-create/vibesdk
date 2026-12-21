@@ -151,7 +151,7 @@ async function handleWidget(env: Env, request: Request, ctx: ExecutionContext): 
 	const hit = await cache.match(request.url);
 	if (hit) return hit;
 	const response = await buildWidget(env, request, ctx);
-	ctx.waitUntil(cache.put(request.url, response.clone()));
+	if (response.headers.get('cache-control')?.startsWith('public')) ctx.waitUntil(cache.put(request.url, response.clone()));
 	return response;
 }
 
@@ -161,7 +161,8 @@ async function buildWidget(env: Env, request: Request, ctx: ExecutionContext): P
 	const bot = botId ? await getBot(env, botId) : null;
 	const headers = { ...CORS, 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300' };
 	if (!bot || !bot.enabled) {
-		return new Response('/* Maria is not switched on for this site */', { status: 200, headers });
+		// Not cached, so switching Maria on shows her on the next page view.
+		return new Response('/* Maria is not switched on for this site */', { status: 200, headers: { ...headers, 'cache-control': 'no-store' } });
 	}
 	const [learned, brand, site, contact] = await Promise.all([getSiteKnowledge(env, bot.appId), getSiteBrand(env, bot.appId), getSiteById(env, bot.appId), getContact(env, bot.userId, bot.appId).catch(() => null)]);
 	const digits = (contact?.phone ?? '').replace(/\D/g, '');

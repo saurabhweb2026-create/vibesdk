@@ -185,13 +185,15 @@ function LearnedCard({ appId, learned, enabled, onLearned }: { appId: string; le
 						<summary className="cursor-pointer">See what Maria knows</summary>
 						<pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-black/30 p-3 font-sans text-[12px] text-white/75">{learned.preview}</pre>
 					</details>
-					{enabled && (
+					{enabled ? (
 						<div className="mt-4">
 							<button type="button" onClick={() => setShowPreview((v) => !v)} className="text-[13px] font-medium underline" style={{ color: LIME }}>
 								{showPreview ? 'Hide the preview' : 'See Maria the way visitors see her'}
 							</button>
 							{showPreview && <iframe title="Maria on your website" srcDoc={preview} className="mt-3 h-[640px] w-full max-w-[420px] rounded-2xl border border-white/10 bg-white" />}
 						</div>
+					) : (
+						<p className="mt-4 text-[13px] text-white/55">Put Maria on your website (step 2 above) to see her the way visitors will.</p>
 					)}
 				</>
 			)}
