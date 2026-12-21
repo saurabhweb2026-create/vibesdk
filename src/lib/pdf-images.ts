@@ -119,10 +119,61 @@ function unpredict(raw: Uint8Array, width: number, height: number, channels: num
 	return out;
 }
 
-/** Raw samples of an 8-bit Flate image, with the channel count worked out from the data size. */
+function ascii85(data: Uint8Array): Uint8Array {
+	const out: number[] = [];
+	let group: number[] = [];
+	const flush = (n: number) => {
+		while (group.length < 5) group.push(84);
+		let v = 0;
+		for (const g of group) v = v * 85 + g;
+		const b = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+		out.push(...b.slice(0, n));
+		group = [];
+	};
+	let i = 0;
+	if (data[0] === 60 && data[1] === 126) i = 2;
+	for (; i < data.length; i++) {
+		const c = data[i];
+		if (c === 126) break;
+		if (c === 122 && group.length === 0) {
+			out.push(0, 0, 0, 0);
+			continue;
+		}
+		if (c < 33 || c > 117) continue;
+		group.push(c - 33);
+		if (group.length === 5) flush(4);
+	}
+	if (group.length > 0) flush(group.length - 1);
+	return new Uint8Array(out);
+}
+
+function asciiHex(data: Uint8Array): Uint8Array {
+	const hex = latin1.decode(data).replace(/[^0-9a-fA-F]/g, '');
+	const out = new Uint8Array(Math.ceil(hex.length / 2));
+	for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2).padEnd(2, '0'), 16);
+	return out;
+}
+
+/** Runs the filter chain: the bytes of a JPEG when the last filter is DCTDecode, otherwise raw samples. */
+async function decode(img: ImageObject): Promise<{ jpeg: boolean; bytes: Uint8Array } | null> {
+	let bytes = img.data;
+	for (let i = 0; i < img.filters.length; i++) {
+		const f = img.filters[i];
+		if (f === 'DCTDecode' && i === img.filters.length - 1) return { jpeg: true, bytes };
+		if (f === 'ASCII85Decode' || f === 'A85') bytes = ascii85(bytes);
+		else if (f === 'ASCIIHexDecode' || f === 'AHx') bytes = asciiHex(bytes);
+		else if (f === 'FlateDecode' || f === 'Fl') bytes = await inflate(bytes);
+		else return null;
+	}
+	return { jpeg: false, bytes };
+}
+
+/** Raw samples of an 8-bit image, with the channel count worked out from the data size. */
 async function samples(img: ImageObject): Promise<{ pixels: Uint8Array; channels: number } | null> {
-	if (img.bits !== 8 || img.filters.length !== 1 || img.filters[0] !== 'FlateDecode') return null;
-	const raw = await inflate(img.data);
+	if (img.bits !== 8) return null;
+	const decoded = await decode(img);
+	if (!decoded || decoded.jpeg) return null;
+	const raw = decoded.bytes;
 	const area = img.width * img.height;
 	for (const channels of [3, 1, 4]) {
 		if (img.predictor >= 10 && raw.length >= (img.width * channels + 1) * img.height && raw.length < (img.width * (channels + 1) + 1) * img.height) {
@@ -170,10 +221,9 @@ async function jpegCanvas(data: Uint8Array): Promise<HTMLCanvasElement | null> {
 
 async function renderImage(img: ImageObject, all: Map<number, ImageObject>): Promise<HTMLCanvasElement | null> {
 	let canvas: HTMLCanvasElement | null = null;
-	const last = img.filters[img.filters.length - 1];
-	if (last === 'DCTDecode') {
-		const jpeg = img.filters.length === 2 && img.filters[0] === 'FlateDecode' ? await inflate(img.data) : img.filters.length === 1 ? img.data : null;
-		if (jpeg) canvas = await jpegCanvas(jpeg);
+	if (img.filters[img.filters.length - 1] === 'DCTDecode') {
+		const decoded = await decode(img);
+		if (decoded?.jpeg) canvas = await jpegCanvas(decoded.bytes);
 	} else {
 		const s = await samples(img);
 		if (s) {
