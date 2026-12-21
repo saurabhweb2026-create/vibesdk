@@ -106,7 +106,7 @@ interface WavingCharacterProps {
  * Clothes are tinted onto the photo with blend modes, so folds and lighting stay.
  */
 /** Teammates drawn without the wardrobe: they wear their everyday picture only. */
-export type GuestPerson = 'leo' | 'rita';
+export type GuestPerson = 'leo' | 'rita' | 'zoya' | 'arjun';
 
 /** Sways gently from the feet; hover adds a wave-back. */
 function Sway({ delay, children }: { delay: number; children: ReactNode }) {

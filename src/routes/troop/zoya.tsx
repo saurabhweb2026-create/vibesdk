@@ -422,7 +422,7 @@ export default function ZoyaPage() {
 	return (
 		<TroopPage title="Zoya - AlwaysBro">
 			<Dark>
-				<TroopHeader name="Zoya" color={ORANGE} role="Brand designer" line="I design your logo, colours, flyers, menus and visiting cards." />
+				<TroopHeader guests={['zoya']} name="Zoya" color={ORANGE} role="Brand designer" line="I design your logo, colours, flyers, menus and visiting cards." />
 			</Dark>
 			{error && <div className={LIGHT_CARD}>{error}</div>}
 			<div className="grid gap-4 md:grid-cols-3">

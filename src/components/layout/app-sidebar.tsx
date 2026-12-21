@@ -168,13 +168,9 @@ function PairFaces({ left, right }: { left: string; right: string }) {
 	);
 }
 
-/** A teammate without artwork yet: their initial on their colour, the size of a teammate face. */
-function Monogram({ letter, color }: { letter: string; color: string }) {
-	return (
-		<span className="-mr-1 flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white ring-1 ring-white/15" style={{ background: color }}>
-			{letter}
-		</span>
-	);
+/** A teammate's face from their everyday picture, for teammates who do not use the wardrobe. */
+function GuestFace({ person }: { person: string }) {
+	return <img src={`/troop/${person}-face.webp`} alt="" draggable={false} className="-mr-1 size-7 shrink-0 rounded-full object-cover ring-1 ring-white/15" />;
 }
 
 /** A round icon the size of a teammate face, for the pages that belong to the business rather than a teammate. */
@@ -494,7 +490,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/zoya'}
-								icon={<Monogram letter="Z" color="#ea580c" />}
+								icon={<GuestFace person="zoya" />}
 								id="zoya-link"
 								tooltip="Zoya, brand designer"
 								onClick={() => navigate('/zoya')}
@@ -504,7 +500,7 @@ export function AppSidebar() {
 							<Sidebar.MenuButton
 								className="text-sm"
 								active={pathname === '/arjun'}
-								icon={<Monogram letter="A" color="#0284c7" />}
+								icon={<GuestFace person="arjun" />}
 								id="arjun-link"
 								tooltip="Arjun, accounts"
 								onClick={() => navigate('/arjun')}

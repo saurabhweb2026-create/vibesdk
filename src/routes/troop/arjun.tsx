@@ -286,7 +286,7 @@ export default function ArjunPage() {
 	return (
 		<TroopPage title="Arjun - AlwaysBro">
 			<Dark>
-				<TroopHeader name="Arjun" color={BLUE} role="Accounts" line="I make your GST bills and quotes, and remind customers to pay." />
+				<TroopHeader guests={['arjun']} name="Arjun" color={BLUE} role="Accounts" line="I make your GST bills and quotes, and remind customers to pay." />
 			</Dark>
 			{error && <div className={LIGHT_CARD}>{error}</div>}
 			<div className="grid gap-4 md:grid-cols-2">
