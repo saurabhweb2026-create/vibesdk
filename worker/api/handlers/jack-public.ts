@@ -146,6 +146,16 @@ function widgetSource(cfg: WidgetConfig): string {
 }
 
 async function handleWidget(env: Env, request: Request, ctx: ExecutionContext): Promise<Response> {
+	// Every page view of every customer site asks for this script; the edge keeps it for five minutes.
+	const cache = (caches as unknown as { default: Cache }).default;
+	const hit = await cache.match(request.url);
+	if (hit) return hit;
+	const response = await buildWidget(env, request, ctx);
+	ctx.waitUntil(cache.put(request.url, response.clone()));
+	return response;
+}
+
+async function buildWidget(env: Env, request: Request, ctx: ExecutionContext): Promise<Response> {
 	const url = new URL(request.url);
 	const botId = safeId(url.searchParams.get('bot'));
 	const bot = botId ? await getBot(env, botId) : null;

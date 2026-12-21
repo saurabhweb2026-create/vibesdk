@@ -61,10 +61,14 @@ export function decideVerify(row: CodeRow | null, now: number, submittedHash: st
 
 const nowSec = (): number => Math.floor(Date.now() / 1000);
 
+let tablesReady = false;
+
 async function ensureTable(env: Env): Promise<void> {
+	if (tablesReady) return;
 	await env.DB.prepare(
 		'CREATE TABLE IF NOT EXISTS email_login_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL, window_start INTEGER NOT NULL, sent_in_window INTEGER NOT NULL)',
 	).run();
+	tablesReady = true;
 }
 
 async function readRow(env: Env, email: string): Promise<CodeRow | null> {

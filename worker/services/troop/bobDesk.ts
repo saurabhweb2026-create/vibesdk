@@ -369,21 +369,24 @@ async function finishTask(env: Env, userId: string, id: string, snoozeMinutes: n
 export async function sendDueTasks(env: Env, line: DeskLine | null): Promise<void> {
 	if (!line) return;
 	await ensureTables(env);
-	const due = await env.DB.prepare("SELECT id, user_id, number, what, teammate, link, due_at FROM owner_tasks WHERE status = 'open' AND due_at <= ?1 ORDER BY due_at LIMIT 50").bind(Date.now()).all<TaskRow>();
-	for (const task of due.results) {
-		const claimed = await env.DB.prepare("UPDATE owner_tasks SET status = 'sent', sent_at = ?2 WHERE id = ?1 AND status = 'open'").bind(task.id, Date.now()).run();
-		if ((claimed.meta.changes ?? 0) === 0) continue;
-		const who = task.teammate !== 'bob' && NAMES[task.teammate as Teammate] ? ` ${NAMES[task.teammate as Teammate]} is ready: ${site(env, task.link || '/')}` : '';
-		try {
-			await sendButtons(line, task.number, `Reminder from Bob: ${task.what}.${who}`, [
-				{ id: `task:done:${task.id}`, title: 'Done' },
-				{ id: `task:snooze:${task.id}`, title: 'Remind in 1 hour' },
-			]);
-		} catch (error) {
-			// WhatsApp only allows free messages within 24 hours of the owner's last message.
-			console.error('Task reminder could not be sent', error instanceof Error ? error.message : error);
-			await env.DB.prepare("UPDATE owner_tasks SET status = 'missed' WHERE id = ?1").bind(task.id).run();
-		}
+	const due = await env.DB.prepare("SELECT id, user_id, number, what, teammate, link, due_at FROM owner_tasks WHERE status = 'open' AND due_at <= ?1 ORDER BY due_at LIMIT 300").bind(Date.now()).all<TaskRow>();
+	// Ten at a time keeps within WhatsApp's sending rate while a busy minute still clears quickly.
+	for (let i = 0; i < due.results.length; i += 10) await Promise.all(due.results.slice(i, i + 10).map((task) => remind(env, line, task)));
+}
+
+async function remind(env: Env, line: DeskLine, task: TaskRow): Promise<void> {
+	const claimed = await env.DB.prepare("UPDATE owner_tasks SET status = 'sent', sent_at = ?2 WHERE id = ?1 AND status = 'open'").bind(task.id, Date.now()).run();
+	if ((claimed.meta.changes ?? 0) === 0) return;
+	const who = task.teammate !== 'bob' && NAMES[task.teammate as Teammate] ? ` ${NAMES[task.teammate as Teammate]} is ready: ${site(env, task.link || '/')}` : '';
+	try {
+		await sendButtons(line, task.number, `Reminder from Bob: ${task.what}.${who}`, [
+			{ id: `task:done:${task.id}`, title: 'Done' },
+			{ id: `task:snooze:${task.id}`, title: 'Remind in 1 hour' },
+		]);
+	} catch (error) {
+		// WhatsApp only allows free messages within 24 hours of the owner's last message.
+		console.error('Task reminder could not be sent', error instanceof Error ? error.message : error);
+		await env.DB.prepare("UPDATE owner_tasks SET status = 'missed' WHERE id = ?1").bind(task.id).run();
 	}
 }
 

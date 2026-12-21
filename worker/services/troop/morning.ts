@@ -17,11 +17,15 @@ interface Candidate {
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
+let tablesReady = false;
+
 async function ensureTables(env: Env): Promise<void> {
+	if (tablesReady) return;
 	await env.DB.batch([
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS troop_morning_sent (user_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (user_id, day))'),
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS troop_morning_off (user_id TEXT PRIMARY KEY)'),
 	]);
+	tablesReady = true;
 }
 
 const unsubscribeToken = (env: Env, userId: string): Promise<string> => hashCode(env.JWT_SECRET, userId, 'morning-off');

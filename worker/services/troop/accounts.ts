@@ -82,7 +82,10 @@ export const INDIAN_STATES = [
 const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const EMPTY_CONTACT: BusinessContact = { legalName: '', phone: '', email: '', address: '', state: '', gstin: '' };
 
+let tablesReady = false;
+
 async function ensureTables(env: Env): Promise<void> {
+	if (tablesReady) return;
 	await env.DB.batch([
 		env.DB.prepare(
 			'CREATE TABLE IF NOT EXISTS business_contact (site_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, legal_name TEXT, phone TEXT, email TEXT, address TEXT, state TEXT, gstin TEXT, updated_at INTEGER NOT NULL)',
@@ -92,6 +95,7 @@ async function ensureTables(env: Env): Promise<void> {
 		),
 		env.DB.prepare('CREATE INDEX IF NOT EXISTS bills_site ON bills (site_id, created_at)'),
 	]);
+	tablesReady = true;
 }
 
 const clean = (value: unknown, max: number): string => String(value ?? '').trim().slice(0, max);
@@ -243,6 +247,37 @@ export async function listBills(env: Env, userId: string, siteId: string): Promi
 		.bind(siteId, userId)
 		.all<BillRow>();
 	return results.map(toBill);
+}
+
+const BILL_COLUMNS = 'id, site_id, number, content, status, share_token, created_at, paid_at';
+
+/** Invoices made between two moments (milliseconds), not cancelled. Uses the site and date index. */
+export async function invoicesBetween(env: Env, userId: string, siteId: string, from: number, to: number): Promise<Bill[]> {
+	await ensureTables(env);
+	const { results } = await env.DB.prepare(`SELECT ${BILL_COLUMNS} FROM bills WHERE site_id = ?1 AND user_id = ?2 AND kind = 'invoice' AND status != 'cancelled' AND created_at >= ?3 AND created_at < ?4 ORDER BY created_at`)
+		.bind(siteId, userId, from, to)
+		.all<BillRow>();
+	return results.map(toBill);
+}
+
+/** Every invoice not yet marked paid, oldest first. */
+export async function unpaidInvoices(env: Env, userId: string, siteId: string): Promise<Bill[]> {
+	await ensureTables(env);
+	const { results } = await env.DB.prepare(`SELECT ${BILL_COLUMNS} FROM bills WHERE site_id = ?1 AND user_id = ?2 AND kind = 'invoice' AND status = 'unpaid' ORDER BY created_at LIMIT 2000`)
+		.bind(siteId, userId)
+		.all<BillRow>();
+	return results.map(toBill);
+}
+
+/** Sales per month (India time) since a moment, summed in the database. */
+export async function salesByMonth(env: Env, userId: string, siteId: string, from: number): Promise<Map<string, number>> {
+	await ensureTables(env);
+	const { results } = await env.DB.prepare(
+		"SELECT strftime('%Y-%m', created_at / 1000 + 19800, 'unixepoch') AS m, SUM(total) AS n FROM bills WHERE site_id = ?1 AND user_id = ?2 AND kind = 'invoice' AND status != 'cancelled' AND created_at >= ?3 GROUP BY m",
+	)
+		.bind(siteId, userId, from)
+		.all<{ m: string; n: number }>();
+	return new Map(results.map((r) => [r.m, r.n]));
 }
 
 export async function setBillStatus(env: Env, userId: string, id: string, status: BillStatus): Promise<void> {

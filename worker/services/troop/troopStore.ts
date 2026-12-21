@@ -43,6 +43,15 @@ function today(): string {
 	return new Date().toISOString().slice(0, 10);
 }
 
+/** Daily counters older than three days are no longer read; clearing them keeps the table small. Runs once a day. */
+export async function clearOldUsage(env: Env): Promise<void> {
+	const now = new Date();
+	if (now.getUTCHours() !== 21 || now.getUTCMinutes() >= 5) return;
+	await ensureTables(env);
+	const cutoff = new Date(now.getTime() - 3 * 86400000).toISOString().slice(0, 10);
+	await env.DB.prepare('DELETE FROM troop_usage WHERE substr(key, -10) < ?1').bind(cutoff).run();
+}
+
 // Counts one use against a daily budget. Returns false when the budget is already spent.
 export async function takeUsage(env: Env, scope: string, limit: number): Promise<boolean> {
 	await ensureTables(env);

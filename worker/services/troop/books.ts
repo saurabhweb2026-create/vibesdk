@@ -1,6 +1,6 @@
 // Arjun's books beyond the bill itself: payments received (in full or in parts), expenses with the GST
 // paid on them, receipts read from a photo, and the month's GST summary. Amounts are paise throughout.
-import { listBills, type Bill } from './accounts';
+import { invoicesBetween, salesByMonth, unpaidInvoices, type Bill } from './accounts';
 import { parseJsonObject } from './troopLlm';
 
 export type PaymentMethod = 'upi' | 'cash' | 'bank' | 'card' | 'other';
@@ -67,6 +67,7 @@ async function ensureTables(env: Env): Promise<void> {
 	await env.DB.batch([
 		env.DB.prepare('CREATE TABLE IF NOT EXISTS bill_payments (id TEXT PRIMARY KEY, bill_id TEXT NOT NULL, user_id TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, note TEXT, paid_at INTEGER NOT NULL)'),
 		env.DB.prepare('CREATE INDEX IF NOT EXISTS bill_payments_bill ON bill_payments (bill_id)'),
+		env.DB.prepare('CREATE INDEX IF NOT EXISTS bill_payments_user ON bill_payments (user_id, bill_id)'),
 		env.DB.prepare(
 			'CREATE TABLE IF NOT EXISTS expenses (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, site_id TEXT NOT NULL, date TEXT NOT NULL, vendor TEXT NOT NULL, vendor_gstin TEXT, category TEXT NOT NULL, amount INTEGER NOT NULL, gst INTEGER NOT NULL, note TEXT, receipt_url TEXT, created_at INTEGER NOT NULL)',
 		),
@@ -92,7 +93,15 @@ export async function paidByBill(env: Env, userId: string, billIds: string[]): P
 	await ensureTables(env);
 	const paid = new Map<string, number>();
 	if (billIds.length === 0) return paid;
-	const rows = await env.DB.prepare('SELECT bill_id, SUM(amount) AS paid FROM bill_payments WHERE user_id = ?1 GROUP BY bill_id').bind(userId).all<{ bill_id: string; paid: number }>();
+	// D1 takes up to 100 values per query, so bills are looked up 90 at a time.
+	const rows = { results: [] as Array<{ bill_id: string; paid: number }> };
+	for (let i = 0; i < billIds.length; i += 90) {
+		const chunk = billIds.slice(i, i + 90);
+		const part = await env.DB.prepare(`SELECT bill_id, SUM(amount) AS paid FROM bill_payments WHERE user_id = ?1 AND bill_id IN (${chunk.map((_, j) => `?${j + 2}`).join(',')}) GROUP BY bill_id`)
+			.bind(userId, ...chunk)
+			.all<{ bill_id: string; paid: number }>();
+		rows.results.push(...part.results);
+	}
 	const wanted = new Set(billIds);
 	for (const r of rows.results) if (wanted.has(r.bill_id)) paid.set(r.bill_id, r.paid);
 	return paid;
@@ -218,11 +227,12 @@ function addTo<K>(map: Map<K, number>, key: K, value: number) {
 /** The month at a glance: sales and GST, money in, expenses and input credit, what is owed and overdue. */
 export async function monthSummary(env: Env, userId: string, siteId: string, month: string): Promise<MonthSummary> {
 	await ensureTables(env);
-	const bills = (await listBills(env, userId, siteId)).filter((b) => b.kind === 'invoice' && b.status !== 'cancelled');
-	const paid = await paidByBill(env, userId, bills.map((b) => b.id));
+	const start = Date.parse(`${month}-01T00:00:00+05:30`);
+	const end = Date.parse(`${nextMonth(month)}-01T00:00:00+05:30`);
+	const [inMonth, unpaid] = await Promise.all([invoicesBetween(env, userId, siteId, start, end), unpaidInvoices(env, userId, siteId)]);
+	const paid = await paidByBill(env, userId, [...new Set([...inMonth, ...unpaid].map((b) => b.id))]);
 	const balanceOf = (b: Bill) => (b.status === 'paid' ? 0 : Math.max(0, b.total - (paid.get(b.id) ?? 0)));
 
-	const inMonth = bills.filter((b) => monthOf(b.createdAt) === month);
 	const sales = { invoices: inMonth.length, taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0 };
 	const byRate = new Map<number, { taxable: number; tax: number }>();
 	const customers = new Map<string, number>();
@@ -244,7 +254,7 @@ export async function monthSummary(env: Env, userId: string, siteId: string, mon
 
 	const [paymentsInMonth, expenseRows, sixMonths] = await Promise.all([
 		env.DB.prepare('SELECT COALESCE(SUM(p.amount), 0) AS n FROM bill_payments p JOIN bills b ON b.id = p.bill_id WHERE p.user_id = ?1 AND b.site_id = ?2 AND p.paid_at >= ?3 AND p.paid_at < ?4')
-			.bind(userId, siteId, Date.parse(`${month}-01T00:00:00+05:30`), Date.parse(`${nextMonth(month)}-01T00:00:00+05:30`))
+			.bind(userId, siteId, start, end)
 			.first<{ n: number }>(),
 		listExpenses(env, userId, siteId, month),
 		env.DB.prepare("SELECT substr(date, 1, 7) AS m, SUM(amount) AS n FROM expenses WHERE site_id = ?1 AND user_id = ?2 AND date >= ?3 GROUP BY m")
@@ -262,7 +272,7 @@ export async function monthSummary(env: Env, userId: string, siteId: string, mon
 	}
 	const outputTax = sales.cgst + sales.sgst + sales.igst;
 	const today = todayIst();
-	const overdue = bills
+	const overdue = unpaid
 		.filter((b) => balanceOf(b) > 0 && b.dueDate && b.dueDate < today)
 		.map((b) => ({
 			id: b.id,
@@ -276,8 +286,8 @@ export async function monthSummary(env: Env, userId: string, siteId: string, mon
 		.sort((a, b) => b.days - a.days)
 		.slice(0, 20);
 
-	const salesByMonth = new Map<string, number>();
-	for (const b of bills) addTo(salesByMonth, monthOf(b.createdAt), b.total);
+	const months = lastMonths(month, 6);
+	const salesPerMonth = await salesByMonth(env, userId, siteId, Date.parse(`${months[0]}-01T00:00:00+05:30`));
 	const expensesByMonth = new Map(sixMonths.results.map((r) => [r.m, r.n]));
 
 	return {
@@ -292,10 +302,10 @@ export async function monthSummary(env: Env, userId: string, siteId: string, mon
 			byCategory: [...byCategory.entries()].sort((a, b) => b[1] - a[1]).map(([category, amount]) => ({ category, amount })),
 		},
 		gstPayable: Math.max(0, outputTax - itc),
-		outstanding: bills.reduce((s, b) => s + balanceOf(b), 0),
+		outstanding: unpaid.reduce((s, b) => s + balanceOf(b), 0),
 		overdue,
 		topCustomers: [...customers.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, total]) => ({ name, total })),
-		lastSixMonths: lastMonths(month, 6).map((m) => ({ month: m, sales: salesByMonth.get(m) ?? 0, expenses: expensesByMonth.get(m) ?? 0 })),
+		lastSixMonths: months.map((m) => ({ month: m, sales: salesPerMonth.get(m) ?? 0, expenses: expensesByMonth.get(m) ?? 0 })),
 	};
 }
 
