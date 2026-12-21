@@ -2,6 +2,7 @@ import { chargeReply } from '../../services/credits/purchasedCredits';
 import { askJack, defaultGreeting } from '../../services/troop/jack';
 import { getSiteBrand } from '../../services/troop/plan';
 import { dueForCheck, getSiteKnowledge, learnSite } from '../../services/troop/siteKnowledge';
+import { getContact } from '../../services/troop/accounts';
 import {
 	canUseTroop,
 	getBot,
@@ -50,6 +51,8 @@ interface WidgetConfig {
 	suggestions: string[];
 	accent: string;
 	accentText: string;
+	/** The business's WhatsApp number, digits with country code, offered when Maria hands over to the team. */
+	whatsapp: string;
 }
 
 /** Text colour that reads on the accent. */
@@ -123,7 +126,7 @@ function typing(){var b=el('div','m her typing');b.innerHTML='<span></span><span
 var busy=false;
 function ask(m){m=(m||'').trim();if(!m||busy)return;busy=true;send.disabled=true;tryL.style.display='none';chips.style.display='none';bubble(m,true);var wait=typing();
 fetch(C.origin+'/api/jack/public/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({bot:C.botId,visitor:vid,message:m})})
-.then(function(r){return r.json();}).then(function(d){wait.className='m her';wait.textContent=d&&d.reply?d.reply:(d&&d.error)||'Sorry, something went wrong.';})
+.then(function(r){return r.json();}).then(function(d){wait.className='m her';wait.textContent=d&&d.reply?d.reply:(d&&d.error)||'Sorry, something went wrong.';if(d&&d.needsHuman&&C.whatsapp){var a=el('a','chip','Continue on WhatsApp');a.href='https://wa.me/'+C.whatsapp+'?text='+encodeURIComponent(m);a.target='_blank';a.rel='noopener';a.style.cssText='align-self:flex-start;text-decoration:none;display:inline-block;background:#22c55e;color:#fff;border-color:#22c55e';msgs.appendChild(a);}})
 .catch(function(){wait.className='m her';wait.textContent='Sorry, I could not connect. Please try again.';})
 .then(function(){busy=false;send.disabled=false;body.scrollTop=body.scrollHeight;});}
 function open(){panel.classList.add('on');btn.classList.add('open');tease.classList.remove('on');tease.style.display='none';try{sessionStorage.setItem('mt_jack_t','1');}catch(e){}setTimeout(function(){inp.focus();},60);}
@@ -150,7 +153,9 @@ async function handleWidget(env: Env, request: Request, ctx: ExecutionContext): 
 	if (!bot || !bot.enabled) {
 		return new Response('/* Maria is not switched on for this site */', { status: 200, headers });
 	}
-	const [learned, brand, site] = await Promise.all([getSiteKnowledge(env, bot.appId), getSiteBrand(env, bot.appId), getSiteById(env, bot.appId)]);
+	const [learned, brand, site, contact] = await Promise.all([getSiteKnowledge(env, bot.appId), getSiteBrand(env, bot.appId), getSiteById(env, bot.appId), getContact(env, bot.userId, bot.appId).catch(() => null)]);
+	const digits = (contact?.phone ?? '').replace(/\D/g, '');
+	const whatsapp = digits.length === 10 ? `91${digits}` : digits.length >= 11 && digits.length <= 15 ? digits : '';
 	// The first visitors of a new site get the plain greeting while Maria reads the site in the background.
 	if (site && (!learned || (await dueForCheck(env, bot.appId)))) ctx.waitUntil(learnSite(env, site, bot.businessName).then(() => undefined).catch((e) => console.error('Maria could not learn the site', e)));
 	const name = bot.businessName || site?.title || 'Maria';
@@ -166,6 +171,7 @@ async function handleWidget(env: Env, request: Request, ctx: ExecutionContext): 
 			suggestions: learned?.suggestions?.length ? learned.suggestions : ['What do you offer?', 'What are your prices?', 'Where are you located?', 'How do I order?'],
 			accent,
 			accentText: readableOn(accent),
+			whatsapp,
 		}),
 		{ status: 200, headers },
 	);
