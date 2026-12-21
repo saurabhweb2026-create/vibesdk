@@ -200,7 +200,7 @@ function LearnedCard({ appId, learned, enabled, onLearned }: { appId: string; le
 }
 
 export default function JackPage() {
-	const { data, error, sites, selectedId, select } = useTroopSites();
+	const { data, error, sites, selectedId, select } = useTroopSites(true);
 	const [setup, setSetup] = useState<JackSetupData | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [params] = useSearchParams();

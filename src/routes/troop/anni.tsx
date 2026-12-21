@@ -169,7 +169,7 @@ function Thread({ chat, onSent }: { chat: AnniChat; onSent: () => void }) {
 }
 
 export default function AnniPage() {
-	const { data, error, sites, selectedId, select } = useTroopSites();
+	const { data, error, sites, selectedId, select } = useTroopSites(true);
 	const [status, setStatus] = useState<AnniStatus | null>(null);
 	const [openId, setOpenId] = useState('');
 
