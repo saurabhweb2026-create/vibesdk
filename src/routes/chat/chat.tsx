@@ -45,7 +45,6 @@ import {
 	type ModelConfigsInfo,
 	type BlueprintType,
 	type PhasicBlueprint,
-	SUPPORTED_IMAGE_MIME_TYPES,
 	type AppDetailsData,
 	type ProjectType,
 	type FileType,
@@ -68,6 +67,8 @@ import { useGitHubExport } from '@/hooks/use-github-export';
 import { useAutoScroll } from '@/hooks/use-auto-scroll';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { useDragDrop } from '@/hooks/use-drag-drop';
+import { useOwnerMaterial } from '@/components/material-tray';
+import { withMaterial } from '@/lib/owner-material';
 import { sendWebSocketMessage } from './utils/websocket-helpers';
 import { onVoiceEdit, takeVoiceEdit } from '@/lib/voice-edit';
 import {
@@ -548,6 +549,7 @@ function ChatSession() {
 	const [newMessage, setNewMessage] = useState('');
 	const [showTooltip, setShowTooltip] = useState(false);
 
+	const material = useOwnerMaterial();
 	const { images, addImages, removeImage, clearImages, isProcessing } =
 		useImageUpload({
 			onError: (error) => {
@@ -949,8 +951,7 @@ function ChatSession() {
 	const chatFormRef = useRef<HTMLFormElement>(null);
 	const { isDragging: isChatDragging, dragHandlers: chatDragHandlers } =
 		useDragDrop({
-			onFilesDropped: addImages,
-			accept: [...SUPPORTED_IMAGE_MIME_TYPES],
+			onFilesDropped: material.addFiles,
 			disabled: isChatDisabled,
 		});
 
@@ -958,8 +959,9 @@ function ChatSession() {
 		(e: FormEvent) => {
 			e.preventDefault();
 
-			// Don't submit if chat is disabled or message is empty
-			if (isChatDisabled || !newMessage.trim()) {
+			// Don't submit if chat is disabled or there is nothing to send
+			const outgoing = withMaterial(newMessage, material.items);
+			if (isChatDisabled || !outgoing.trim() || material.busy) {
 				return;
 			}
 
@@ -985,11 +987,12 @@ function ChatSession() {
 
 			// When generation is active, send as conversational AI suggestion
 			sendWebSocketMessage(websocket, 'user_suggestion', {
-				message: newMessage,
+				message: outgoing,
 				images: images.length > 0 ? images : undefined,
 			});
-			sendUserMessage(newMessage);
+			sendUserMessage(outgoing);
 			setNewMessage('');
+			if (outgoing !== newMessage) material.clear();
 			// Clear images after sending
 			if (images.length > 0) {
 				clearImages();
@@ -999,6 +1002,7 @@ function ChatSession() {
 		},
 		[
 			newMessage,
+			material,
 			websocket,
 			sendUserMessage,
 			isChatDisabled,
@@ -1389,6 +1393,7 @@ function ChatSession() {
 							newMessage={newMessage}
 							onMessageChange={setNewMessage}
 							onSubmit={onNewMessage}
+							material={material}
 							images={images}
 							onAddImages={addImages}
 							onRemoveImage={removeImage}

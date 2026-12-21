@@ -80,7 +80,7 @@ function pptxText(bytes: Uint8Array): string {
 }
 
 /** The written content of a document, shortened to what the team needs. Empty when it cannot be read. */
-export async function readDocument(env: Env, bytes: Uint8Array, mime: string, filename: string): Promise<{ text: string; note: string }> {
+export async function readDocument(env: Env, bytes: Uint8Array, mime: string, filename: string, maxChars = MAX_READ_CHARS): Promise<{ text: string; note: string }> {
 	const ext = extensionFor(mime, filename);
 	try {
 		let text = '';
@@ -95,7 +95,7 @@ export async function readDocument(env: Env, bytes: Uint8Array, mime: string, fi
 		}
 		text = text.replace(/\n{3,}/g, '\n\n').trim();
 		if (!text) return { text: '', note: 'I could not read any words in this file.' };
-		return { text: text.length > MAX_READ_CHARS ? `${text.slice(0, MAX_READ_CHARS)}…` : text, note: '' };
+		return { text: text.length > maxChars ? `${text.slice(0, maxChars)}…` : text, note: '' };
 	} catch (error) {
 		console.error('Document read failed', error instanceof Error ? error.message : error);
 		return { text: '', note: 'I could not read this file. Please try a PDF.' };

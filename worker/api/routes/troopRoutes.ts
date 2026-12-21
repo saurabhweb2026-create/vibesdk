@@ -161,6 +161,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/public/bills/:token', setAuthLevel(AuthConfig.public), adaptController(AccountsController, AccountsController.publicBill));
 	app.get('/api/uploads/config', setAuthLevel(AuthConfig.public), adaptController(UploadsController, UploadsController.config));
 	app.post('/api/uploads/read', setAuthLevel(AuthConfig.authenticated), adaptController(UploadsController, UploadsController.read));
+	app.post('/api/uploads/asset', setAuthLevel(AuthConfig.authenticated), adaptController(UploadsController, UploadsController.asset));
 	app.get('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.get));
 	app.post('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.save));
 	app.delete('/api/me/whatsapp', setAuthLevel(AuthConfig.authenticated), adaptController(OwnerWhatsAppController, OwnerWhatsAppController.remove));

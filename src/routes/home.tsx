@@ -10,7 +10,6 @@ import {
 } from '../components/project-mode-selector';
 import {
 	MAX_AGENT_QUERY_LENGTH,
-	SUPPORTED_IMAGE_MIME_TYPES,
 	type ProjectType,
 	type BehaviorType,
 } from '@/api-types';
@@ -24,6 +23,8 @@ import { TodayCard } from './home-sections/today-card';
 import { LinkButton, cn } from '@cloudflare/kumo';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { useDragDrop } from '@/hooks/use-drag-drop';
+import { useOwnerMaterial } from '@/components/material-tray';
+import { withMaterial } from '@/lib/owner-material';
 import { toast } from 'sonner';
 import { useLimitsContext } from '@/contexts/limits-context';
 import { checkCanSendPrompt } from '@/utils/usage-limit-checker';
@@ -142,9 +143,9 @@ export default function Home() {
 			},
 		});
 
+	const material = useOwnerMaterial();
 	const { isDragging, dragHandlers } = useDragDrop({
-		onFilesDropped: addImages,
-		accept: [...SUPPORTED_IMAGE_MIME_TYPES],
+		onFilesDropped: material.addFiles,
 	});
 
 	const placeholderPhrases = useMemo(
@@ -267,7 +268,11 @@ export default function Home() {
 						<PromptBox
 							value={query}
 							onChange={setQuery}
-							onSubmit={() => handleCreateApp(query, projectMode)}
+							onSubmit={() => {
+								const full = withMaterial(query, material.items);
+								handleCreateApp(full, projectMode);
+								if (full !== query) material.clear();
+							}}
 							placeholder="Create a "
 							animatedPlaceholder
 							placeholderPhrases={placeholderPhrases}
@@ -284,6 +289,7 @@ export default function Home() {
 							limitsData={user ? limitsData : undefined}
 							onConnectCloudflare={handleConnectCloudflare}
 							variant="expanded"
+							material={material}
 							submitIcon={
 								user && usageLimitsLoading ? (
 									<Loader2 className="animate-spin" />

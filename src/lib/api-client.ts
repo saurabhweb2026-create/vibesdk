@@ -1705,8 +1705,13 @@ class ApiClient {
 	}
 
 	/** Reads the words from a document the user attached. */
-	async readUpload(file: File): Promise<ApiResponse<DocumentTextData>> {
-		return this.request<DocumentTextData>('/api/uploads/read', { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
+	async readUpload(file: File, length: 'short' | 'full' = 'short'): Promise<ApiResponse<DocumentTextData>> {
+		return this.request<DocumentTextData>(`/api/uploads/read${length === 'full' ? '?length=full' : ''}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
+	}
+
+	/** Keeps a picture for the website and says what it shows. */
+	async uploadAsset(file: Blob, name: string): Promise<ApiResponse<UploadedAssetData>> {
+		return this.request<UploadedAssetData>('/api/uploads/asset', { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'image/jpeg', 'X-File-Name': encodeURIComponent(name) } });
 	}
 
 	async transcribeSpeech(audio: Blob, lang = ''): Promise<ApiResponse<SpeechTranscript>> {
@@ -1941,6 +1946,8 @@ export type DesignCopy = { headline: string; subline: string; lines: Array<{ tex
 
 export type UploadConfigData = { drive: { clientId: string; apiKey: string; appId: string } | null };
 export type DocumentTextData = { name: string; text: string; note: string };
+export type AssetKind = 'logo' | 'product' | 'food' | 'menu' | 'catalog-page' | 'brand-kit' | 'storefront' | 'interior' | 'team' | 'work-sample' | 'screenshot' | 'photo';
+export type UploadedAssetData = { name: string; url: string; kind: AssetKind; caption: string; text: string; colors: string[] };
 
 /** What John will do for a request typed or spoken in the upload studio; `image` is the AI-edited photo when there is one. */
 export type EditRequestResult = {

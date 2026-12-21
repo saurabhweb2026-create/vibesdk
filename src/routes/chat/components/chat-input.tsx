@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, type RefObject } from 'react';
 import { WebSocket } from 'partysocket';
 import { PromptBox } from '@/components/prompt-box';
 import { sendWebSocketMessage } from '../utils/websocket-helpers';
+import type { OwnerMaterial } from '@/components/material-tray';
 import type { ImageAttachment } from '@/api-types';
 import { type UsageSummary } from '@/hooks/use-limits';
 import { Button } from '@cloudflare/kumo';
@@ -47,9 +48,13 @@ interface ChatInputProps {
 
 	// Content tucked behind the top of the input box
 	aboveContent?: ReactNode;
+
+	/** The owner's logo, photos, catalog and brand kit for Jack. */
+	material?: OwnerMaterial;
 }
 
 export function ChatInput({
+	material,
 	newMessage,
 	onMessageChange,
 	onSubmit,
@@ -114,6 +119,7 @@ export function ChatInput({
 			variant="compact"
 			rightActions={stopButton}
 			aboveContent={aboveContent}
+			material={material}
 			maxWords={4000}
 			formRef={chatFormRef}
 			className="shrink-0 p-3 bg-transparent"

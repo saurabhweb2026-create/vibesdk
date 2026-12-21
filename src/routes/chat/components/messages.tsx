@@ -18,6 +18,8 @@ import type { ConversationMessage } from '@/api-types';
 import { useState, useEffect, useRef } from 'react';
 import { DebugSessionBubble } from './debug-session-bubble';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import { FileText } from 'lucide-react';
+import { splitMaterial } from '@/lib/owner-material';
 
 /**
  * Strip internal system tags that should not be displayed to users
@@ -28,7 +30,7 @@ function sanitizeMessageForDisplay(message: string): string {
 }
 
 export function UserMessage({ message }: { message: string }) {
-	const sanitizedMessage = sanitizeMessageForDisplay(message);
+	const { text, pictures, documents } = splitMaterial(sanitizeMessageForDisplay(message));
 
 	return (
 		<div className="flex flex-col gap-2 min-w-0 rounded-2xl border border-[#f59e0b]/30 bg-gradient-to-br from-[#f59e0b]/15 via-[#ec4899]/10 to-transparent p-3.5">
@@ -38,7 +40,20 @@ export function UserMessage({ message }: { message: string }) {
 				</div>
 				<div className="font-display font-semibold text-[#f59e0b]">You</div>
 			</div>
-			<Markdown className="text-text-primary/90">{sanitizedMessage}</Markdown>
+			{text && <Markdown className="text-text-primary/90">{text}</Markdown>}
+			{(pictures.length > 0 || documents.length > 0) && (
+				<div className="flex flex-wrap gap-1.5">
+					{pictures.map((p) => (
+						<img key={p.url} src={p.url} alt={p.caption} title={`${p.kind}: ${p.caption}`} className="size-14 rounded-lg border border-black/5 bg-white object-cover" loading="lazy" />
+					))}
+					{documents.map((name) => (
+						<span key={name} className="flex h-14 items-center gap-1.5 rounded-lg border border-black/5 bg-white/70 px-2.5 text-[12px] text-text-primary/80">
+							<FileText className="size-4 shrink-0" />
+							<span className="max-w-[10rem] truncate">{name}</span>
+						</span>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }
@@ -802,7 +817,7 @@ export function AIMessage({
 	richToolPreview?: boolean;
 }) {
 	const { faceSrc } = useOutfit();
-	const sanitizedMessage = sanitizeMessageForDisplay(message);
+	const { text, pictures, documents } = splitMaterial(sanitizeMessageForDisplay(message));
 
 	// Ordered parts are authoritative; fall back to a single text part for the
 	// few literal placeholder messages that are constructed without parts.

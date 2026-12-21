@@ -9,9 +9,13 @@ import { OrangeButton } from '@/components/shared/OrangeButton';
 import { useTypewriterPlaceholder } from '@/hooks/use-typewriter-placeholder';
 import type { ImageAttachment } from '@/api-types';
 import { type UsageSummary } from '@/hooks/use-limits';
-import { readDocumentText } from '@/lib/upload-sources';
+import { readDocumentText, type UploadRules } from '@/lib/upload-sources';
+import { MaterialTray, type OwnerMaterial } from '@/components/material-tray';
 
 const MAX_WORDS = 4000;
+
+/** Pictures the owner gives Jack for the website: any format the browser opens, made web-sized before upload. */
+const MATERIAL_PICTURES: UploadRules = { accept: ['image/*'], maxBytes: 25 * 1024 * 1024, multiple: true };
 const countWords = (text: string): number => {
 	return text
 		.trim()
@@ -69,6 +73,9 @@ export interface PromptBoxProps {
 	// Text limits
 	maxWords?: number;
 
+	/** The owner's logo, photos, catalog and brand kit for Jack. When given, attachments go here instead of into the text. */
+	material?: OwnerMaterial;
+
 	// Refs
 	formRef?: RefObject<HTMLFormElement | null>;
 
@@ -100,6 +107,7 @@ export function PromptBox({
 	submitIcon,
 	aboveContent,
 	maxWords,
+	material,
 	formRef,
 	className,
 }: PromptBoxProps) {
@@ -147,17 +155,30 @@ export function PromptBox({
 		onChange(newValue);
 	};
 
+	const hasMaterial = Boolean(material?.items.some((m) => m.status === 'ready'));
+	const cannotSend = (!value.trim() && !hasMaterial) || Boolean(material?.busy);
+
 	const handleSubmit = (e: FormEvent) => {
 		e.preventDefault();
-		onSubmit();
+		if (!cannotSend) onSubmit();
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
-			onSubmit();
+			if (!cannotSend) onSubmit();
 		}
 	};
+
+	const attach = (
+		<ImageUploadButton
+			onFilesSelected={material ? material.addPictures : onAddImages}
+			onDocumentsSelected={(files) => (material ? material.addDocuments(files) : void addDocuments(files))}
+			pictureRules={material ? MATERIAL_PICTURES : undefined}
+			disabled={disabled || isProcessing || reading}
+		/>
+	);
+	const tray = material ? <MaterialTray items={material.items} onRemove={material.remove} /> : null;
 
 	const isCompact = variant === 'compact';
 	const maxHeight = isCompact ? 120 : 300;
@@ -172,7 +193,7 @@ export function PromptBox({
 
 	const dragOverlay = isDragging && (
 		<div className="absolute inset-0 flex items-center justify-center bg-brand/10 backdrop-blur-sm rounded-xl z-50 pointer-events-none">
-			<p className="text-kumo-brand font-medium">Drop images here</p>
+			<p className="text-kumo-brand font-medium">{material ? 'Drop pictures or documents here' : 'Drop images here'}</p>
 		</div>
 	);
 
@@ -221,17 +242,13 @@ export function PromptBox({
 								/>
 								<div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
 									{rightActions}
-									<ImageUploadButton
-										onFilesSelected={onAddImages}
-										onDocumentsSelected={(files) => void addDocuments(files)}
-										disabled={disabled || isProcessing || reading}
-									/>
+									{attach}
 									<OrangeButton
 										type="submit"
 										shape="square"
 										size="sm"
 										disabled={
-											!value.trim() ||
+											cannotSend ||
 											disabled ||
 											submitDisabled
 										}
@@ -335,11 +352,7 @@ export function PromptBox({
 							)}
 						>
 							{rightActions}
-							<ImageUploadButton
-								onFilesSelected={onAddImages}
-								onDocumentsSelected={(files) => void addDocuments(files)}
-								disabled={disabled || isProcessing || reading}
-							/>
+							{attach}
 							<OrangeButton
 								type="submit"
 								shape="square"
