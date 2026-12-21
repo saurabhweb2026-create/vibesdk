@@ -5,7 +5,7 @@ export type MaterialItem =
 	| { id: string; type: 'picture'; name: string; preview: string; status: 'reading' | 'ready' | 'failed'; asset?: UploadedAssetData }
 	| { id: string; type: 'document'; name: string; status: 'reading' | 'ready' | 'failed'; text?: string; note?: string };
 
-export const MAX_PICTURES = 12;
+export const MAX_PICTURES = 24;
 export const MAX_DOCUMENTS = 3;
 const MAX_SIDE = 1600;
 

@@ -11,6 +11,7 @@ import { RateLimitService } from '../../services/rate-limit/rateLimits';
 import { getGlobalConfigurableSettings } from '../../config';
 import { RateLimitExceededError } from 'shared/types/errors';
 import { JWTUtils } from '../../utils/jwtUtils';
+import { withReadableText } from './readable-text';
 
 const SPACE_PREVIEW_ROUTE_PATTERN = /^\/space\/([^/]+)\/preview\/([^/]+)(?:\/.*)?$/;
 
@@ -101,7 +102,7 @@ export async function forwardToSpacePreview(
 	const stub = namespace.get(namespace.idFromName(spaceName));
 	try {
 		const response = await stub.fetch(forwardedRequest);
-		return withWatermark(withSupportWidget(response, env, spaceName), env, spaceName);
+		return withWatermark(withSupportWidget(withReadableText(response), env, spaceName), env, spaceName);
 	} catch (e) {
 		// A SpaceDO failure (e.g. no deployment yet, or a build error in the
 		// generated app) must not escape as an unhandled exception — that

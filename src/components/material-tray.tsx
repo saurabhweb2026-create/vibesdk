@@ -13,6 +13,7 @@ import {
 	type MaterialItem,
 } from '@/lib/owner-material';
 import { isDocument } from '@/lib/upload-sources';
+import { extractPdfPhotos } from '@/lib/pdf-images';
 
 export type OwnerMaterial = ReturnType<typeof useOwnerMaterial>;
 
@@ -57,8 +58,17 @@ export function useOwnerMaterial() {
 					update(item.id, text ? { status: 'ready', text } : { status: 'failed', note });
 				})
 				.catch(() => update(item.id, { status: 'failed' }));
+			if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+				extractPdfPhotos(file)
+					.then((photos) => {
+						if (photos.length === 0) return;
+						toast.success(`Took ${photos.length} photo${photos.length === 1 ? '' : 's'} out of ${file.name}.`);
+						addPictures(photos);
+					})
+					.catch(() => undefined);
+			}
 		}
-	}, []);
+	}, [addPictures]);
 
 	const remove = useCallback((id: string) => {
 		setItems((all) => {
