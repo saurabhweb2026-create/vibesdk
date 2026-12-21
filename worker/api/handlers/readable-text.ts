@@ -17,7 +17,7 @@ function behind(el){var b=el.getBoundingClientRect();var box={el:el,left:b.left,
 var base=[255,255,255,1];for(var i=layers.length-1;i>=0;i--)base=mix(layers[i],base);return base;}
 function ownText(el){for(var c=el.firstChild;c;c=c.nextSibling)if(c.nodeType===3&&c.nodeValue.trim())return true;return false;}
 var obs=new MutationObserver(function(){soon();});
-function watch(){obs.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme'],childList:true,subtree:true});}
+function watch(){obs.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme','data-mode','data-bs-theme','data-color-mode'],childList:true,subtree:true});}
 function check(){obs.disconnect();try{run();}finally{watch();}}
 function run(){var all=document.body?document.body.getElementsByTagName('*'):[];var n=0;
 for(var i=0;i<all.length&&n<LIMIT;i++){var el=all[i];if(!ownText(el)||el.closest('#ab-wm-badge,svg,canvas,video,[data-ab-keep-colour]'))continue;n++;
