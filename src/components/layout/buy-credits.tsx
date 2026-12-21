@@ -288,7 +288,7 @@ export function BuyCredits() {
 													type="button"
 													disabled={busy !== null || !p.available}
 													onClick={() => void subscribe(p.id, p.name)}
-													className="w-full rounded-lg border border-[#8bf0c4]/60 bg-[#8bf0c4]/10 px-3 py-2 text-sm font-medium text-[#8bf0c4] transition-colors hover:bg-[#8bf0c4] hover:text-black disabled:opacity-40"
+													className="w-full rounded-lg border border-[#8bf0c4]/60 bg-[#8bf0c4]/10 px-3 py-2 text-sm font-medium text-[#8bf0c4] transition-colors hover:bg-[#8bf0c4] hover:text-black disabled:cursor-not-allowed disabled:border-white/20 disabled:bg-white/5 disabled:text-white/75 disabled:hover:bg-white/5 disabled:hover:text-white/75"
 												>
 													{!p.available ? 'Coming soon' : busy === p.id ? 'Please wait...' : `Choose ${p.name}`}
 												</button>
