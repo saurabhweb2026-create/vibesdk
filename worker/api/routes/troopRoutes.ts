@@ -171,6 +171,11 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/accounts/:appId/draft', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.draft));
 	app.post('/api/accounts/:appId/bills', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.create));
 	app.post('/api/bills/:id/status', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.setStatus));
+	app.post('/api/bills/:id/payments', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.addPayment));
+	app.get('/api/accounts/:appId/books', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.books));
+	app.post('/api/accounts/:appId/expenses', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.addExpense));
+	app.post('/api/accounts/:appId/receipt', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.readReceipt));
+	app.delete('/api/expenses/:id', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.removeExpense));
 	app.get('/api/public/bills/:token', setAuthLevel(AuthConfig.public), adaptController(AccountsController, AccountsController.publicBill));
 	app.get('/api/uploads/config', setAuthLevel(AuthConfig.public), adaptController(UploadsController, UploadsController.config));
 	app.post('/api/uploads/read', setAuthLevel(AuthConfig.authenticated), adaptController(UploadsController, UploadsController.read));

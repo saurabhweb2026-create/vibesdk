@@ -1683,6 +1683,27 @@ class ApiClient {
 		return this.request<Bill>(`/api/accounts/${encodeURIComponent(appId)}/bills`, { method: 'POST', body: bill });
 	}
 
+	async getBooks(appId: string, month: string): Promise<ApiResponse<BooksData>> {
+		return this.request<BooksData>(`/api/accounts/${encodeURIComponent(appId)}/books?month=${encodeURIComponent(month)}`);
+	}
+
+	async addExpense(appId: string, body: ExpenseInput): Promise<ApiResponse<Expense>> {
+		return this.request<Expense>(`/api/accounts/${encodeURIComponent(appId)}/expenses`, { method: 'POST', body });
+	}
+
+	async deleteExpense(id: string): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>(`/api/expenses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+	}
+
+	/** Arjun reads a receipt photo into an expense to check and save. */
+	async readReceipt(appId: string, photo: Blob): Promise<ApiResponse<Partial<ExpenseInput>>> {
+		return this.request<Partial<ExpenseInput>>(`/api/accounts/${encodeURIComponent(appId)}/receipt`, { method: 'POST', body: photo, headers: { 'Content-Type': photo.type || 'image/jpeg' } });
+	}
+
+	async addBillPayment(id: string, body: { amount: number; method: PaymentMethod; note: string }): Promise<ApiResponse<{ paid: number; balance: number; payments: BillPayment[] }>> {
+		return this.request<{ paid: number; balance: number; payments: BillPayment[] }>(`/api/bills/${encodeURIComponent(id)}/payments`, { method: 'POST', body });
+	}
+
 	async setBillStatus(id: string, status: BillStatus): Promise<ApiResponse<{ ok: boolean }>> {
 		return this.request<{ ok: boolean }>(`/api/bills/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status } });
 	}
@@ -2010,7 +2031,24 @@ export type Bill = Omit<BillInput, 'items'> & {
 	shareToken: string;
 };
 export type PublicBill = Bill & { business: BusinessContact & { name: string; upiId: string } };
-export type AccountsData = { contact: BusinessContact; bills: Bill[]; upiId: string };
+export type AccountsData = { contact: BusinessContact; bills: Bill[]; upiId: string; paid: Record<string, number> };
+export type PaymentMethod = 'upi' | 'cash' | 'bank' | 'card' | 'other';
+export type BillPayment = { id: string; billId: string; amount: number; method: PaymentMethod; note: string; paidAt: number };
+export type Expense = { id: string; date: string; vendor: string; vendorGstin: string; category: string; amount: number; gst: number; note: string; receiptUrl: string; createdAt: number };
+export type ExpenseInput = { date: string; vendor: string; vendorGstin: string; category: string; amount: number; gst: number; note: string; receiptUrl: string };
+export type MonthSummary = {
+	month: string;
+	sales: { invoices: number; taxable: number; cgst: number; sgst: number; igst: number; total: number };
+	byRate: Array<{ rate: number; taxable: number; tax: number }>;
+	collected: number;
+	expenses: { count: number; amount: number; itc: number; byCategory: Array<{ category: string; amount: number }> };
+	gstPayable: number;
+	outstanding: number;
+	overdue: Array<{ id: string; number: string; customer: string; phone: string; due: string; balance: number; days: number }>;
+	topCustomers: Array<{ name: string; total: number }>;
+	lastSixMonths: Array<{ month: string; sales: number; expenses: number }>;
+};
+export type BooksData = { summary: MonthSummary; expenses: Expense[]; categories: string[] };
 export type BillDraft = Pick<BillInput, 'customerName' | 'customerPhone' | 'customerState' | 'items' | 'notes' | 'kind'>;
 export type BrandKit = {
 	palette: Array<{ hex: string; name: string; use: string }>;

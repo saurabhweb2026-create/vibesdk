@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { FilePlusIcon, FileTextIcon, ReceiptIcon } from '@phosphor-icons/react';
-import { apiClient, type AccountsData, type Bill, type BillInput, type BillItemInput, type BillKind, type BusinessContact } from '@/lib/api-client';
+import { ChartLineUpIcon, FilePlusIcon, FileTextIcon, ReceiptIcon, WalletIcon } from '@phosphor-icons/react';
+import { apiClient, type AccountsData, type Bill, type BillInput, type BillItemInput, type BillKind, type BooksData, type BusinessContact, type ExpenseInput, type PaymentMethod } from '@/lib/api-client';
+import { UploadSourceRow } from '@/components/upload-sources';
 import { formatPaise } from '@/lib/money';
 import { BillSheet } from '@/components/bill-sheet';
 import { ContactStep, INDIAN_STATES as STATES } from './contact-step';
@@ -14,12 +15,26 @@ const INK = TEAM_INK.arjun;
 /** GST rates after the September 2025 changes, plus the special rates for gold and diamonds. */
 const GST_RATES = [0, 0.25, 3, 5, 18, 40];
 
-type Tool = 'invoice' | 'quote' | 'bills';
+type Tool = 'invoice' | 'quote' | 'bills' | 'expenses' | 'books';
 const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'invoice', label: 'New bill', line: 'Say it in one line', Icon: ReceiptIcon },
 	{ id: 'quote', label: 'New quote', line: 'Prices before the work', Icon: FilePlusIcon },
 	{ id: 'bills', label: 'My bills', line: 'Who has paid, who has not', Icon: FileTextIcon },
+	{ id: 'expenses', label: 'Expenses', line: 'Snap a receipt', Icon: WalletIcon },
+	{ id: 'books', label: 'GST and profit', line: 'This month at a glance', Icon: ChartLineUpIcon },
 ];
+
+const METHODS: Array<{ id: PaymentMethod; label: string }> = [
+	{ id: 'upi', label: 'UPI' },
+	{ id: 'cash', label: 'Cash' },
+	{ id: 'bank', label: 'Bank transfer' },
+	{ id: 'card', label: 'Card' },
+	{ id: 'other', label: 'Other' },
+];
+
+const thisMonth = (): string => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 7);
+const monthLabel = (m: string): string => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+const shortMonth = (m: string): string => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short' });
 
 const EMPTY_ITEM: BillItemInput = { name: '', hsn: '', qty: 1, rate: 0, gst: 18 };
 const emptyBill = (kind: BillKind): BillInput => ({ kind, customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', customerState: '', items: [{ ...EMPTY_ITEM }], notes: '', dueDate: '' });
@@ -32,15 +47,15 @@ const waNumber = (phone: string): string => {
 
 const billLink = (bill: Bill) => `${window.location.origin}/bill/${bill.shareToken}`;
 
-function whatsAppText(bill: Bill, business: string, reminder: boolean): string {
+function whatsAppText(bill: Bill, business: string, reminder: boolean, balance = bill.total): string {
 	const what = bill.kind === 'quote' ? `quotation ${bill.number}` : `bill ${bill.number}`;
 	return reminder
-		? `Hi ${bill.customerName}, this is ${business}. A gentle reminder about ${what} for ${formatPaise(bill.total)}. You can see it and pay here: ${billLink(bill)}\nThank you!`
+		? `Hi ${bill.customerName}, this is ${business}. A gentle reminder about ${what}: ${formatPaise(balance)} is still due${balance < bill.total ? ` of ${formatPaise(bill.total)}` : ''}. You can see it and pay here: ${billLink(bill)}\nThank you!`
 		: `Hi ${bill.customerName}, here is your ${what} from ${business} for ${formatPaise(bill.total)}: ${billLink(bill)}\nThank you!`;
 }
 
-function openWhatsApp(bill: Bill, business: string, reminder: boolean) {
-	const text = encodeURIComponent(whatsAppText(bill, business, reminder));
+function openWhatsApp(bill: Bill, business: string, reminder: boolean, balance = bill.total) {
+	const text = encodeURIComponent(whatsAppText(bill, business, reminder, balance));
 	const to = waNumber(bill.customerPhone);
 	window.open(to ? `https://wa.me/${to}?text=${text}` : `https://wa.me/?text=${text}`, '_blank', 'noopener');
 }
@@ -217,29 +232,432 @@ function BillMaker({ appId, kind, contact, onMade }: { appId: string; kind: Bill
 	);
 }
 
-function BillActions({ bill, business, onStatus }: { bill: Bill; business: string; onStatus: (status: Bill['status']) => void }) {
+function BillActions({ bill, business, paid, onStatus, onPaid }: { bill: Bill; business: string; paid: number; onStatus: (status: Bill['status']) => void; onPaid: () => void }) {
+	const balance = bill.status === 'paid' ? 0 : Math.max(0, bill.total - paid);
+	const [paying, setPaying] = useState(false);
+	const [amount, setAmount] = useState(String(balance / 100));
+	const [method, setMethod] = useState<PaymentMethod>('upi');
+	const [busy, setBusy] = useState(false);
+
+	const record = async () => {
+		setBusy(true);
+		try {
+			const res = await apiClient.addBillPayment(bill.id, { amount: Number(amount), method, note: '' });
+			if (res.data) {
+				toast.success(res.data.balance === 0 ? 'Fully paid' : `${formatPaise(res.data.balance)} still due`);
+				setPaying(false);
+				onPaid();
+			}
+		} catch {
+			// the API client already shows the reason
+		}
+		setBusy(false);
+	};
+
 	return (
-		<div className="flex flex-wrap gap-2">
-			<button type="button" onClick={() => openWhatsApp(bill, business, false)} className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-black" style={{ background: '#22c55e' }}>
-				Send on WhatsApp
-			</button>
-			{bill.kind === 'invoice' && bill.status === 'unpaid' && (
-				<button type="button" onClick={() => openWhatsApp(bill, business, true)} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
-					Send a reminder
+		<div>
+			<div className="flex flex-wrap gap-2">
+				<button type="button" onClick={() => openWhatsApp(bill, business, false)} className="rounded-full px-4 py-1.5 text-[13px] font-semibold text-black" style={{ background: '#22c55e' }}>
+					Send on WhatsApp
 				</button>
+				{bill.kind === 'invoice' && balance > 0 && bill.status !== 'cancelled' && (
+					<>
+						<button type="button" onClick={() => openWhatsApp(bill, business, true, balance)} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
+							Send a reminder
+						</button>
+						<button
+							type="button"
+							onClick={() => {
+								setAmount(String(balance / 100));
+								setPaying((v) => !v);
+							}}
+							className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white"
+						>
+							Record a payment
+						</button>
+					</>
+				)}
+				<a href={`/bill/${bill.shareToken}`} target="_blank" rel="noopener" className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
+					Open, print or PDF
+				</a>
+				{bill.kind === 'invoice' && paid === 0 && (
+					<button type="button" onClick={() => onStatus(bill.status === 'paid' ? 'unpaid' : 'paid')} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
+						{bill.status === 'paid' ? 'Mark as not paid' : 'Mark as fully paid'}
+					</button>
+				)}
+				{bill.status !== 'cancelled' && (
+					<button type="button" onClick={() => window.confirm(`Cancel ${bill.number}? The link stops working.`) && onStatus('cancelled')} className="px-2 py-1.5 text-[13px] text-white/50 underline">
+						Cancel it
+					</button>
+				)}
+			</div>
+			{paying && (
+				<div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+					<label className="text-[12px] text-white/60">
+						Amount received (₹)
+						<input type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${INPUT} mt-1 w-36`} />
+					</label>
+					<label className="text-[12px] text-white/60">
+						How
+						<select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={`${INPUT} mt-1 w-40`}>
+							{METHODS.map((m) => (
+								<option key={m.id} value={m.id}>
+									{m.label}
+								</option>
+							))}
+						</select>
+					</label>
+					<button type="button" disabled={busy || !(Number(amount) > 0)} onClick={() => void record()} className={BTN_PRIMARY}>
+						{busy ? 'Saving…' : 'Save payment'}
+					</button>
+				</div>
 			)}
-			<a href={`/bill/${bill.shareToken}`} target="_blank" rel="noopener" className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
-				Open, print or PDF
-			</a>
-			{bill.kind === 'invoice' && (
-				<button type="button" onClick={() => onStatus(bill.status === 'paid' ? 'unpaid' : 'paid')} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] text-white">
-					{bill.status === 'paid' ? 'Mark as not paid' : 'Mark as paid'}
+		</div>
+	);
+}
+
+const EMPTY_EXPENSE: ExpenseInput = { date: '', vendor: '', vendorGstin: '', category: 'Stock and materials', amount: 0, gst: 0, note: '', receiptUrl: '' };
+
+/** Expenses for the month: snap a receipt or type it, with the GST that can be claimed back. */
+function ExpensesPanel({ appId, books, month, onMonth, reload }: { appId: string; books: BooksData | null; month: string; onMonth: (m: string) => void; reload: () => Promise<void> }) {
+	const [form, setForm] = useState<ExpenseInput>({ ...EMPTY_EXPENSE });
+	const [busy, setBusy] = useState('');
+
+	const scan = async (file: File) => {
+		setBusy('scan');
+		try {
+			const res = await apiClient.readReceipt(appId, file);
+			if (res.data) {
+				setForm({ ...EMPTY_EXPENSE, ...res.data, amount: Number(res.data.amount) || 0, gst: Number(res.data.gst) || 0, date: res.data.date || new Date().toISOString().slice(0, 10) } as ExpenseInput);
+				toast.success('Arjun read the receipt. Check it and save.');
+			}
+		} catch {
+			// the API client already shows the reason
+		}
+		setBusy('');
+	};
+
+	const save = async () => {
+		setBusy('save');
+		try {
+			await apiClient.addExpense(appId, { ...form, date: form.date || new Date().toISOString().slice(0, 10) });
+			setForm({ ...EMPTY_EXPENSE });
+			toast.success('Expense saved');
+			await reload();
+		} catch {
+			// the API client already shows the reason
+		}
+		setBusy('');
+	};
+
+	const remove = async (id: string) => {
+		if (!window.confirm('Delete this expense?')) return;
+		try {
+			await apiClient.deleteExpense(id);
+			await reload();
+		} catch {
+			// the API client already shows the reason
+		}
+	};
+
+	return (
+		<div className={PANEL}>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<div className="text-lg font-medium text-white">Expenses</div>
+					<p className="mt-1 text-[14px] text-white/60">Snap a purchase bill and Arjun fills it in. GST on bills with the seller's GSTIN counts as input credit.</p>
+				</div>
+				<input type="month" value={month} onChange={(e) => e.target.value && onMonth(e.target.value)} className={`${INPUT} w-auto`} aria-label="Month" />
+			</div>
+			<div className="mt-4 rounded-2xl border border-dashed border-white/20 p-4 text-center">
+				<UploadSourceRow rules={{ accept: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 6 * 1024 * 1024, multiple: false }} onFiles={(files) => void scan(files[0])} disabled={busy !== ''} />
+				{busy === 'scan' && <p className="mt-2 text-[13px] text-white/60">Arjun is reading the receipt…</p>}
+			</div>
+			<div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+				<label className="text-[12px] text-white/60">
+					Paid to
+					<input className={`${INPUT} mt-1`} value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })} placeholder="Shop or person" />
+				</label>
+				<label className="text-[12px] text-white/60">
+					Date
+					<input type="date" className={`${INPUT} mt-1`} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+				</label>
+				<label className="text-[12px] text-white/60">
+					Total paid (₹)
+					<input type="number" min={0} step="any" className={`${INPUT} mt-1`} value={form.amount || ''} onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} />
+				</label>
+				<label className="text-[12px] text-white/60">
+					GST in it (₹)
+					<input type="number" min={0} step="any" className={`${INPUT} mt-1`} value={form.gst || ''} onChange={(e) => setForm({ ...form, gst: Number(e.target.value) })} />
+				</label>
+				<label className="text-[12px] text-white/60">
+					Type
+					<select className={`${INPUT} mt-1`} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+						{(books?.categories ?? [EMPTY_EXPENSE.category]).map((c) => (
+							<option key={c} value={c}>
+								{c}
+							</option>
+						))}
+					</select>
+				</label>
+				<label className="text-[12px] text-white/60">
+					Seller's GSTIN (for credit)
+					<input className={`${INPUT} mt-1`} value={form.vendorGstin} onChange={(e) => setForm({ ...form, vendorGstin: e.target.value.toUpperCase() })} maxLength={15} />
+				</label>
+				<label className="text-[12px] text-white/60 sm:col-span-2">
+					What for
+					<input className={`${INPUT} mt-1`} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Flour and sugar for the week" />
+				</label>
+			</div>
+			<div className="mt-3 flex items-center gap-3">
+				<button type="button" disabled={busy !== '' || !form.vendor.trim() || !(form.amount > 0)} onClick={() => void save()} className={BTN_PRIMARY}>
+					{busy === 'save' ? 'Saving…' : 'Save expense'}
 				</button>
+				{form.receiptUrl && (
+					<a href={form.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-[13px] text-white/60 underline">
+						See the receipt
+					</a>
+				)}
+			</div>
+
+			<div className="mt-6 text-[13px] font-semibold uppercase tracking-[0.12em] text-white/45">{monthLabel(month)}</div>
+			{!books ? (
+				<p className="mt-2 text-sm text-white/50">Loading…</p>
+			) : books.expenses.length === 0 ? (
+				<p className="mt-2 text-sm text-white/55">No expenses this month yet.</p>
+			) : (
+				<div className="mt-2 divide-y divide-white/10">
+					{books.expenses.map((e) => (
+						<div key={e.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+							<div className="min-w-0">
+								<div className="truncate text-white">
+									{e.vendor} <span className="text-white/45">· {e.category}</span>
+								</div>
+								<div className="text-[12px] text-white/50">
+									{new Date(`${e.date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+									{e.gst > 0 && ` · GST ${formatPaise(e.gst)}${e.vendorGstin ? ' (credit)' : ''}`}
+									{e.receiptUrl && (
+										<>
+											{' · '}
+											<a href={e.receiptUrl} target="_blank" rel="noopener noreferrer" className="underline">
+												receipt
+											</a>
+										</>
+									)}
+								</div>
+							</div>
+							<div className="flex shrink-0 items-center gap-3">
+								<span className="font-medium text-white">{formatPaise(e.amount)}</span>
+								<button type="button" onClick={() => void remove(e.id)} className="text-white/40 hover:text-red-300" aria-label="Delete expense">
+									×
+								</button>
+							</div>
+						</div>
+					))}
+				</div>
 			)}
-			{bill.status !== 'cancelled' && (
-				<button type="button" onClick={() => window.confirm(`Cancel ${bill.number}? The link stops working.`) && onStatus('cancelled')} className="px-2 py-1.5 text-[13px] text-white/50 underline">
-					Cancel it
-				</button>
+		</div>
+	);
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+	return (
+		<div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+			<div className="text-[12px] text-white/50">{label}</div>
+			<div className="mt-1 text-xl font-semibold" style={{ color: tone ?? '#ffffff' }}>
+				{value}
+			</div>
+		</div>
+	);
+}
+
+/** Bars for sales against expenses over six months, drawn in SVG so they print and scale. */
+function SixMonths({ rows }: { rows: BooksData['summary']['lastSixMonths'] }) {
+	const max = Math.max(1, ...rows.flatMap((r) => [r.sales, r.expenses]));
+	return (
+		<svg viewBox="0 0 600 180" className="w-full" role="img" aria-label="Sales and expenses for six months">
+			{rows.map((r, i) => {
+				const x = 30 + i * 95;
+				const sh = (r.sales / max) * 130;
+				const eh = (r.expenses / max) * 130;
+				return (
+					<g key={r.month}>
+						<rect x={x} y={150 - sh} width={30} height={sh} rx={4} fill={BLUE} />
+						<rect x={x + 34} y={150 - eh} width={30} height={eh} rx={4} fill="#f59e0b" />
+						<text x={x + 32} y={170} textAnchor="middle" fontSize={12} fill="rgba(255,255,255,0.55)">
+							{shortMonth(r.month)}
+						</text>
+					</g>
+				);
+			})}
+		</svg>
+	);
+}
+
+function csvCell(v: string | number): string {
+	const s = String(v);
+	return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** The month's GST and profit, with a CSV the accountant can use for GSTR-1 and GSTR-3B. */
+function BooksPanel({ books, month, onMonth, bills, business }: { books: BooksData | null; month: string; onMonth: (m: string) => void; bills: Bill[]; business: string }) {
+	const exportCsv = () => {
+		if (!books) return;
+		const rupees = (p: number) => (p / 100).toFixed(2);
+		const rows: Array<Array<string | number>> = [['Invoice', 'Date', 'Customer', 'Customer GSTIN', 'Place of supply', 'Taxable value', 'CGST', 'SGST', 'IGST', 'Total', 'Status']];
+		for (const b of bills.filter((x) => x.kind === 'invoice' && x.status !== 'cancelled' && new Date(x.createdAt + 5.5 * 3600 * 1000).toISOString().slice(0, 7) === month)) {
+			const half = Math.floor(b.tax / 2);
+			rows.push([b.number, new Date(b.createdAt).toLocaleDateString('en-IN'), b.customerName, b.customerGstin, b.customerState, rupees(b.subtotal), rupees(b.sameState ? half : 0), rupees(b.sameState ? b.tax - half : 0), rupees(b.sameState ? 0 : b.tax), rupees(b.total), b.status]);
+		}
+		rows.push([]);
+		rows.push(['Expenses', 'Date', 'Paid to', 'Seller GSTIN', 'Type', 'Amount', 'GST', '', '', '', '']);
+		for (const e of books.expenses) rows.push(['', e.date, e.vendor, e.vendorGstin, e.category, rupees(e.amount), rupees(e.gst)]);
+		const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' });
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = `${business.replace(/[^\w]+/g, '-')}-${month}-books.csv`;
+		a.click();
+		URL.revokeObjectURL(a.href);
+	};
+
+	const s = books?.summary;
+	const outputTax = s ? s.sales.cgst + s.sales.sgst + s.sales.igst : 0;
+	const profit = s ? s.sales.taxable - (s.expenses.amount - s.expenses.itc) : 0;
+
+	return (
+		<div className={PANEL}>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<div className="text-lg font-medium text-white">GST and profit</div>
+					<p className="mt-1 text-[14px] text-white/60">{monthLabel(month)}, worked out from your bills and expenses.</p>
+				</div>
+				<div className="flex items-center gap-2">
+					<input type="month" value={month} onChange={(e) => e.target.value && onMonth(e.target.value)} className={`${INPUT} w-auto`} aria-label="Month" />
+					<button type="button" onClick={exportCsv} disabled={!books} className="rounded-full border border-white/20 px-4 py-2 text-[13px] text-white disabled:opacity-50">
+						Download for my accountant
+					</button>
+				</div>
+			</div>
+			{!s ? (
+				<p className="mt-4 text-sm text-white/50">Loading…</p>
+			) : (
+				<div className="mt-5 space-y-5">
+					<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+						<Stat label={`Sales (${s.sales.invoices} bills)`} value={formatPaise(s.sales.total)} />
+						<Stat label="Money received" value={formatPaise(s.collected)} tone="#4ade80" />
+						<Stat label="Expenses" value={formatPaise(s.expenses.amount)} tone="#fbbf24" />
+						<Stat label="Rough profit" value={formatPaise(profit)} tone={profit >= 0 ? '#4ade80' : '#f87171'} />
+					</div>
+					<div className="grid gap-4 lg:grid-cols-2">
+						<div className="rounded-2xl border border-white/10 p-4">
+							<div className={FIELD_LABEL}>GST this month</div>
+							<table className="w-full text-sm text-white/80">
+								<tbody>
+									<tr>
+										<td className="py-1">GST on sales (CGST {formatPaise(s.sales.cgst)}, SGST {formatPaise(s.sales.sgst)}, IGST {formatPaise(s.sales.igst)})</td>
+										<td className="py-1 text-right text-white">{formatPaise(outputTax)}</td>
+									</tr>
+									<tr>
+										<td className="py-1">Input credit from expenses</td>
+										<td className="py-1 text-right text-white">− {formatPaise(s.expenses.itc)}</td>
+									</tr>
+									<tr className="border-t border-white/10">
+										<td className="py-1.5 font-medium text-white">Estimated GST to pay</td>
+										<td className="py-1.5 text-right text-lg font-semibold" style={{ color: BLUE }}>
+											{formatPaise(s.gstPayable)}
+										</td>
+									</tr>
+								</tbody>
+							</table>
+							{s.byRate.length > 0 && (
+								<div className="mt-3 text-[12px] text-white/55">
+									By rate:{' '}
+									{s.byRate.map((r) => `${r.rate}%: ${formatPaise(r.taxable)} taxable, ${formatPaise(r.tax)} tax`).join(' · ')}
+								</div>
+							)}
+						</div>
+						<div className="rounded-2xl border border-white/10 p-4">
+							<div className="flex items-center justify-between">
+								<div className={FIELD_LABEL}>Last six months</div>
+								<div className="flex gap-3 text-[11px] text-white/55">
+									<span className="flex items-center gap-1">
+										<span className="size-2 rounded-sm" style={{ background: BLUE }} />
+										Sales
+									</span>
+									<span className="flex items-center gap-1">
+										<span className="size-2 rounded-sm bg-amber-500" />
+										Expenses
+									</span>
+								</div>
+							</div>
+							<SixMonths rows={s.lastSixMonths} />
+						</div>
+					</div>
+					<div className="grid gap-4 lg:grid-cols-3">
+						<div className="rounded-2xl border border-white/10 p-4 lg:col-span-2">
+							<div className={FIELD_LABEL}>
+								Waiting for payment: {formatPaise(s.outstanding)}
+								{s.overdue.length > 0 && <span className="text-red-300"> · {s.overdue.length} overdue</span>}
+							</div>
+							{s.overdue.length === 0 ? (
+								<p className="text-sm text-white/55">No bills past their due date.</p>
+							) : (
+								<div className="divide-y divide-white/10">
+									{s.overdue.map((o) => (
+										<div key={o.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+											<span className="min-w-0 truncate text-white">
+												{o.customer} <span className="text-white/45">· {o.number}</span>
+											</span>
+											<span className="flex shrink-0 items-center gap-3">
+												<span className="text-[12px] text-red-300">{o.days} days late</span>
+												<span className="font-medium text-white">{formatPaise(o.balance)}</span>
+												{o.phone && (
+													<a
+														href={`https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(`Hi ${o.customer}, this is ${business}. A gentle reminder that ${formatPaise(o.balance)} on bill ${o.number} was due on ${new Date(`${o.due}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}. Thank you!`)}`}
+														target="_blank"
+														rel="noopener noreferrer"
+														className="rounded-full px-3 py-1 text-[12px] font-semibold text-black"
+														style={{ background: '#22c55e' }}
+													>
+														Remind
+													</a>
+												)}
+											</span>
+										</div>
+									))}
+								</div>
+							)}
+						</div>
+						<div className="rounded-2xl border border-white/10 p-4">
+							<div className={FIELD_LABEL}>Top customers this month</div>
+							{s.topCustomers.length === 0 ? (
+								<p className="text-sm text-white/55">No bills this month.</p>
+							) : (
+								<ol className="space-y-1.5 text-sm">
+									{s.topCustomers.map((c) => (
+										<li key={c.name} className="flex justify-between gap-2 text-white/85">
+											<span className="truncate">{c.name}</span>
+											<span>{formatPaise(c.total)}</span>
+										</li>
+									))}
+								</ol>
+							)}
+							{s.expenses.byCategory.length > 0 && (
+								<>
+									<div className={`${FIELD_LABEL} mt-4`}>Where money went</div>
+									<ol className="space-y-1.5 text-sm">
+										{s.expenses.byCategory.slice(0, 5).map((c) => (
+											<li key={c.category} className="flex justify-between gap-2 text-white/85">
+												<span className="truncate">{c.category}</span>
+												<span>{formatPaise(c.amount)}</span>
+											</li>
+										))}
+									</ol>
+								</>
+							)}
+						</div>
+					</div>
+				</div>
 			)}
 		</div>
 	);
@@ -251,6 +669,23 @@ export default function ArjunPage() {
 	const [tool, setTool] = useState<Tool>('invoice');
 	const [made, setMade] = useState<Bill | null>(null);
 	const [openId, setOpenId] = useState('');
+	const [month, setMonth] = useState(thisMonth());
+	const [books, setBooks] = useState<BooksData | null>(null);
+
+	const loadBooks = useCallback(async () => {
+		if (!selectedId) return;
+		try {
+			const res = await apiClient.getBooks(selectedId, month);
+			if (res.data) setBooks(res.data);
+		} catch {
+			// the API client already shows the reason
+		}
+	}, [selectedId, month]);
+
+	useEffect(() => {
+		setBooks(null);
+		if (tool === 'expenses' || tool === 'books') void loadBooks();
+	}, [tool, loadBooks]);
 
 	const load = useCallback(async (appId: string) => {
 		try {
@@ -272,6 +707,7 @@ export default function ArjunPage() {
 	const sheetBusiness = data && site ? { ...data.contact, name: site.title, upiId: data.upiId } : null;
 	const ready = !!data?.contact.legalName && !!data.contact.state;
 	const waiting = (data?.bills ?? []).filter((b) => b.kind === 'invoice' && b.status === 'unpaid');
+	const waitingTotal = waiting.reduce((sum, b) => sum + b.total - (data?.paid[b.id] ?? 0), 0);
 
 	const setStatus = async (bill: Bill, status: Bill['status']) => {
 		try {
@@ -286,7 +722,7 @@ export default function ArjunPage() {
 	return (
 		<TroopPage title="Arjun - AlwaysBro">
 			<Dark>
-				<TroopHeader guests={['arjun']} name="Arjun" color={BLUE} role="Accounts" line="I make your GST bills and quotes, and remind customers to pay." />
+				<TroopHeader guests={['arjun']} name="Arjun" color={BLUE} role="Accounts" line="I make your GST bills, track payments and expenses, and work out your GST." />
 			</Dark>
 			{error && <div className={LIGHT_CARD}>{error}</div>}
 			<div className="grid gap-4 md:grid-cols-2">
@@ -304,7 +740,7 @@ export default function ArjunPage() {
 				<>
 					<ToolPicker
 						heading="What do you want to do?"
-						tools={TOOLS.map((t) => (t.id === 'bills' && waiting.length > 0 ? { ...t, line: `${formatPaise(waiting.reduce((s, b) => s + b.total, 0))} waiting` } : t))}
+						tools={TOOLS.map((t) => (t.id === 'bills' && waiting.length > 0 ? { ...t, line: `${formatPaise(waitingTotal)} waiting` } : t))}
 						value={tool}
 						onChange={(t) => {
 							setTool(t);
@@ -324,7 +760,7 @@ export default function ArjunPage() {
 											Make another
 										</button>
 									</div>
-									<BillActions bill={made} business={business} onStatus={(s) => void setStatus(made, s)} />
+									<BillActions bill={made} business={business} paid={data.paid[made.id] ?? 0} onStatus={(s) => void setStatus(made, s)} onPaid={() => selectedId && void load(selectedId)} />
 									<div className="mt-4 overflow-x-auto rounded-xl">
 										<BillSheet bill={made} business={sheetBusiness} />
 									</div>
@@ -340,8 +776,10 @@ export default function ArjunPage() {
 									}}
 								/>
 							))}
+						{tool === 'expenses' && <ExpensesPanel appId={selectedId} books={books} month={month} onMonth={setMonth} reload={loadBooks} />}
+						{tool === 'books' && <BooksPanel books={books} month={month} onMonth={setMonth} bills={data.bills} business={business} />}
 						{tool === 'bills' && (
-							<div className={PANEL}>
+						<div className={PANEL}>
 								<div className="text-lg font-medium text-white">Your bills and quotes</div>
 								{data.bills.length === 0 && <p className="mt-2 text-sm text-white/55">Nothing yet. Make your first bill and it shows here.</p>}
 								<div className="mt-3 divide-y divide-white/10">
@@ -368,13 +806,13 @@ export default function ArjunPage() {
 																		: { background: '#f59e0b26', color: '#fbbf24' }
 														}
 													>
-														{b.status === 'paid' ? 'Paid' : b.status === 'cancelled' ? 'Cancelled' : b.kind === 'quote' ? 'Quote' : 'Not paid'}
+														{b.status === 'paid' ? 'Paid' : b.status === 'cancelled' ? 'Cancelled' : b.kind === 'quote' ? 'Quote' : (data.paid[b.id] ?? 0) > 0 ? `${formatPaise(b.total - (data.paid[b.id] ?? 0))} due` : b.dueDate && b.dueDate < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Not paid'}
 													</span>
 												</span>
 											</button>
 											{openId === b.id && (
 												<div className="mt-3">
-													<BillActions bill={b} business={business} onStatus={(s) => void setStatus(b, s)} />
+													<BillActions bill={b} business={business} paid={data.paid[b.id] ?? 0} onStatus={(s) => void setStatus(b, s)} onPaid={() => selectedId && void load(selectedId)} />
 												</div>
 											)}
 										</div>
