@@ -73,8 +73,8 @@ function loadLogo(siteId: string): Promise<HTMLImageElement | null> {
 
 function brandColour(siteId: string): string {
 	try {
-		const kit = JSON.parse(localStorage.getItem(`alwaysbro-kit:${siteId}`) ?? 'null') as { colors?: Array<{ hex?: string }> } | null;
-		const hex = kit?.colors?.find((c) => typeof c.hex === 'string' && /^#[0-9a-f]{6}$/i.test(c.hex))?.hex;
+		const kit = JSON.parse(localStorage.getItem(`alwaysbro-kit:${siteId}`) ?? 'null') as { palette?: Array<{ hex?: string }> } | null;
+		const hex = kit?.palette?.find((c) => typeof c.hex === 'string' && /^#[0-9a-f]{6}$/i.test(c.hex))?.hex;
 		return hex ?? PINK;
 	} catch {
 		return PINK;

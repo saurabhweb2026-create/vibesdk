@@ -164,6 +164,8 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/design/:appId/kit', setAuthLevel(AuthConfig.authenticated), adaptController(DesignController, DesignController.kit));
 	app.post('/api/design/:appId/logos', setAuthLevel(AuthConfig.authenticated), adaptController(DesignController, DesignController.logos));
 	app.post('/api/design/:appId/write', setAuthLevel(AuthConfig.authenticated), adaptController(DesignController, DesignController.write));
+	app.post('/api/design/:appId/refine', setAuthLevel(AuthConfig.authenticated), adaptController(DesignController, DesignController.refine));
+	app.post('/api/design/:appId/background', setAuthLevel(AuthConfig.authenticated), adaptController(DesignController, DesignController.background));
 	app.get('/api/accounts/:appId', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.get));
 	app.post('/api/accounts/:appId/contact', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.saveContact));
 	app.post('/api/accounts/:appId/draft', setAuthLevel(AuthConfig.authenticated), adaptController(AccountsController, AccountsController.draft));

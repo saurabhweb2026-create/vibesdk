@@ -1691,12 +1691,22 @@ class ApiClient {
 		return this.request<PublicBill>(`/api/public/bills/${encodeURIComponent(token)}`, { method: 'GET' }, true);
 	}
 
-	async makeBrandKit(appId: string): Promise<ApiResponse<BrandKit>> {
-		return this.request<BrandKit>(`/api/design/${encodeURIComponent(appId)}/kit`, { method: 'POST', body: {} });
+	async makeBrandKit(appId: string, logoColours: string[] = []): Promise<ApiResponse<BrandKit>> {
+		return this.request<BrandKit>(`/api/design/${encodeURIComponent(appId)}/kit`, { method: 'POST', body: { logoColours } });
 	}
 
-	async makeLogoIdeas(appId: string, style: LogoStyle, wish: string): Promise<ApiResponse<{ images: string[] }>> {
-		return this.request<{ images: string[] }>(`/api/design/${encodeURIComponent(appId)}/logos`, { method: 'POST', body: { style, wish } });
+	async makeLogoIdeas(appId: string, style: LogoStyle, wish: string, mode: 'symbol' | 'full' = 'symbol', colours: string[] = []): Promise<ApiResponse<{ images: string[] }>> {
+		return this.request<{ images: string[] }>(`/api/design/${encodeURIComponent(appId)}/logos`, { method: 'POST', body: { style, wish, mode, colours } });
+	}
+
+	/** Changes a logo the way the owner asks. */
+	async refineLogo(appId: string, image: string, instruction: string): Promise<ApiResponse<{ image: string }>> {
+		return this.request<{ image: string }>(`/api/design/${encodeURIComponent(appId)}/refine`, { method: 'POST', body: { image, instruction } });
+	}
+
+	/** A photograph for behind a design's words. */
+	async makeDesignBackground(appId: string, body: { wish: string; width: number; height: number; colours: string[] }): Promise<ApiResponse<{ image: string }>> {
+		return this.request<{ image: string }>(`/api/design/${encodeURIComponent(appId)}/background`, { method: 'POST', body });
 	}
 
 	async writeDesign(appId: string, kind: DesignKind, wish: string): Promise<ApiResponse<DesignCopy>> {
@@ -2002,9 +2012,18 @@ export type Bill = Omit<BillInput, 'items'> & {
 export type PublicBill = Bill & { business: BusinessContact & { name: string; upiId: string } };
 export type AccountsData = { contact: BusinessContact; bills: Bill[]; upiId: string };
 export type BillDraft = Pick<BillInput, 'customerName' | 'customerPhone' | 'customerState' | 'items' | 'notes' | 'kind'>;
-export type BrandKit = { palette: Array<{ hex: string; name: string; use: string }>; headingFont: string; bodyFont: string; tagline: string; voice: string };
-export type DesignKind = 'flyer' | 'menu' | 'card' | 'poster' | 'post';
-export type LogoStyle = 'modern' | 'classic' | 'playful' | 'handmade';
+export type BrandKit = {
+	palette: Array<{ hex: string; name: string; use: string }>;
+	headingFont: string;
+	bodyFont: string;
+	tagline: string;
+	taglines?: string[];
+	voice: string;
+	dos?: string[];
+	donts?: string[];
+};
+export type DesignKind = 'flyer' | 'menu' | 'card' | 'poster' | 'post' | 'story' | 'banner';
+export type LogoStyle = 'modern' | 'minimal' | 'luxury' | 'bold' | 'classic' | 'vintage' | 'playful' | 'handmade';
 export type DesignCopy = { headline: string; subline: string; lines: Array<{ text: string; price: string }>; badge: string; cta: string };
 
 export type UploadConfigData = { drive: { clientId: string; apiKey: string; appId: string } | null };
