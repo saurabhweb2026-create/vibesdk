@@ -24,6 +24,7 @@ import {
 } from '@cloudflare/kumo';
 import { useAuth } from '@/contexts/auth-context';
 import { BrandFace, BrandLogo, BrandName } from '@/components/brand/brand-mark';
+import { useOutfit, type HelperPerson } from '@/lib/outfits';
 import { useApps, useFavoriteApps, useRecentApps } from '@/hooks/use-apps';
 import { AppActionsDropdown } from '@/components/shared/AppActionsDropdown';
 import { OrangeButton } from '@/components/shared/OrangeButton';
@@ -159,18 +160,20 @@ function ownerFirstName(user: { displayName?: string | null; email?: string | nu
 }
 
 /** Two teammate faces overlapping, in the space of one icon. */
-function PairFaces({ left, right }: { left: string; right: string }) {
+function PairFaces({ left, right }: { left: HelperPerson; right: HelperPerson }) {
+	const { faceSrc } = useOutfit();
 	return (
 		<span className="relative -mr-1 flex size-7 shrink-0">
-			<img src={`/troop/${left}-face.webp`} alt="" draggable={false} className="absolute left-0 top-0 size-[1.15rem] rounded-full bg-[#1a1b20] object-cover ring-1 ring-white/15" />
-			<img src={`/troop/${right}-face.webp`} alt="" draggable={false} className="absolute bottom-0 right-0 size-[1.15rem] rounded-full bg-[#1a1b20] object-cover ring-1 ring-white/15" />
+			<img src={faceSrc(left)} alt="" draggable={false} className="absolute left-0 top-0 size-[1.15rem] rounded-full bg-[#1a1b20] object-cover ring-1 ring-white/15" />
+			<img src={faceSrc(right)} alt="" draggable={false} className="absolute bottom-0 right-0 size-[1.15rem] rounded-full bg-[#1a1b20] object-cover ring-1 ring-white/15" />
 		</span>
 	);
 }
 
 /** A teammate's face from their everyday picture, for teammates who do not use the wardrobe. */
-function GuestFace({ person }: { person: string }) {
-	return <img src={`/troop/${person}-face.webp`} alt="" draggable={false} className="-mr-1 size-7 shrink-0 rounded-full object-cover ring-1 ring-white/15" />;
+function GuestFace({ person }: { person: HelperPerson }) {
+	const { faceSrc } = useOutfit();
+	return <img src={faceSrc(person)} alt="" draggable={false} className="-mr-1 size-7 shrink-0 rounded-full object-cover ring-1 ring-white/15" />;
 }
 
 /** A round icon the size of a teammate face, for the pages that belong to the business rather than a teammate. */

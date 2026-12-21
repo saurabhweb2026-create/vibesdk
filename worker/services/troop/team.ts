@@ -1,12 +1,18 @@
-import { getPurchasedBalance, getUserPlan, trySpendPurchased, type AgentId } from '../credits/purchasedCredits';
+import type { TeamMemberId } from 'shared/pricing';
+import { getPurchasedBalance, getUserPlan, trySpendPurchased } from '../credits/purchasedCredits';
 
 // The AlwaysBro team: each member has a name, outfit, XP and morale. Tables are created on first use.
 
-export const AGENTS: Array<{ id: AgentId; defaultName: string; role: string }> = [
+/** `outfitsOnly` members have no masks for tops, jeans, shoes or hats, so they wear full outfits only. */
+export const AGENTS: Array<{ id: TeamMemberId; defaultName: string; role: string; outfitsOnly?: boolean }> = [
 	{ id: 'caesar', defaultName: 'Jack', role: 'Builds your websites and apps' },
 	{ id: 'louie', defaultName: 'John', role: 'Ads and social media' },
 	{ id: 'jack', defaultName: 'Maria', role: 'Customer support' },
 	{ id: 'anni', defaultName: 'Anni', role: 'WhatsApp customers and ad leads' },
+	{ id: 'leo', defaultName: 'Leo', role: 'Brings old customers back', outfitsOnly: true },
+	{ id: 'rita', defaultName: 'Rita', role: 'Reviews and competitors', outfitsOnly: true },
+	{ id: 'zoya', defaultName: 'Zoya', role: 'Logo and designs', outfitsOnly: true },
+	{ id: 'arjun', defaultName: 'Arjun', role: 'Bills and GST', outfitsOnly: true },
 ];
 
 export const SLOTS = ['set', 'head', 'top', 'bottom', 'shoes'] as const;
@@ -57,7 +63,7 @@ export const BONUS_AMOUNTS = [10, 25, 50];
 const LEVEL_XP = [0, 100, 300, 700, 1500];
 const NAME_MAX = 20;
 
-const STORY: Record<AgentId, string[]> = {
+const STORY: Record<TeamMemberId, string[]> = {
 	caesar: [
 		'Day one at the agency. Jack unpacks his laptop and promises to turn your idea into a real website.',
 		'Jack ships his first sites and starts to trust his own eye for layout.',
@@ -85,6 +91,34 @@ const STORY: Record<AgentId, string[]> = {
 		'Customers start asking for Anni by name before they buy.',
 		'Anni knows which ad brought each chat and tells John what works.',
 		'Anni is the agency favourite: every WhatsApp customer feels heard.',
+	],
+	leo: [
+		'Leo joins with a phone full of old customer numbers and a plan to call them all back.',
+		'His first offers bring regulars back through the door.',
+		'Leo knows who has not visited in a while before anyone asks.',
+		'Repeat customers now make up a big part of the month, thanks to Leo.',
+		'Leo is the reason customers keep coming back.',
+	],
+	rita: [
+		'Rita starts by reading every review your business has ever had.',
+		'She writes her first polite replies and the stars start to climb.',
+		'Rita keeps an eye on the shop down the road and tells you what they changed.',
+		'Rita spots a bad review within the hour and turns it around.',
+		'Rita is the one who knows what the whole town thinks of you.',
+	],
+	zoya: [
+		'Zoya opens her sketchbook and asks what your business feels like.',
+		'Her first logo goes on the shop board. People notice.',
+		'Flyers, menus and cards now all look like they belong together.',
+		'Customers recognise your colours before they read your name.',
+		'Zoya has turned your business into a brand.',
+	],
+	arjun: [
+		'Arjun sets up his ledger and checks your GST number twice.',
+		'His first bills go out on time, with a payment QR on every one.',
+		'Customers pay faster now that Arjun sends friendly reminders.',
+		'Arjun has every bill of the year in order before anyone asks.',
+		'Arjun keeps the money side calm, so you can focus on the work.',
 	],
 };
 
@@ -115,7 +149,9 @@ export function levelFor(xp: number): number {
 }
 
 export interface TeamMember {
-	id: AgentId;
+	id: TeamMemberId;
+	/** Wears full outfits only. */
+	outfitsOnly: boolean;
 	name: string;
 	role: string;
 	/** Item worn in each slot. */
@@ -162,6 +198,7 @@ export async function loadTeam(env: Env, userId: string): Promise<TeamData> {
 		const level = levelFor(xp);
 		return {
 			id: a.id,
+			outfitsOnly: a.outfitsOnly === true,
 			name: row?.name || a.defaultName,
 			role: a.role,
 			wearing: Object.fromEntries(wear.results.filter((w) => w.agent_id === a.id).map((w) => [w.slot, w.item_id])),
@@ -182,11 +219,11 @@ export async function loadTeam(env: Env, userId: string): Promise<TeamData> {
 	};
 }
 
-function isAgent(id: string): id is AgentId {
+function isAgent(id: string): id is TeamMemberId {
 	return AGENTS.some((a) => a.id === id);
 }
 
-async function upsertMember(env: Env, userId: string, agentId: AgentId): Promise<void> {
+async function upsertMember(env: Env, userId: string, agentId: TeamMemberId): Promise<void> {
 	await ensureTables(env);
 	await env.DB.prepare('INSERT OR IGNORE INTO troop_team (user_id, agent_id) VALUES (?1, ?2)').bind(userId, agentId).run();
 }
@@ -216,6 +253,7 @@ export async function buyItem(env: Env, userId: string, itemId: string): Promise
 export async function wearItem(env: Env, userId: string, agentId: string, slot: string, itemId: string | null): Promise<void> {
 	if (!isAgent(agentId)) throw new Error('Unknown team member');
 	if (!SLOTS.some((s) => s === slot)) throw new Error('Unknown clothing slot');
+	if (slot !== 'set' && AGENTS.some((a) => a.id === agentId && a.outfitsOnly)) throw new Error('Only full outfits fit this teammate');
 	await ensureTables(env);
 	if (!itemId) {
 		await env.DB.prepare('DELETE FROM troop_wear WHERE user_id = ?1 AND agent_id = ?2 AND slot = ?3').bind(userId, agentId, slot).run();
@@ -244,7 +282,7 @@ export async function giveBonus(env: Env, userId: string, agentId: string, amoun
 }
 
 // Called when a member finishes real work, so the story moves forward.
-export async function addXp(env: Env, userId: string, agentId: AgentId, xp: number): Promise<void> {
+export async function addXp(env: Env, userId: string, agentId: TeamMemberId, xp: number): Promise<void> {
 	try {
 		await upsertMember(env, userId, agentId);
 		await env.DB.prepare('UPDATE troop_team SET xp = xp + ?1 WHERE user_id = ?2 AND agent_id = ?3').bind(xp, userId, agentId).run();

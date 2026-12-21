@@ -1,10 +1,26 @@
 import { useSyncExternalStore } from 'react';
-import type { TeamMember, WardrobeItem, WardrobeSlot } from '@/lib/api-client';
+import type { TeamMember, TeamMemberId, WardrobeItem, WardrobeSlot } from '@/lib/api-client';
 
-export type TroopPerson = 'jack' | 'john' | 'maria' | 'anni';
+/** Teammates with clothing masks, so tops, jeans, shoes and hats can be tinted or placed on them. */
+export type MaskedPerson = 'jack' | 'john' | 'maria' | 'anni';
+/** Teammates drawn without clothing masks: they change full outfits only. */
+export type HelperPerson = 'leo' | 'rita' | 'zoya' | 'arjun';
+export type TroopPerson = MaskedPerson | HelperPerson;
+
+const MASKED: readonly TroopPerson[] = ['jack', 'john', 'maria', 'anni'];
+export const isMasked = (person: TroopPerson): person is MaskedPerson => MASKED.includes(person);
 
 /** The teammate each server-side agent id stands for. */
-export const PERSON_AGENT = { jack: 'caesar', john: 'louie', maria: 'jack', anni: 'anni' } as const satisfies Record<TroopPerson, string>;
+export const PERSON_AGENT = {
+	jack: 'caesar',
+	john: 'louie',
+	maria: 'jack',
+	anni: 'anni',
+	leo: 'leo',
+	rita: 'rita',
+	zoya: 'zoya',
+	arjun: 'arjun',
+} as const satisfies Record<TroopPerson, TeamMemberId>;
 
 /** One worn item: its id and the colour it tints with. */
 export interface Worn {

@@ -7,6 +7,8 @@ const CAST = [
 	{ id: 'anni', name: 'Anni', job: 'WhatsApp', color: '#22c55e' },
 	{ id: 'leo', name: 'Leo', job: 'New customers', color: '#f59e0b' },
 	{ id: 'rita', name: 'Rita', job: 'Reviews', color: '#a78bfa' },
+	{ id: 'zoya', name: 'Zoya', job: 'Logo and designs', color: '#fb923c' },
+	{ id: 'arjun', name: 'Arjun', job: 'GST bills', color: '#38bdf8' },
 ];
 
 /** The whole team walks up on stage under the hero; each one sways on their own beat and names themself on hover. */
@@ -35,7 +37,7 @@ export function HeroCast() {
 						src={`/troop/${c.id}-wave.webp`}
 						alt=""
 						draggable={false}
-						className="h-24 w-auto sm:h-40"
+						className="h-20 w-auto sm:h-40"
 						style={{ transformOrigin: '50% 100%', filter: `drop-shadow(0 0 16px ${c.color}77)` }}
 						animate={reduce ? undefined : { rotate: [-1.5, 1.5, -1.5], y: [0, -3, 0] }}
 						whileHover={reduce ? undefined : { scale: 1.12, rotate: [0, -4, 4, -2, 0], transition: { duration: 0.6 } }}

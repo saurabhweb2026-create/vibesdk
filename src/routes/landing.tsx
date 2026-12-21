@@ -16,7 +16,7 @@ import { ShareRow } from './landing-sections/share-row';
 import { PLAN_PICK_KEY } from '@/lib/upgrade';
 import { PricingTeam } from './landing-sections/pricing-team';
 
-const TEAM_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
+const TEAM_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita', 'zoya', 'arjun'];
 const NAV: Array<[string, string]> = [
 	['#domain', 'Free domain'],
 	['#how', 'How it works'],
@@ -27,14 +27,14 @@ const NAV: Array<[string, string]> = [
 
 
 const FAQ = [
-	{ q: 'What is AlwaysBro?', a: 'A team of six AI helpers for your business. Jack makes your website, John posts on Instagram and Facebook, Maria replies on your website, Anni replies on WhatsApp, Leo finds new customers and Rita answers your reviews.' },
+	{ q: 'What is AlwaysBro?', a: 'A team of eight AI helpers for your business. Jack makes your website, John posts on Instagram and Facebook, Maria replies on your website, Anni replies on WhatsApp, Leo finds new customers, Rita answers your reviews, Zoya designs your logo and flyers, and Arjun makes your GST bills.' },
 	{ q: 'What is a domain, and is it really free?', a: 'A domain is your address on the internet, like priyasbakes.com. You see the price in rupees before you pay, and on a paid plan your first .com is free for one year. Renewal is yearly, and we remind you before it is due.' },
 	{ q: 'Do I need any tech skills?', a: 'No. Write or speak about your business in your own words. To change something later, just ask in the chat.' },
 	{ q: 'How do I get my domain?', a: 'Open your website, press Domain and search for a name. Pay in rupees and it is registered in your name and connected for you. Already own one? Choose "I already have one" and follow the steps shown.' },
 	{ q: 'What do Leo and Rita do?', a: 'Leo finds where your next customers are, online and nearby, and gives you a weekly plan with messages ready to send. Rita writes honest replies to your reviews and tells you what nearby competitors are offering.' },
 	{ q: 'How does John post on Meta?', a: 'You connect your Facebook Page and Instagram account once. John writes the post or ad, shows you a preview, and posts it or schedules it for the time you pick.' },
 	{ q: 'What are credits?', a: 'Credits are what the team uses to do work, like making a change or a post. You get free credits every day and can top up any time.' },
-	{ q: 'What does free for the first 1,000 users mean?', a: 'The first 1,000 people to sign up get all six helpers at no cost, with no card needed. Prices are revealed once those places are gone, and you always see a price before you pay.' },
+	{ q: 'What does free for the first 1,000 users mean?', a: 'The first 1,000 people to sign up get all eight helpers at no cost, with no card needed. Prices are revealed once those places are gone, and you always see a price before you pay.' },
 	{ q: 'Who owns my website?', a: 'You do. Your content and your domain are yours.' },
 ];
 

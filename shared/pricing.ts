@@ -3,6 +3,10 @@
 
 export type PaidPlanId = 'basic' | 'louie' | 'jack' | 'anni' | 'pro';
 export type AgentId = 'caesar' | 'louie' | 'jack' | 'anni';
+/** Teammates who come with every plan rather than being bought one by one. */
+export type HelperId = 'leo' | 'rita' | 'zoya' | 'arjun';
+/** Everyone on the team page and in the wardrobe. */
+export type TeamMemberId = AgentId | HelperId;
 
 export interface PlanSpec {
 	id: PaidPlanId;

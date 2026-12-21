@@ -5,7 +5,7 @@ import { apiClient, type FoundingStatusData } from '@/lib/api-client';
 
 /** Prices stay hidden until the founding places are gone. */
 const HIDDEN_PRICE = '₹**99/-';
-const FOUNDING_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
+const FOUNDING_FACES = ['jack', 'john', 'maria', 'anni', 'leo', 'rita', 'zoya', 'arjun'];
 
 function useFounding(): FoundingStatusData | null {
 	const [status, setStatus] = useState<FoundingStatusData | null>(null);
@@ -41,7 +41,7 @@ function FoundingOffer({ onClaim }: { onClaim: () => void }) {
 						Free for the first {limit} users
 					</h3>
 					<p className="mt-2 max-w-lg text-[15px] leading-relaxed text-white/70">
-						Get all six helpers, Jack, John, Maria, Anni, Leo and Rita, at no cost. No card needed. Prices are revealed once the places are gone.
+						Get all eight helpers, Jack, John, Maria, Anni, Leo, Rita, Zoya and Arjun, at no cost. No card needed. Prices are revealed once the places are gone.
 					</p>
 					<div className="mt-5 flex flex-wrap items-center gap-3">
 						<button type="button" onClick={onClaim} className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-[1.03] active:scale-95">
@@ -85,6 +85,8 @@ const TEAM: Array<{ face: string; name: string; job: string; color: string }> = 
 	{ face: 'anni', name: 'Anni', job: 'Replies to your customers on WhatsApp', color: '#22c55e' },
 	{ face: 'leo', name: 'Leo', job: 'Finds your next customers', color: '#f59e0b' },
 	{ face: 'rita', name: 'Rita', job: 'Replies to reviews and watches competitors', color: '#a78bfa' },
+	{ face: 'zoya', name: 'Zoya', job: 'Designs your logo, flyers, menus and cards', color: '#fb923c' },
+	{ face: 'arjun', name: 'Arjun', job: 'Makes GST bills and reminds customers to pay', color: '#38bdf8' },
 ];
 
 const INCLUDES = ['Your website live, with no AlwaysBro watermark', 'Your own .com free for the first year, or connect your own', 'Pictures and reels made and posted for you every month', 'Monthly credits for changes, posts and replies'];
@@ -103,7 +105,7 @@ export function PricingTeam({ onChoose, onClaim }: PricingTeamProps) {
 				<div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
 					<div>
 						<div className="font-label text-[10px] tracking-[0.18em] text-white/50">ONE PLAN · THE WHOLE TEAM</div>
-						<h3 className="mt-2 text-3xl font-medium tracking-[-0.025em] text-white">All six helpers</h3>
+						<h3 className="mt-2 text-3xl font-medium tracking-[-0.025em] text-white">All eight helpers</h3>
 						<div className="mt-4 flex flex-wrap items-end gap-3">
 							<span className="whitespace-nowrap text-6xl font-medium leading-none tracking-[-0.03em] text-white">₹**99/-</span>
 							<span className="text-sm text-white/50">a month</span>

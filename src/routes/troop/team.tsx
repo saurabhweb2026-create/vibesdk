@@ -2,13 +2,22 @@ import { WavingCharacter, type TroopPerson } from '@/components/brand/waving-cha
 import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
-import { apiClient, type AgentId, type TeamData, type TeamMember } from '@/lib/api-client';
+import { apiClient, type AgentId, type TeamData, type TeamMember, type TeamMemberId } from '@/lib/api-client';
 import { syncWorn } from '@/lib/outfits';
 import { ActivityFeed } from '@/components/activity-feed';
 import { INPUT, PANEL } from './troop-shared';
 
-const FACE: Record<AgentId, TroopPerson> = { caesar: 'jack', louie: 'john', jack: 'maria', anni: 'anni' };
-const COLOR: Record<AgentId, string> = { caesar: '#3b82f6', louie: '#ec4899', jack: '#14b8a6', anni: '#22c55e' };
+const FACE: Record<TeamMemberId, TroopPerson> = { caesar: 'jack', louie: 'john', jack: 'maria', anni: 'anni', leo: 'leo', rita: 'rita', zoya: 'zoya', arjun: 'arjun' };
+const COLOR: Record<TeamMemberId, string> = {
+	caesar: '#3b82f6',
+	louie: '#ec4899',
+	jack: '#14b8a6',
+	anni: '#22c55e',
+	leo: '#f59e0b',
+	rita: '#a78bfa',
+	zoya: '#fb923c',
+	arjun: '#38bdf8',
+};
 
 const NEXT_STEPS: Array<{ id: AgentId; title: string; text: string; to: string }> = [
 	{ id: 'caesar', title: 'Build a website', text: 'Tell Jack about your business and watch the page appear.', to: '/' },
@@ -171,7 +180,7 @@ export default function TeamPage() {
 			<h1 className="text-future text-4xl font-medium tracking-[-0.02em]">Your team</h1>
 			<Link to="/wardrobe" className="font-label mt-4 inline-block rounded-full border border-[#8bf0c4]/50 px-4 py-1.5 text-[11px] text-[#8bf0c4] hover:bg-[#8bf0c4]/10">Open wardrobe</Link>
 			<p className="mt-1 text-sm text-white/60">
-				Jack, John, Maria and Anni grow as they work for you. Reward good work with a bonus and watch their story unfold.
+				Your whole team grows as they work for you. Reward good work with a bonus and watch their story unfold.
 			</p>
 			{error && <div className={`${PANEL} mt-4`}>{error}</div>}
 			{data && (

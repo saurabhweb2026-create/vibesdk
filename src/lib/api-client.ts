@@ -5,7 +5,7 @@ import { openUpgrade } from '@/lib/upgrade';
  * Features 401 response interception to trigger authentication modals
  */
 
-import type { AgentId, PaidPlanId, PlanSpec } from 'shared/pricing';
+import type { AgentId, PaidPlanId, PlanSpec, TeamMemberId } from 'shared/pricing';
 import type{
 	ApiResponse,
 	AppsListData,
@@ -1620,7 +1620,7 @@ class ApiClient {
 		return this.request<TeamData>('/api/team');
 	}
 
-	async renameTeamMember(agentId: AgentId, name: string): Promise<ApiResponse<{ name: string }>> {
+	async renameTeamMember(agentId: TeamMemberId, name: string): Promise<ApiResponse<{ name: string }>> {
 		return this.request<{ name: string }>('/api/team/name', { method: 'PUT', body: { agentId, name } });
 	}
 
@@ -1628,7 +1628,7 @@ class ApiClient {
 		return this.request<{ ok: boolean }>('/api/team/wardrobe/buy', { method: 'POST', body: { itemId } });
 	}
 
-	async wearItem(agentId: AgentId, slot: WardrobeSlot, itemId: string | null): Promise<ApiResponse<{ ok: boolean }>> {
+	async wearItem(agentId: TeamMemberId, slot: WardrobeSlot, itemId: string | null): Promise<ApiResponse<{ ok: boolean }>> {
 		return this.request<{ ok: boolean }>('/api/team/wardrobe/wear', { method: 'POST', body: { agentId, slot, itemId } });
 	}
 
@@ -1730,7 +1730,7 @@ class ApiClient {
 		return this.request<{ ok: boolean }>('/api/skins/equip', { method: 'POST', body: { skinId } });
 	}
 
-	async giveBonus(agentId: AgentId, amount: number): Promise<ApiResponse<{ reply: string }>> {
+	async giveBonus(agentId: TeamMemberId, amount: number): Promise<ApiResponse<{ reply: string }>> {
 		return this.request<{ reply: string }>('/api/team/bonus', { method: 'POST', body: { agentId, amount } });
 	}
 
@@ -1799,7 +1799,7 @@ export const apiClient = new ApiClient();
 export { ApiClient };
 
 
-export type { AgentId, PaidPlanId } from 'shared/pricing';
+export type { AgentId, PaidPlanId, TeamMemberId } from 'shared/pricing';
 export type BillingStatusData = {
 	plan: 'free' | PaidPlanId;
 	status: 'none' | 'active' | 'cancelling';
@@ -2010,7 +2010,9 @@ export type VoiceTurn = {
 export type WardrobeSlot = 'set' | 'head' | 'top' | 'bottom' | 'shoes';
 export type WardrobeItem = { id: string; slot: WardrobeSlot; name: string; price: number; color: string; perk: string };
 export type TeamMember = {
-	id: AgentId;
+	id: TeamMemberId;
+	/** Wears full outfits only. */
+	outfitsOnly: boolean;
 	name: string;
 	role: string;
 	wearing: Partial<Record<WardrobeSlot, string>>;

@@ -8,7 +8,7 @@ import { ShareRow } from './share-row';
  * Scrolling down builds Priya's business; scrolling up takes it apart again.
  */
 
-type Face = 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita';
+type Face = 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita' | 'zoya' | 'arjun';
 
 interface Chapter {
 	time: string;
@@ -28,7 +28,7 @@ const CHAPTERS: Chapter[] = [
 	{ time: '11:30 am · Maria and Anni', title: 'Customers', accent: 'start talking.', text: 'Maria answers on the website, Anni on WhatsApp. Prices from her profile, payment by UPI.', color: '#14b8a6', ink: '#0f766e' },
 	{ time: '3:00 pm · Leo', title: 'Leo finds', accent: 'the next ones.', text: 'Offices nearby order cakes on Fridays. Leo lists them and writes the first message.', color: '#f59e0b', ink: '#b45309' },
 	{ time: '6:00 pm · Rita', title: 'Rita guards', accent: 'her name.', text: 'A new review arrives. Rita writes a warm reply and notes what other bakeries offer.', color: '#a78bfa', ink: '#6d28d9' },
-	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Six teammates, one day, zero hiring.', color: '#8bf0c4', ink: '#047857' },
+	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Eight teammates, one day, zero hiring.', color: '#8bf0c4', ink: '#047857' },
 ];
 const N = CHAPTERS.length;
 
@@ -43,7 +43,7 @@ const BAKERY_ITEMS = [
 /** Start of chapter i on the 0..1 play head. */
 const at = (i: number, within = 0) => (i + within) / N;
 
-const GLOW: Record<Face, string> = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa' };
+const GLOW: Record<Face, string> = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa', zoya: '#fb923c', arjun: '#38bdf8' };
 const PROMPT = 'A website for my home bakery in Pune. Cakes, cookies, orders on WhatsApp.';
 const STAGE_W = 640;
 const STAGE_H = 560;
@@ -288,11 +288,11 @@ function RevealStar({ p, at: start }: { p: MotionValue<number>; at: number }) {
 }
 
 function FinalLineUp({ p }: { p: MotionValue<number> }) {
-	const faces: Face[] = ['jack', 'john', 'maria', 'anni', 'leo', 'rita'];
+	const faces: Face[] = ['jack', 'john', 'maria', 'anni', 'leo', 'rita', 'zoya', 'arjun'];
 	return (
 		<div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center gap-1">
 			{faces.map((f, i) => (
-				<LineUpMember key={f} p={p} face={f} start={at(7, 0.2 + i * 0.07)} />
+				<LineUpMember key={f} p={p} face={f} start={at(7, 0.2 + i * 0.05)} />
 			))}
 		</div>
 	);

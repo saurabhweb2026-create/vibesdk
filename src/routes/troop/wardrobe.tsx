@@ -4,13 +4,17 @@ import { toast } from 'sonner';
 import { CheckIcon, CoinsIcon, LockSimpleIcon } from '@phosphor-icons/react';
 import { WavingCharacter } from '@/components/brand/waving-character';
 import { apiClient, type TeamData, type WardrobeItem, type WardrobeSlot } from '@/lib/api-client';
-import { PERSON_AGENT, lookOf, syncWorn, type Look, type TroopPerson } from '@/lib/outfits';
+import { PERSON_AGENT, isMasked, lookOf, syncWorn, type Look, type TroopPerson } from '@/lib/outfits';
 
 const PEOPLE: Array<{ person: TroopPerson; color: string }> = [
 	{ person: 'jack', color: '#3b82f6' },
 	{ person: 'john', color: '#ec4899' },
 	{ person: 'maria', color: '#14b8a6' },
 	{ person: 'anni', color: '#22c55e' },
+	{ person: 'leo', color: '#f59e0b' },
+	{ person: 'rita', color: '#a78bfa' },
+	{ person: 'zoya', color: '#fb923c' },
+	{ person: 'arjun', color: '#38bdf8' },
 ];
 
 const SLOTS: Array<{ slot: WardrobeSlot; label: string; none: string }> = [
@@ -31,7 +35,7 @@ export default function WardrobePage() {
 	const [busy, setBusy] = useState(false);
 	const initialWho = params.get('who');
 	const [who, setWho] = useState<TroopPerson>(isPerson(initialWho) ? initialWho : 'jack');
-	const [slot, setSlot] = useState<WardrobeSlot>('head');
+	const [slot, setSlot] = useState<WardrobeSlot>(isPerson(initialWho) && !isMasked(initialWho) ? 'set' : 'head');
 	/** Items being tried on, one per slot; these show on the preview but are not yet worn. */
 	const [trying, setTrying] = useState<Partial<Record<WardrobeSlot, string | null>>>({});
 
@@ -78,6 +82,8 @@ export default function WardrobePage() {
 	const short = data !== null && data.balance < cost;
 	const personColor = PEOPLE.find((p) => p.person === who)?.color ?? '#8bf0c4';
 
+	const masked = isMasked(who);
+	const shownSlots = masked ? SLOTS : SLOTS.filter((s) => s.slot === 'set');
 	const choose = (id: string | null) => setTrying((t) => ({ ...t, [slot]: id }));
 
 	const apply = async () => {
@@ -120,6 +126,7 @@ export default function WardrobePage() {
 									onClick={() => {
 										setWho(p.person);
 										setTrying({});
+										if (!isMasked(p.person)) setSlot('set');
 									}}
 									className="font-label rounded-full border px-4 py-1.5 text-[11px] transition-colors"
 									style={{ borderColor: active ? p.color : 'rgba(255,255,255,0.15)', background: active ? `${p.color}26` : 'transparent' }}
@@ -158,7 +165,7 @@ export default function WardrobePage() {
 
 						<div>
 							<div className="flex flex-wrap gap-2">
-								{SLOTS.map((s) => (
+								{shownSlots.map((s) => (
 									<button
 										key={s.slot}
 										type="button"
@@ -197,7 +204,11 @@ export default function WardrobePage() {
 									);
 								})}
 							</div>
-							<p className="mt-4 text-[13px] text-white/45">A full outfit replaces tops, jeans and shoes while it is on. Hats and shades only fit the everyday and festive looks.</p>
+							<p className="mt-4 text-[13px] text-white/45">
+								{masked
+									? 'A full outfit replaces tops, jeans and shoes while it is on. Hats and shades only fit the everyday and festive looks.'
+									: `${member.name} changes full outfits. Every outfit you own can be worn by anyone on the team.`}
+							</p>
 						</div>
 					</div>
 				</>
