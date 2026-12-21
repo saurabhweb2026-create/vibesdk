@@ -4,7 +4,7 @@
  */
 
 const MIN_SIDE = 180;
-const MIN_AREA = 60_000;
+const MIN_AREA = 32_000;
 const MAX_RATIO = 5;
 const MAX_PHOTOS = 40;
 
