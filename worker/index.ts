@@ -355,7 +355,7 @@ const worker = {
 
 			// Maria chat bubble on customers' own websites: public, no cookies
 			if (isJackPublicPath(pathname)) {
-				return handleJackPublic(env, request);
+				return handleJackPublic(env, request, ctx);
 			}
 
 			// Cloudflare OAuth connect routes: handle via Hono app even though they are not under /api

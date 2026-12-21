@@ -1,4 +1,5 @@
 import { BaseController } from '../baseController';
+import { getSiteKnowledge, learnSite, type SiteKnowledge } from '../../../services/troop/siteKnowledge';
 import { RouteContext } from '../../types/route-context';
 import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
@@ -45,7 +46,23 @@ interface JackSetupData {
 	embedSnippet: string;
 	conversations: InboxConversation[];
 	leads: InboxLead[];
+	/** What Maria learned by reading the website; null until she has read it. */
+	learned: LearnedView | null;
 }
+
+interface LearnedView {
+	stats: SiteKnowledge['stats'];
+	learnedAt: number;
+	greeting: string;
+	teaser: string;
+	suggestions: string[];
+	/** The start of what she knows, so the owner can check it. */
+	preview: string;
+}
+
+const learnedView = (k: SiteKnowledge | null): LearnedView | null =>
+	k ? { stats: k.stats, learnedAt: k.learnedAt, greeting: k.greeting, teaser: k.teaser, suggestions: k.suggestions, preview: k.knowledge.slice(0, 2500) } : null;
+
 
 const LOUIE_DAILY_LIMIT = 20;
 const NOT_ALLOWED_LOUIE = 'Subscribe to John, or to Pro, to use this';
@@ -234,7 +251,7 @@ export class TroopController extends BaseController {
 			const site = await getOwnedSite(env, user.id, appIdFrom(request));
 			if (!site) return TroopController.createErrorResponse<JackSetupData>('Website not found', 404);
 
-			const [bot, inbox] = await Promise.all([getBot(env, site.id), loadInbox(env, site.id)]);
+			const [bot, inbox, learned] = await Promise.all([getBot(env, site.id), loadInbox(env, site.id), getSiteKnowledge(env, site.id)]);
 			const businessName = bot?.businessName || site.title;
 			const origin = new URL(request.url).origin;
 			return TroopController.createSuccessResponse({
@@ -242,15 +259,34 @@ export class TroopController extends BaseController {
 				businessName,
 				knowledge: bot?.knowledge ?? '',
 				tone: bot?.tone ?? 'friendly',
-				greeting: bot?.greeting || defaultGreeting(businessName),
+				greeting: bot?.greeting && bot.greeting !== defaultGreeting(businessName) ? bot.greeting : '',
 				enabled: bot?.enabled ?? false,
 				embedSnippet: `<script src="${origin}/api/jack/widget.js?bot=${site.id}" async></script>`,
 				conversations: inbox.conversations,
 				leads: inbox.leads,
+				learned: learnedView(learned),
 			});
 		} catch (error) {
 			this.logger.error('Error loading Maria:', error);
 			return TroopController.createErrorResponse<JackSetupData>('Failed to load Maria', 500);
+		}
+	}
+
+	/** Maria reads the website again now and says what she learned. */
+	static async learnJack(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ learned: LearnedView | null }>>> {
+		try {
+			const user = context.user!;
+			const body = (await request.json()) as { appId?: string };
+			const site = await getOwnedSite(env, user.id, String(body.appId ?? ''));
+			if (!site) return TroopController.createErrorResponse<{ learned: LearnedView | null }>('Website not found', 404);
+			if (!(await takeUsage(env, `maria-learn:${user.id}`, 20))) return TroopController.createErrorResponse<{ learned: LearnedView | null }>('Maria has read your website enough times today. She checks it for changes on her own.', 429);
+			const bot = await getBot(env, site.id);
+			const learned = await learnSite(env, site, bot?.businessName || site.title, true);
+			if (!learned) return TroopController.createErrorResponse<{ learned: LearnedView | null }>('Maria could not find words on the website yet. Ask Jack to add your products and details, then try again.', 400);
+			return TroopController.createSuccessResponse({ learned: learnedView(learned) });
+		} catch (error) {
+			this.logger.error('Error teaching Maria the site:', error);
+			return TroopController.createErrorResponse<{ learned: LearnedView | null }>('Maria could not read the website right now. Please try again.', 500);
 		}
 	}
 

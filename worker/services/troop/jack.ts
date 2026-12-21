@@ -27,10 +27,11 @@ export function defaultGreeting(businessName: string): string {
 	return `Hi! I am Maria from ${businessName || 'our team'}. How can I help you today?`;
 }
 
-function knowledgeFor(bot: JackBot, site: SiteInfo | null, brand: Brand | null): string {
+function knowledgeFor(bot: JackBot, site: SiteInfo | null, brand: Brand | null, learned: string): string {
 	const name = bot.businessName || site?.title || 'this business';
 	return [
-		bot.knowledge.trim(),
+		bot.knowledge.trim() ? `FROM THE OWNER (wins over the website when they differ):\n${bot.knowledge.trim()}` : '',
+		learned ? `FROM THE WEBSITE:\n${learned}` : '',
 		brandFacts(brand, name),
 		site?.description ? `About the website: ${site.description}` : '',
 		site?.originalPrompt ? `What the website is for: ${site.originalPrompt.slice(0, 500)}` : '',
@@ -42,7 +43,8 @@ function knowledgeFor(bot: JackBot, site: SiteInfo | null, brand: Brand | null):
 function buildSystem(bot: JackBot, site: SiteInfo | null, knowledge: string, persona: Persona): string {
 	const name = bot.businessName || site?.title || 'this business';
 	return `You are ${persona.name}, the customer support assistant of ${name}. You chat with ${persona.audience}.
-Tone: ${TONES[bot.tone] ?? TONES.friendly}. Reply in the language the customer writes in. Keep answers under 80 words.
+Tone: ${TONES[bot.tone] ?? TONES.friendly}. Reply in the language the customer writes in (Hindi, Hinglish, English or another), and keep answers under 80 words.
+You know this business well: answer like a helpful shop assistant who has read every page of the website, naming the exact products, prices, timings and ways to order from KNOWLEDGE. When a visitor asks for a suggestion, recommend one to three specific items from KNOWLEDGE that fit what they said, with prices.
 How you support customers:
 - Open with the answer or the fix. When the customer is upset, first acknowledge their specific situation in one short line, not a generic greeting.
 - When you can help, say what you can do first, then any limits.
@@ -66,8 +68,17 @@ Answer with ONE JSON object only, no markdown: {"reply": "text for the customer"
 
 const PASS_TO_TEAM = 'Let me check that with the team so I give you the right answer. Could you share your name and a phone number or email? They will get back to you soon.';
 
-export async function askJack(env: Env, bot: JackBot, site: SiteInfo | null, brand: Brand | null, history: ChatTurn[], message: string, persona: Persona = MARIA): Promise<JackAnswer> {
-	const knowledge = knowledgeFor(bot, site, brand);
+export async function askJack(
+	env: Env,
+	bot: JackBot,
+	site: SiteInfo | null,
+	brand: Brand | null,
+	history: ChatTurn[],
+	message: string,
+	persona: Persona = MARIA,
+	learned = '',
+): Promise<JackAnswer> {
+	const knowledge = knowledgeFor(bot, site, brand, learned);
 	const messages: TroopChatMessage[] = [
 		{ role: 'system', content: buildSystem(bot, site, knowledge, persona) },
 		...history.map((t) => ({ role: t.role, content: t.content })),

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useSearchParams } from 'react-router';
 import { MicButton } from '@/components/mic-button';
 import { speak } from '@/lib/voice';
-import { apiClient, type JackSetupData } from '@/lib/api-client';
+import { apiClient, type JackSetupData, type MariaLearned } from '@/lib/api-client';
 import { AddressBookIcon, ChatsCircleIcon, ChatTeardropTextIcon, GraduationCapIcon } from '@phosphor-icons/react';
 import { BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, LockedNotice, PANEL, PanelEyebrow, TroopHeader, useTroopSites } from './troop-shared';
 import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
@@ -102,6 +102,99 @@ function TestChat({ appId, enabled, ask }: { appId: string; enabled: boolean; as
 					Send
 				</button>
 			</form>
+		</div>
+	);
+}
+
+/** What Maria understood by reading the website, with a way to read it again and a look at her bubble. */
+function LearnedCard({ appId, learned, enabled, onLearned }: { appId: string; learned: MariaLearned | null; enabled: boolean; onLearned: (l: MariaLearned) => void }) {
+	const [busy, setBusy] = useState(false);
+	const [showPreview, setShowPreview] = useState(false);
+	const started = useRef(false);
+
+	const learn = useCallback(async () => {
+		setBusy(true);
+		try {
+			const res = await apiClient.learnSite(appId);
+			if (res.data?.learned) {
+				onLearned(res.data.learned);
+				toast.success('Maria has read your website');
+			}
+		} catch {
+			// the API client already shows the reason
+		}
+		setBusy(false);
+	}, [appId, onLearned]);
+
+	// The first visit reads the website straight away, so Maria is never empty-handed.
+	useEffect(() => {
+		if (!learned && !started.current) {
+			started.current = true;
+			void learn();
+		}
+	}, [learned, learn]);
+
+	const ago = learned ? Math.max(1, Math.round((Date.now() - learned.learnedAt) / 60000)) : 0;
+	const when = ago < 60 ? `${ago} min ago` : ago < 1440 ? `${Math.round(ago / 60)} h ago` : `${Math.round(ago / 1440)} days ago`;
+	const preview = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:linear-gradient(180deg,#f5f5f4,#e7e5e4);height:100vh;display:flex;align-items:center;justify-content:center;color:#78716c;font-size:14px}</style></head><body>Your website<script src="/api/jack/widget.js?bot=${encodeURIComponent(appId)}&t=${learned?.learnedAt ?? 0}" async></script></body></html>`;
+
+	return (
+		<div className={`${PANEL} mb-4`}>
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<div className="text-lg font-medium tracking-[-0.02em] text-white">What Maria learned from your website</div>
+					<p className="mt-1 text-[14px] text-white/60">
+						{busy && !learned
+							? 'Maria is reading every page of your website…'
+							: learned
+								? `Read ${when}. She checks for changes on her own, so new products and prices reach her automatically.`
+								: 'Maria could not read the website yet. Ask Jack to add your products and details, then press Read again.'}
+					</p>
+				</div>
+				<button type="button" onClick={() => void learn()} disabled={busy} className="rounded-full border border-white/20 px-4 py-1.5 text-[13px] font-medium text-white disabled:opacity-50">
+					{busy ? 'Reading…' : 'Read again'}
+				</button>
+			</div>
+			{learned && (
+				<>
+					<div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+						{[
+							[`${learned.stats.offerings}`, 'products and services'],
+							[`${learned.stats.faqs}`, 'questions answered'],
+							[learned.stats.hasHours ? 'Yes' : 'Not found', 'opening hours'],
+							[learned.stats.hasContact ? 'Yes' : 'Not found', 'contact details'],
+						].map(([value, label]) => (
+							<div key={label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+								<div className="text-xl font-semibold text-white">{value}</div>
+								<div className="text-[12px] text-white/50">{label}</div>
+							</div>
+						))}
+					</div>
+					<div className="mt-4 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">Visitors are offered</div>
+					<div className="mt-2 flex flex-wrap gap-2">
+						{learned.suggestions.map((q) => (
+							<span key={q} className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-white/80">
+								{q}
+							</span>
+						))}
+					</div>
+					<p className="mt-3 text-[13px] text-white/55">
+						Bubble: <span className="text-white/80">"{learned.teaser}"</span>
+					</p>
+					<details className="mt-3 text-[13px] text-white/55">
+						<summary className="cursor-pointer">See what Maria knows</summary>
+						<pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-black/30 p-3 font-sans text-[12px] text-white/75">{learned.preview}</pre>
+					</details>
+					{enabled && (
+						<div className="mt-4">
+							<button type="button" onClick={() => setShowPreview((v) => !v)} className="text-[13px] font-medium underline" style={{ color: LIME }}>
+								{showPreview ? 'Hide the preview' : 'See Maria the way visitors see her'}
+							</button>
+							{showPreview && <iframe title="Maria on your website" srcDoc={preview} className="mt-3 h-[640px] w-full max-w-[420px] rounded-2xl border border-white/10 bg-white" />}
+						</div>
+					)}
+				</>
+			)}
 		</div>
 	);
 }
@@ -232,9 +325,11 @@ export default function JackPage() {
 							/>
 							<Dark framed className="mt-5">
 								{tool === 'teach' && (
+									<>
+									<LearnedCard appId={setup.appId} learned={setup.learned} enabled={setup.enabled} onLearned={(learned) => patch({ learned })} />
 									<div className={PANEL}>
-										<div className="text-lg font-medium tracking-[-0.02em] text-white">What should Maria know?</div>
-										<p className="mt-1 mb-4 text-[14px] text-white/60">Write it the way you would tell a new shop helper.</p>
+										<div className="text-lg font-medium tracking-[-0.02em] text-white">Anything to add or correct?</div>
+										<p className="mt-1 mb-4 text-[14px] text-white/60">Write it the way you would tell a new shop helper. What you write here wins over the website.</p>
 										<label className="mb-3 block">
 											<span className={FIELD_LABEL}>Business name</span>
 											<input className={INPUT} value={setup.businessName} onChange={(e) => patch({ businessName: e.target.value })} />
@@ -269,12 +364,13 @@ export default function JackPage() {
 										</div>
 										<label className="mb-4 block">
 											<span className={FIELD_LABEL}>First message customers see</span>
-											<input className={INPUT} value={setup.greeting} onChange={(e) => patch({ greeting: e.target.value })} maxLength={200} />
+											<input className={INPUT} value={setup.greeting} onChange={(e) => patch({ greeting: e.target.value })} maxLength={200} placeholder={setup.learned?.greeting ?? 'Hi! How can I help you today?'} />
 										</label>
 										<button type="button" disabled={saving} onClick={() => void save()} className={BTN_PRIMARY}>
 											{saving ? 'Saving…' : 'Save'}
 										</button>
 									</div>
+									</>
 								)}
 
 								{tool === 'try' && <TestChat appId={setup.appId} enabled={setup.enabled} ask={ask} />}

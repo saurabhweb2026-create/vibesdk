@@ -1,6 +1,7 @@
 import { chargeReply } from '../../services/credits/purchasedCredits';
 import { askJack, defaultGreeting } from '../../services/troop/jack';
 import { getSiteBrand } from '../../services/troop/plan';
+import { dueForCheck, getSiteKnowledge, learnSite } from '../../services/troop/siteKnowledge';
 import {
 	canUseTroop,
 	getBot,
@@ -38,40 +39,110 @@ function json(body: unknown, status = 200): Response {
 
 const safeId = (v: unknown): string => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : '');
 
-function widgetSource(origin: string, botId: string, name: string, greeting: string): string {
-	const cfg = JSON.stringify({ origin, botId, name, greeting }).replace(/</g, '\\u003c');
-	return `(function(){
-var C=${cfg};
-if(window.__mtJack)return;window.__mtJack=1;
-var vid;try{vid=localStorage.getItem('mt_jack_v');if(!vid){vid='v'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mt_jack_v',vid);}}catch(e){vid='v'+Math.random().toString(36).slice(2);}
-function el(t,s,x){var n=document.createElement(t);if(s)n.style.cssText=s;if(x)n.textContent=x;return n;}
-var btn=el('button','position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;border:2px solid #84cc16;background:#0c0c0c url('+C.origin+'/troop/maria-face.webp) center/cover;cursor:pointer;z-index:2147483646;box-shadow:0 6px 24px rgba(0,0,0,.35)');
-btn.setAttribute('aria-label','Chat with '+C.name);
-var box=el('div','position:fixed;right:20px;bottom:92px;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:calc(100vh - 120px);background:#0c0c0c;color:#fff;border:1px solid #2a2a2a;border-radius:16px;display:none;flex-direction:column;overflow:hidden;z-index:2147483646;font:14px/1.4 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45)');
-var head=el('div','padding:12px 14px;background:#161616;border-bottom:1px solid #2a2a2a;display:flex;align-items:center;gap:10px');
-head.appendChild(el('div','width:8px;height:8px;border-radius:50%;background:#84cc16'));
-head.appendChild(el('div','font-weight:600',C.name+' - support'));
-var list=el('div','flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px');
-var form=el('form','display:flex;gap:8px;padding:10px;border-top:1px solid #2a2a2a');
-var inp=el('input','flex:1;background:#161616;color:#fff;border:1px solid #333;border-radius:10px;padding:9px 10px;font:inherit;outline:none');
-inp.placeholder='Type your question...';inp.maxLength=${MAX_MESSAGE_LENGTH};
-var send=el('button','background:#84cc16;color:#000;border:0;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer','Send');
-send.type='submit';
-form.appendChild(inp);form.appendChild(send);
-box.appendChild(head);box.appendChild(list);box.appendChild(form);
-function bubble(text,mine){var b=el('div','max-width:85%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-break:break-word;'+(mine?'align-self:flex-end;background:#84cc16;color:#000':'align-self:flex-start;background:#1f1f1f;color:#fff'),text);list.appendChild(b);list.scrollTop=list.scrollHeight;return b;}
-bubble(C.greeting,false);
-btn.onclick=function(){box.style.display=box.style.display==='flex'?'none':'flex';if(box.style.display==='flex')inp.focus();};
-form.onsubmit=function(e){e.preventDefault();var m=inp.value.trim();if(!m)return;inp.value='';bubble(m,true);var wait=bubble('...',false);send.disabled=true;
-fetch(C.origin+'/api/jack/public/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({bot:C.botId,visitor:vid,message:m})})
-.then(function(r){return r.json();}).then(function(d){wait.textContent=d&&d.reply?d.reply:(d&&d.error)||'Sorry, something went wrong.';})
-.catch(function(){wait.textContent='Sorry, I could not connect. Please try again.';})
-.then(function(){send.disabled=false;list.scrollTop=list.scrollHeight;});};
-document.body.appendChild(btn);document.body.appendChild(box);
-})();`;
+interface WidgetConfig {
+	origin: string;
+	botId: string;
+	/** The business name shown in the header. */
+	name: string;
+	greeting: string;
+	subline: string;
+	teaser: string;
+	suggestions: string[];
+	accent: string;
+	accentText: string;
 }
 
-async function handleWidget(env: Env, request: Request): Promise<Response> {
+/** Text colour that reads on the accent. */
+function readableOn(hex: string): string {
+	const n = parseInt(hex.slice(1), 16);
+	return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 165 ? '#111111' : '#ffffff';
+}
+
+/** A brand colour dark enough for buttons and the visitor's own messages. */
+function pickAccent(colors: string[] | undefined): string {
+	for (const c of colors ?? []) {
+		if (!/^#[0-9a-f]{6}$/i.test(c)) continue;
+		const n = parseInt(c.slice(1), 16);
+		const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+		if (lum > 40 && lum < 200) return c.toLowerCase();
+	}
+	return '#0f766e';
+}
+
+// The bubble on the customer's website. Plain ES5 so it runs on any site; everything is drawn inside a
+// shadow root so the site's styles cannot break it and it cannot break the site.
+const WIDGET = `(function(){
+var C=__CONFIG__;
+if(window.__mtJack)return;window.__mtJack=1;
+var vid;try{vid=localStorage.getItem('mt_jack_v');if(!vid){vid='v'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mt_jack_v',vid);}}catch(e){vid='v'+Math.random().toString(36).slice(2);}
+var host=document.createElement('div');host.id='alwaysbro-maria';host.style.cssText='position:fixed;z-index:2147483646;right:0;bottom:0;width:0;height:0';
+var root=host.attachShadow?host.attachShadow({mode:'open'}):host;
+var face=C.origin+'/troop/maria-face.webp';
+var css='*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'+
+'.btn{position:fixed;right:20px;bottom:20px;width:62px;height:62px;border-radius:50%;border:0;padding:0;cursor:pointer;background:#fff url('+face+') center/cover;box-shadow:0 10px 30px rgba(0,0,0,.25),0 0 0 3px #fff;transition:transform .2s}'+
+'.btn:hover{transform:scale(1.06)}.dot{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#22c55e;border:2px solid #fff}'+
+'.tease{position:fixed;right:20px;bottom:94px;max-width:250px;background:#fff;color:#111;border-radius:16px 16px 4px 16px;padding:12px 32px 12px 14px;font-size:14px;line-height:1.35;box-shadow:0 12px 32px rgba(0,0,0,.18);cursor:pointer;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}'+
+'.tease.on{opacity:1;transform:none}.tease b{display:block;font-size:12px;color:#6b7280;font-weight:600;margin-bottom:2px}.tx{position:absolute;right:8px;top:6px;border:0;background:none;color:#9ca3af;font-size:16px;cursor:pointer}'+
+'.panel{position:fixed;right:20px;bottom:96px;width:380px;height:620px;max-height:calc(100vh - 116px);background:#faf8f5;border-radius:22px;overflow:hidden;display:none;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.28)}'+
+'.panel.on{display:flex;animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'+
+'@media (max-width:520px){.panel{right:0;bottom:0;width:100vw;height:100%;max-height:100%;border-radius:0}.btn.open{display:none}}'+
+'.head{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#111;color:#fff}.av{width:40px;height:40px;border-radius:50%;background:#fff url('+face+') center/cover;flex:none}'+
+'.who{flex:1;min-width:0}.who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who span{font-size:12px;color:#d1d5db}.who span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:1px}'+
+'.x{border:0;background:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 6px;line-height:1}'+
+'.body{flex:1;overflow-y:auto;padding:20px 18px 12px}.hero .big{width:54px;height:54px;border-radius:50%;background:#e5e7eb url('+face+') center/cover;border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.08)}'+
+'.hero h2{margin:14px 0 6px;font-size:20px;line-height:1.3;color:#111;font-weight:700}.hero p{margin:0;color:#6b7280;font-size:14px;line-height:1.45}'+
+'.try{margin:20px 0 10px;font-size:11px;letter-spacing:.12em;font-weight:700;color:#6b7280}.chips{display:flex;flex-wrap:wrap;gap:8px}'+
+'.chip{border:1.5px solid #d6d3d1;background:#fff;color:#111;border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}.chip:hover{border-color:#111}'+
+'.msgs{display:flex;flex-direction:column;gap:10px;margin-top:18px}.m{max-width:84%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}'+
+'.me{align-self:flex-end;border-bottom-right-radius:4px}.her{align-self:flex-start;background:#fff;color:#111;border:1px solid #ece9e4;border-bottom-left-radius:4px}'+
+'.typing span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#a8a29e;animation:b 1s infinite}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}'+
+'form{display:flex;gap:10px;align-items:center;padding:12px 14px 8px;border-top:1px solid #ece9e4;background:#faf8f5}'+
+'input{flex:1;min-width:0;border:1.5px solid #e7e2da;background:#fff;border-radius:999px;padding:13px 18px;font-size:15px;color:#111;outline:none}input:focus{border-color:#a8a29e}'+
+'.send{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}.send:disabled{opacity:.45;cursor:default}'+
+'.by{text-align:center;font-size:11px;color:#9ca3af;padding:0 0 10px;background:#faf8f5}.by a{color:#6b7280;font-weight:600;text-decoration:none}';
+var style=document.createElement('style');style.textContent=css;root.appendChild(style);
+function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;}
+var btn=el('button','btn');btn.setAttribute('aria-label','Chat with '+C.name);btn.appendChild(el('span','dot'));
+var tease=el('div','tease');var tb=el('b','',C.name);tease.appendChild(tb);tease.appendChild(document.createTextNode(C.teaser));
+var tx=el('button','tx','\u00d7');tx.setAttribute('aria-label','Close');tease.appendChild(tx);
+var panel=el('div','panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Chat with '+C.name);
+var head=el('div','head');head.appendChild(el('div','av'));var who=el('div','who');who.appendChild(el('b','',C.name));who.appendChild(el('span','','Online'));head.appendChild(who);
+var close=el('button','x','\u00d7');close.setAttribute('aria-label','Close chat');head.appendChild(close);
+var body=el('div','body');var hero=el('div','hero');hero.appendChild(el('div','big'));hero.appendChild(el('h2','',C.greeting));hero.appendChild(el('p','',C.subline));
+var tryL=el('div','try','TRY ASKING');var chips=el('div','chips');
+C.suggestions.forEach(function(q){var c=el('button','chip',q);c.type='button';c.onclick=function(){ask(q);};chips.appendChild(c);});
+hero.appendChild(tryL);hero.appendChild(chips);var msgs=el('div','msgs');body.appendChild(hero);body.appendChild(msgs);
+var form=el('form');var inp=el('input');inp.placeholder='Ask me anything...';inp.maxLength=__MAX__;inp.setAttribute('aria-label','Your message');
+var send=el('button','send');send.type='submit';send.setAttribute('aria-label','Send');send.style.background=C.accent;
+send.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="'+C.accentText+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
+form.appendChild(inp);form.appendChild(send);
+var by=el('div','by');by.innerHTML='Powered by <a href="https://alwaysbro.com" target="_blank" rel="noopener">AlwaysBro</a>';
+panel.appendChild(head);panel.appendChild(body);panel.appendChild(form);panel.appendChild(by);
+function bubble(text,mine){var b=el('div','m '+(mine?'me':'her'),text);if(mine){b.style.background=C.accent;b.style.color=C.accentText;}msgs.appendChild(b);body.scrollTop=body.scrollHeight;return b;}
+function typing(){var b=el('div','m her typing');b.innerHTML='<span></span><span></span><span></span>';msgs.appendChild(b);body.scrollTop=body.scrollHeight;return b;}
+var busy=false;
+function ask(m){m=(m||'').trim();if(!m||busy)return;busy=true;send.disabled=true;tryL.style.display='none';chips.style.display='none';bubble(m,true);var wait=typing();
+fetch(C.origin+'/api/jack/public/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({bot:C.botId,visitor:vid,message:m})})
+.then(function(r){return r.json();}).then(function(d){wait.className='m her';wait.textContent=d&&d.reply?d.reply:(d&&d.error)||'Sorry, something went wrong.';})
+.catch(function(){wait.className='m her';wait.textContent='Sorry, I could not connect. Please try again.';})
+.then(function(){busy=false;send.disabled=false;body.scrollTop=body.scrollHeight;});}
+function open(){panel.classList.add('on');btn.classList.add('open');tease.classList.remove('on');tease.style.display='none';try{sessionStorage.setItem('mt_jack_t','1');}catch(e){}setTimeout(function(){inp.focus();},60);}
+function shut(){panel.classList.remove('on');btn.classList.remove('open');}
+btn.onclick=function(){panel.classList.contains('on')?shut():open();};close.onclick=shut;tease.onclick=open;
+tx.onclick=function(e){e.stopPropagation();tease.classList.remove('on');try{sessionStorage.setItem('mt_jack_t','1');}catch(x){}setTimeout(function(){tease.style.display='none';},350);};
+form.onsubmit=function(e){e.preventDefault();var m=inp.value;inp.value='';ask(m);};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')shut();});
+root.appendChild(tease);root.appendChild(panel);root.appendChild(btn);document.body.appendChild(host);
+var seen=false;try{seen=sessionStorage.getItem('mt_jack_t')==='1';}catch(e){}
+if(!seen&&C.teaser)setTimeout(function(){if(!panel.classList.contains('on'))tease.classList.add('on');},3500);
+})();`;
+
+function widgetSource(cfg: WidgetConfig): string {
+	const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+	return WIDGET.replace('__CONFIG__', json).replace('__MAX__', String(MAX_MESSAGE_LENGTH));
+}
+
+async function handleWidget(env: Env, request: Request, ctx: ExecutionContext): Promise<Response> {
 	const url = new URL(request.url);
 	const botId = safeId(url.searchParams.get('bot'));
 	const bot = botId ? await getBot(env, botId) : null;
@@ -79,9 +150,25 @@ async function handleWidget(env: Env, request: Request): Promise<Response> {
 	if (!bot || !bot.enabled) {
 		return new Response('/* Maria is not switched on for this site */', { status: 200, headers });
 	}
-	const name = bot.businessName || 'Maria';
-	const greeting = bot.greeting || defaultGreeting(bot.businessName);
-	return new Response(widgetSource(url.origin, bot.appId, name, greeting), { status: 200, headers });
+	const [learned, brand, site] = await Promise.all([getSiteKnowledge(env, bot.appId), getSiteBrand(env, bot.appId), getSiteById(env, bot.appId)]);
+	// The first visitors of a new site get the plain greeting while Maria reads the site in the background.
+	if (site && (!learned || (await dueForCheck(env, bot.appId)))) ctx.waitUntil(learnSite(env, site, bot.businessName).then(() => undefined).catch((e) => console.error('Maria could not learn the site', e)));
+	const name = bot.businessName || site?.title || 'Maria';
+	const accent = pickAccent(brand?.colors);
+	return new Response(
+		widgetSource({
+			origin: url.origin,
+			botId: bot.appId,
+			name,
+			greeting: (bot.greeting && bot.greeting !== defaultGreeting(bot.businessName) ? bot.greeting : '') || learned?.greeting || defaultGreeting(bot.businessName),
+			subline: learned?.subline || 'Ask me about our products, prices, timings or orders.',
+			teaser: learned?.teaser || 'Hi! Can I help you find something?',
+			suggestions: learned?.suggestions?.length ? learned.suggestions : ['What do you offer?', 'What are your prices?', 'Where are you located?', 'How do I order?'],
+			accent,
+			accentText: readableOn(accent),
+		}),
+		{ status: 200, headers },
+	);
 }
 
 async function handleChat(env: Env, request: Request): Promise<Response> {
@@ -114,8 +201,8 @@ async function handleChat(env: Env, request: Request): Promise<Response> {
 	}
 
 	try {
-		const [history, site, brand] = await Promise.all([recentTurns(env, botId, visitorId, 10), getSiteById(env, botId), getSiteBrand(env, botId)]);
-		const answer = await askJack(env, bot, site, brand, history, message);
+		const [history, site, brand, learned] = await Promise.all([recentTurns(env, botId, visitorId, 10), getSiteById(env, botId), getSiteBrand(env, botId), getSiteKnowledge(env, botId)]);
+		const answer = await askJack(env, bot, site, brand, history, message, undefined, learned?.knowledge ?? '');
 		await saveTurn(env, { appId: botId, visitorId, role: 'user', content: message });
 		await saveTurn(env, { appId: botId, visitorId, role: 'assistant', content: answer.reply, needsHuman: answer.needsHuman });
 		if (answer.contact) {
@@ -159,10 +246,10 @@ async function handleLead(env: Env, request: Request): Promise<Response> {
 	return json({ ok: true });
 }
 
-export async function handleJackPublic(env: Env, request: Request): Promise<Response> {
+export async function handleJackPublic(env: Env, request: Request, ctx: ExecutionContext): Promise<Response> {
 	if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 	const { pathname } = new URL(request.url);
-	if (pathname === '/api/jack/widget.js' && request.method === 'GET') return handleWidget(env, request);
+	if (pathname === '/api/jack/widget.js' && request.method === 'GET') return handleWidget(env, request, ctx);
 	if (pathname === '/api/jack/public/chat' && request.method === 'POST') return handleChat(env, request);
 	if (pathname === '/api/jack/public/lead' && request.method === 'POST') return handleLead(env, request);
 	return json({ error: 'Not found' }, 404);

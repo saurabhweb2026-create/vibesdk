@@ -39,6 +39,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.get('/api/louie/packs', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.listAds));
 	app.get('/api/jack/bot', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.getJack));
 	app.put('/api/jack/bot', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.saveJack));
+	app.post('/api/jack/learn', setAuthLevel(AuthConfig.authenticated), adaptController(TroopController, TroopController.learnJack));
 	app.get('/api/team', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.getTeam));
 	app.put('/api/team/name', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.rename));
 	app.post('/api/team/wardrobe/buy', setAuthLevel(AuthConfig.authenticated), adaptController(TeamController, TeamController.buy));

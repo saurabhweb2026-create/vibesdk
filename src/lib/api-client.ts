@@ -1788,6 +1788,11 @@ class ApiClient {
 		return this.request<JackSetupData>(`/api/jack/bot?appId=${encodeURIComponent(appId)}`);
 	}
 
+	/** Maria reads the website again and says what she learned. */
+	async learnSite(appId: string): Promise<ApiResponse<{ learned: MariaLearned | null }>> {
+		return this.request<{ learned: MariaLearned | null }>('/api/jack/learn', { method: 'POST', body: { appId } });
+	}
+
 	async saveJackSetup(body: JackSaveRequest): Promise<ApiResponse<{ saved: boolean }>> {
 		return this.request<{ saved: boolean }>('/api/jack/bot', { method: 'PUT', body });
 	}
@@ -2111,5 +2116,14 @@ export type JackSetupData = {
 	embedSnippet: string;
 	conversations: Array<{ visitorId: string; lastAt: number; needsHuman: boolean; turns: JackTurn[] }>;
 	leads: Array<{ visitorId: string; contact: string; note: string; createdAt: number }>;
+	learned: MariaLearned | null;
+};
+export type MariaLearned = {
+	stats: { offerings: number; faqs: number; hasHours: boolean; hasContact: boolean };
+	learnedAt: number;
+	greeting: string;
+	teaser: string;
+	suggestions: string[];
+	preview: string;
 };
 export type JackSaveRequest = { appId: string; businessName: string; knowledge: string; tone: string; greeting: string; enabled: boolean };
