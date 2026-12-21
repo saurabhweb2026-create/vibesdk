@@ -133,8 +133,12 @@ function MemberCard({ m, data, reload }: { m: TeamMember; data: TeamData; reload
 								}
 							})
 						}
-						className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white disabled:opacity-40"
-						style={{ background: color }}
+						className="rounded-full border px-3.5 py-1.5 text-sm font-medium disabled:cursor-not-allowed"
+						style={
+							busy || data.balance < amount
+								? { borderColor: `${color}99`, color, background: 'transparent' }
+								: { borderColor: color, color: '#0b0b0d', background: color }
+						}
 					>
 						{amount} credits
 					</button>
