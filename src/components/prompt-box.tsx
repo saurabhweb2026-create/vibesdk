@@ -206,6 +206,7 @@ export function PromptBox({
 					onConnectCloudflare={onConnectCloudflare}
 				>
 					<div className="min-h-10 rounded-xl transition-all duration-200 bg-bg-4 dark:bg-kumo-elevated border box-border">
+						{tray && <div className="px-2 pt-2">{tray}</div>}
 						<form ref={formRef} onSubmit={handleSubmit}>
 							<div className="relative flex min-h-10 items-center">
 								{dragOverlay}
@@ -328,6 +329,7 @@ export function PromptBox({
 							onKeyDown={handleKeyDown}
 							disabled={disabled}
 						/>
+						{tray && <div className="mt-3">{tray}</div>}
 						{images.length > 0 && (
 							<div className="mt-3">
 								<ImageAttachmentPreview
@@ -358,7 +360,7 @@ export function PromptBox({
 								shape="square"
 								size="sm"
 								disabled={
-									!value.trim() || disabled || submitDisabled
+									cannotSend || disabled || submitDisabled
 								}
 								aria-label="Send message"
 								title="Send message"
