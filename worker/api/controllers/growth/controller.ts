@@ -4,11 +4,27 @@ import { ApiResponse, ControllerResponse } from '../types';
 import { createLogger } from '../../../logger';
 import { getOwnedSite, takeUsage } from '../../../services/troop/troopStore';
 import { getBrand } from '../../../services/troop/plan';
-import { planCustomers, replyToReview, watchCompetitors, type LeoPlan, type RitaReply, type RitaWatch } from '../../../services/troop/growth';
+import {
+	analyzeReviews,
+	planCustomers,
+	replyToReview,
+	splitReviews,
+	watchCompetitors,
+	type LeoBudget,
+	type LeoGoal,
+	type LeoPlan,
+	type LeoReach,
+	type RitaReply,
+	type RitaReviewReport,
+	type RitaWatch,
+} from '../../../services/troop/growth';
 
 const LEO_PER_DAY = 6;
 const RITA_REPLIES_PER_DAY = 40;
 const RITA_WATCH_PER_DAY = 4;
+const RITA_BATCHES_PER_DAY = 10;
+const REACHES: LeoReach[] = ['nearby', 'city', 'india', 'online'];
+const GOALS: LeoGoal[] = ['walk-ins', 'orders', 'bulk', 'repeat', 'corporate'];
 
 export class GrowthController extends BaseController {
 	static logger = createLogger('GrowthController');
@@ -32,8 +48,13 @@ export class GrowthController extends BaseController {
 		return this.handle(context, async (userId) => {
 			const { site, brand } = await this.site(env, userId, context.pathParams?.appId ?? '');
 			if (!(await takeUsage(env, `leo:${userId}`, LEO_PER_DAY))) throw new Error('Leo has made enough plans for today. Please try again tomorrow.');
-			const body = (await request.json().catch(() => ({}))) as { area?: unknown };
-			return planCustomers(env, site, brand, String(body.area ?? '').slice(0, 120));
+			const body = (await request.json().catch(() => ({}))) as { area?: unknown; reach?: unknown; goal?: unknown; budget?: unknown };
+			return planCustomers(env, site, brand, {
+				area: String(body.area ?? '').slice(0, 120),
+				reach: REACHES.find((r) => r === body.reach) ?? 'city',
+				goal: GOALS.find((g) => g === body.goal) ?? 'orders',
+				budget: (body.budget === 'small' ? 'small' : 'free') as LeoBudget,
+			});
 		}, 'Leo could not make a plan');
 	}
 
@@ -57,5 +78,18 @@ export class GrowthController extends BaseController {
 			const competitors = Array.isArray(body.competitors) ? body.competitors.map((c) => String(c).slice(0, 120)) : [];
 			return watchCompetitors(env, site, brand, competitors);
 		}, 'Rita could not check competitors');
+	}
+
+	/** Many reviews at once: themes, fixes and a reply for each, complaints first. */
+	static async ritaReviews(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<RitaReviewReport>>> {
+		return this.handle(context, async (userId) => {
+			const { site, brand } = await this.site(env, userId, context.pathParams?.appId ?? '');
+			const body = (await request.json().catch(() => ({}))) as { reviews?: unknown; tone?: unknown };
+			const reviews = splitReviews(String(body.reviews ?? '').slice(0, 14000));
+			if (reviews.length === 0) throw new Error('Paste the reviews, one after another.');
+			if (!(await takeUsage(env, `rita-batch:${userId}`, RITA_BATCHES_PER_DAY))) throw new Error('Rita has read enough reviews for today.');
+			const tone = body.tone === 'formal' || body.tone === 'short' ? body.tone : 'warm';
+			return analyzeReviews(env, site, brand, reviews, tone);
+		}, 'Rita could not read the reviews');
 	}
 }

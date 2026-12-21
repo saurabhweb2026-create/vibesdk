@@ -1420,8 +1420,12 @@ class ApiClient {
 		return this.request<BroScan>('/api/scan', { method: 'POST', body: { link } });
 	}
 
-	async leoPlan(appId: string, area: string): Promise<ApiResponse<LeoPlan>> {
-		return this.request<LeoPlan>(`/api/growth/${encodeURIComponent(appId)}/leo`, { method: 'POST', body: { area } });
+	async leoPlan(appId: string, filters: LeoFilters): Promise<ApiResponse<LeoPlan>> {
+		return this.request<LeoPlan>(`/api/growth/${encodeURIComponent(appId)}/leo`, { method: 'POST', body: filters });
+	}
+
+	async ritaReviews(appId: string, reviews: string, tone: 'warm' | 'formal' | 'short'): Promise<ApiResponse<RitaReviewReport>> {
+		return this.request<RitaReviewReport>(`/api/growth/${encodeURIComponent(appId)}/rita/reviews`, { method: 'POST', body: { reviews, tone } });
 	}
 
 	async ritaReply(appId: string, review: string, rating: number | null): Promise<ApiResponse<RitaReply>> {
@@ -1874,7 +1878,13 @@ export type OwnerWhatsAppData = { number: string | null; verified: boolean; avai
 export type SpeechTranscript = { text: string; lang: string | null };
 export type FoundingStatusData = { limit: number; taken: number; left: number };
 export type OwnerLead = { siteId: string; siteTitle: string; contact: string; note: string; source: 'chat' | 'form' | 'whatsapp'; createdAt: number };
+export type WebSource = { title: string; url: string };
+export type LeoFilters = { area: string; reach: 'nearby' | 'city' | 'india' | 'online'; goal: 'walk-ins' | 'orders' | 'bulk' | 'repeat' | 'corporate'; budget: 'free' | 'small' };
+export type LeoLead = { name: string; kind: 'group' | 'event' | 'marketplace' | 'partner' | 'directory' | 'community' | 'influencer'; where: string; when: string; why: string; action: string; fit: number; link: string };
 export type LeoPlan = {
+	filters: LeoFilters;
+	leads: LeoLead[];
+	sources: WebSource[];
 	idealCustomer: { who: string; problems: string[]; whereTheyAre: string[] };
 	channels: Array<{ name: string; why: string; firstStep: string }>;
 	searches: string[];
@@ -1883,7 +1893,10 @@ export type LeoPlan = {
 	research: string;
 };
 export type RitaReply = { reply: string; sentiment: 'positive' | 'mixed' | 'negative'; ownerNote: string };
-export type RitaWatch = { notes: string; ideas: string[] };
+export type RitaCompetitor = { name: string; priceLevel: string; offers: string[]; strengths: string[]; weaknesses: string[]; customersSay: string };
+export type RitaWatch = { notes: string; competitors: RitaCompetitor[]; ourEdge: string[]; ideas: string[]; sources: WebSource[] };
+export type RitaReviewReply = { excerpt: string; sentiment: 'positive' | 'mixed' | 'negative'; priority: 1 | 2 | 3; reply: string; ownerNote: string };
+export type RitaReviewReport = { counts: { positive: number; mixed: number; negative: number }; praise: string[]; complaints: string[]; fixes: string[]; replies: RitaReviewReply[] };
 export type BroScan = {
 	url: string;
 	name: string;

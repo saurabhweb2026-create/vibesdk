@@ -117,6 +117,7 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/growth/:appId/leo', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.leo));
 	app.post('/api/growth/:appId/rita/reply', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.ritaReply));
 	app.post('/api/growth/:appId/rita/watch', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.ritaWatch));
+	app.post('/api/growth/:appId/rita/reviews', setAuthLevel(AuthConfig.authenticated), adaptController(GrowthController, GrowthController.ritaReviews));
 	app.post('/api/scan/save', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.saveScan));
 	app.get('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.status));
 	app.post('/api/onboarding', setAuthLevel(AuthConfig.authenticated), adaptController(OnboardingController, OnboardingController.save));
