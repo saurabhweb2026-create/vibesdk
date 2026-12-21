@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { LoopCharacter } from '@/components/brand/loop-character';
 
 const CAST = [
 	{ id: 'jack', name: 'Jack', job: 'Websites', color: '#3b82f6' },
@@ -33,16 +34,14 @@ export function HeroCast() {
 					>
 						{c.name} · {c.job}
 					</span>
-					<motion.img
-						src={`/troop/${c.id}-wave.webp`}
-						alt=""
-						draggable={false}
-						className="h-20 w-auto sm:h-40"
+					<motion.div
 						style={{ transformOrigin: '50% 100%', filter: `drop-shadow(0 0 16px ${c.color}77)` }}
 						animate={reduce ? undefined : { rotate: [-1.5, 1.5, -1.5], y: [0, -3, 0] }}
 						whileHover={reduce ? undefined : { scale: 1.12, rotate: [0, -4, 4, -2, 0], transition: { duration: 0.6 } }}
 						transition={{ duration: 3 + (i % 3) * 0.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 }}
-					/>
+					>
+						<LoopCharacter person={c.id} still={`/troop/${c.id}-wave.webp`} className="h-20 w-auto sm:h-40" />
+					</motion.div>
 				</motion.a>
 			))}
 		</div>
