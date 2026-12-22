@@ -2151,7 +2151,7 @@ export type VoiceTurn = {
 	reply: string;
 	lang: string;
 	action: {
-		type: 'none' | 'build' | 'open' | 'edit' | 'go' | 'bill' | 'money' | 'gst' | 'summary' | 'remind' | 'tasks' | 'wardrobe' | 'back' | 'end';
+		type: 'none' | 'build' | 'open' | 'edit' | 'go' | 'bill' | 'money' | 'gst' | 'summary' | 'remind' | 'tasks' | 'cancel' | 'wardrobe' | 'back' | 'end';
 		who: VoiceSpeaker | '';
 		tool: string;
 		task: string;

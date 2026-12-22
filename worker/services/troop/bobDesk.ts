@@ -6,7 +6,7 @@ import { monthSummary, todayIst } from './books';
 import { getBrand } from './plan';
 import { getSiteKnowledge } from './siteKnowledge';
 import { parseJsonObject, troopComplete } from './troopLlm';
-import { getOwnedSite } from './troopStore';
+import { getOwnedSite, listSites } from './troopStore';
 
 export interface DeskLine {
 	phoneId: string;
@@ -200,6 +200,19 @@ const LINKS: Record<string, string> = {
 
 const rupees = (paise: number): string => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
+/**
+ * The business Arjun keeps the books for: the newest website or linked business with billing
+ * details saved, else the newest one of either kind.
+ */
+async function booksBusiness(env: Env, userId: string): Promise<{ id: string; title: string } | null> {
+	const sites = (await listSites(env, userId, true)).slice(0, 6);
+	for (const site of sites) {
+		const contact = await getContact(env, userId, site.id).catch(() => null);
+		if (contact?.legalName) return { id: site.id, title: site.title };
+	}
+	return sites[0] ? { id: sites[0].id, title: sites[0].title } : null;
+}
+
 async function latestApp(env: Env, userId: string): Promise<{ id: string; title: string } | null> {
 	return env.DB.prepare('SELECT id, title FROM apps WHERE user_id = ?1 AND (is_archived IS NULL OR is_archived = 0) ORDER BY updated_at DESC LIMIT 1').bind(userId).first<{ id: string; title: string }>();
 }
@@ -247,7 +260,7 @@ async function runAction(env: Env, line: DeskLine, to: string, userId: string, i
 
 /** Money waiting (due) or this month's sales and GST (gst), with a link to the details. */
 export async function moneyText(env: Env, userId: string, what: 'due' | 'gst'): Promise<string> {
-	const app = await latestApp(env, userId);
+	const app = await booksBusiness(env, userId);
 	if (!app) return `Make your first bill here: ${site(env, '/arjun')}`;
 	const s = await monthSummary(env, userId, app.id, todayIst().slice(0, 7));
 	if (what === 'due') {
@@ -260,7 +273,7 @@ export async function moneyText(env: Env, userId: string, what: 'due' | 'gst'): 
 
 /** Makes an invoice from one line and sends its link, ready to forward to the customer. */
 export async function billFromText(env: Env, userId: string, said: string): Promise<string> {
-	const app = await latestApp(env, userId);
+	const app = await booksBusiness(env, userId);
 	if (!app) return `Make your first bill here: ${site(env, '/arjun')}`;
 	const ownedSite = await getOwnedSite(env, userId, app.id);
 	if (!ownedSite) return `Open ${site(env, '/arjun')} to make bills.`;
@@ -308,7 +321,7 @@ async function readTask(env: Env, said: string): Promise<{ what: string; dueAt: 
 				role: 'system',
 				content: `You turn an owner's request into a scheduled task. Now in India (IST) it is ${now.toISOString().slice(0, 16).replace('T', ' ')} (${now.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })}).
 Answer with ONE JSON object only: {"what": "the task in a short imperative line, in the owner's language", "when": "YYYY-MM-DDTHH:MM in IST", "teammate": "jack" | "john" | "maria" | "anni" | "growth" | "zoya" | "arjun" | "bob"}
-teammate: who does it (website changes jack, posts and ads john, bills and payments arjun, designs zoya, customers and reviews growth, website chat maria, WhatsApp customers anni); "bob" for a plain reminder.
+teammate: only when a teammate does the work in AlwaysBro (website changes jack, posts and ads john, bills and payments arjun, designs zoya, finding customers and reviews growth, website chat maria, WhatsApp customer replies anni). Anything the owner does themselves, like calling or meeting someone, ordering stock or paying a supplier, is "bob".
 If no time is given, use 10:00 the next day. "Morning" is 09:00, "evening" 18:00, "tonight" 20:00.`,
 			},
 			{ role: 'user', content: said.slice(0, 500) },
@@ -347,10 +360,10 @@ export async function listTasks(env: Env, userId: string): Promise<string> {
 	await ensureTables(env);
 	const rows = await env.DB.prepare("SELECT id, what, due_at FROM owner_tasks WHERE user_id = ?1 AND status = 'open' ORDER BY due_at LIMIT 10").bind(userId).all<{ id: string; what: string; due_at: number }>();
 	if (rows.results.length === 0) return 'No tasks coming up. Say "schedule" to add one, like "remind me to order flour on Monday at 9".';
-	return `Coming up:\n${rows.results.map((r, i) => `${i + 1}. ${r.what} (${whenText(r.due_at)})`).join('\n')}\n\nTo cancel one, say "cancel 2".`;
+	return `Coming up:\n${rows.results.map((r, i) => `${i + 1}. ${r.what} (${whenText(r.due_at)})`).join('\n')}\n\nTo cancel one, say "cancel" and its number.`;
 }
 
-async function cancelTask(env: Env, userId: string, position: number): Promise<string> {
+export async function cancelTask(env: Env, userId: string, position: number): Promise<string> {
 	await ensureTables(env);
 	const rows = await env.DB.prepare("SELECT id, what FROM owner_tasks WHERE user_id = ?1 AND status = 'open' ORDER BY due_at LIMIT 10").bind(userId).all<{ id: string; what: string }>();
 	const row = rows.results[position - 1];
@@ -397,7 +410,7 @@ async function remind(env: Env, line: DeskLine, task: TaskRow): Promise<void> {
 
 /** A short morning-style summary on request: money due, chats waiting, what is next. */
 export async function todaySummary(env: Env, userId: string): Promise<string> {
-	const app = await latestApp(env, userId);
+	const app = await booksBusiness(env, userId);
 	const parts: string[] = [];
 	if (app) {
 		const s = await monthSummary(env, userId, app.id, todayIst().slice(0, 7)).catch(() => null);

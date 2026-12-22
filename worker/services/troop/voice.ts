@@ -2,7 +2,7 @@ import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from
 import { WARDROBE } from './team';
 
 export type Speaker = 'bob' | 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita' | 'zoya' | 'arjun';
-export type VoiceActionType = 'none' | 'build' | 'open' | 'edit' | 'go' | 'bill' | 'money' | 'gst' | 'summary' | 'remind' | 'tasks' | 'wardrobe' | 'back' | 'end';
+export type VoiceActionType = 'none' | 'build' | 'open' | 'edit' | 'go' | 'bill' | 'money' | 'gst' | 'summary' | 'remind' | 'tasks' | 'cancel' | 'wardrobe' | 'back' | 'end';
 
 /** Languages the browser can listen to and speak in. */
 export const LANGUAGES = ['en-IN', 'hi-IN', 'ta-IN', 'te-IN', 'bn-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN'] as const;
@@ -154,7 +154,7 @@ const TEAM: Record<Speaker, Teammate> = {
 const PAGES: Record<string, string> = { leads: '/leads', team: '/team', wardrobe: '/wardrobe', discover: '/discover' };
 
 const SPEAKERS = Object.keys(TEAM) as Speaker[];
-const ACTIONS: VoiceActionType[] = ['none', 'build', 'open', 'edit', 'go', 'bill', 'money', 'gst', 'summary', 'remind', 'tasks', 'wardrobe', 'back', 'end'];
+const ACTIONS: VoiceActionType[] = ['none', 'build', 'open', 'edit', 'go', 'bill', 'money', 'gst', 'summary', 'remind', 'tasks', 'cancel', 'wardrobe', 'back', 'end'];
 const OUTFIT_IDS = WARDROBE.map((item) => item.id);
 
 /** How each teammate's name is said or written, so a call works in any script. */
@@ -221,6 +221,7 @@ Actions:
 - summary: Bob gives today's summary: money waiting, new leads and the next reminders.
 - remind: schedule a reminder or a task for later. task = what and when, in the owner's words, for example "post the Diwali offer on Friday at 6pm". Reminders arrive on WhatsApp.
 - tasks: read out the reminders coming up.
+- cancel: cancel a reminder. task = its number in the list, as digits (for example "1"). If the owner names it instead, use tasks first so they hear the numbers.
 - wardrobe: change the team's full outfit. outfit = one of ${OUTFIT_IDS.join(', ')}. The owner picks and pays in the wardrobe, so say you are opening it.
 - back: the owner is done with this teammate and wants Bob again.
 - end: the owner says goodbye, stop, that is all, or asks to stop listening.

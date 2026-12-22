@@ -1,8 +1,8 @@
-import { billFromText, listTasks, moneyText, scheduleTask, todaySummary } from './bobDesk';
+import { billFromText, cancelTask, listTasks, moneyText, scheduleTask, todaySummary } from './bobDesk';
 import type { VoiceAction } from './voice';
 
 /** Jobs Bob and the team do on the spot during a call, before anything opens. */
-export const DONE_NOW = new Set(['bill', 'money', 'gst', 'summary', 'remind', 'tasks']);
+export const DONE_NOW = new Set(['bill', 'money', 'gst', 'summary', 'remind', 'tasks', 'cancel']);
 
 /**
  * Carries out a spoken job that needs no screen and returns what came of it, with links.
@@ -20,6 +20,10 @@ export async function doNow(env: Env, userId: string, action: VoiceAction, numbe
 			return todaySummary(env, userId);
 		case 'tasks':
 			return listTasks(env, userId);
+		case 'cancel': {
+			const position = Number.parseInt(action.task.replace(/\D/g, ''), 10);
+			return Number.isFinite(position) && position > 0 ? cancelTask(env, userId, position) : listTasks(env, userId);
+		}
 		case 'remind': {
 			if (!number) return 'Reminders come to your WhatsApp. Link your number once in Settings, then ask me again.';
 			return (await scheduleTask(env, userId, number, action.task)).text;
