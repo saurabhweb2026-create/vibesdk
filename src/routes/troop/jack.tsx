@@ -354,7 +354,7 @@ export default function JackPage() {
 														key={t.id}
 														type="button"
 														onClick={() => patch({ tone: t.id })}
-														className="rounded-full border px-3 py-1.5 text-sm"
+														className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${setup.tone === t.id ? 'font-medium text-white' : 'text-white/75 hover:bg-white/10'}`}
 														style={{
 															borderColor: setup.tone === t.id ? LIME : 'rgba(255,255,255,0.15)',
 															background: setup.tone === t.id ? `${LIME}1a` : 'transparent',
