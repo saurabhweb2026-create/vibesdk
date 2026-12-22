@@ -28,6 +28,23 @@ export function PanelEyebrow({ color, children, face }: { color: string; childre
 	);
 }
 
+/**
+ * The tool a page opens on, and words to start it with, so Bob can send the owner straight to
+ * "Arjun, new bill for Ramesh" or "Zoya, a Diwali flyer". Reads ?tool= and ?say= once.
+ */
+export function useStartTool<T extends string>(tools: readonly T[], fallback: T): { tool: T; setTool: (tool: T) => void; said: string } {
+	const [params] = useSearchParams();
+	const wanted = params.get('tool') ?? '';
+	const [tool, setTool] = useState<T>(() => tools.find((t) => t === wanted) ?? fallback);
+	const [said] = useState(() => params.get('say') ?? '');
+	useEffect(() => {
+		const next = tools.find((t) => t === wanted);
+		if (next) setTool(next);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
+	}, [wanted]);
+	return { tool, setTool, said };
+}
+
 export function useTroopSites(includeBusinesses = false) {
 	const [data, setData] = useState<TroopSitesData | null>(null);
 	const [error, setError] = useState('');

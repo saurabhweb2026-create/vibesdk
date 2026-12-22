@@ -5,6 +5,8 @@ import { createLogger } from '../../../logger';
 import { LANGUAGES, isSpeaker, voiceTurn, type Speaker, type VoiceHistoryTurn, type VoiceTurn } from '../../../services/troop/voice';
 import { MAX_AUDIO_BYTES, transcribe, type Transcript } from '../../../services/troop/stt';
 import { takeUsage } from '../../../services/troop/troopStore';
+import { DONE_NOW, doNow } from '../../../services/troop/voiceActions';
+import { getOwnerWhatsApp } from '../../../services/troop/ownerWhatsApp';
 import { authMiddleware } from '../../../middleware/auth/auth';
 
 /** Spoken requests a day: signed-in owners talk a lot, visitors only try the landing page. */
@@ -22,21 +24,28 @@ interface TurnBody {
 export class VoiceController extends BaseController {
 	static logger = createLogger('VoiceController');
 
-	static async turn(request: Request, env: Env, _ctx: ExecutionContext, _context: RouteContext): Promise<ControllerResponse<ApiResponse<VoiceTurn>>> {
+	static async turn(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<VoiceTurn>>> {
 		const body = (await request.json()) as TurnBody;
 		const text = String(body.text ?? '').trim();
 		if (!text) return VoiceController.createErrorResponse<VoiceTurn>('Say something first', 400);
 		try {
 			const history = Array.isArray(body.history) ? body.history.filter((t) => (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string').map((t) => ({ ...t, speaker: isSpeaker(String(t.speaker)) ? t.speaker : undefined })) : [];
-			return VoiceController.createSuccessResponse(
-				await voiceTurn(env, {
-					text,
-					history,
-					page: body.page,
-					speaker: isSpeaker(String(body.speaker)) ? (body.speaker as Speaker) : 'bob',
-					lang: LANGUAGES.some((l) => l === body.lang) ? String(body.lang) : '',
-				}),
-			);
+			const turn = await voiceTurn(env, {
+				text,
+				history,
+				page: body.page,
+				speaker: isSpeaker(String(body.speaker)) ? (body.speaker as Speaker) : 'bob',
+				lang: LANGUAGES.some((l) => l === body.lang) ? String(body.lang) : '',
+			});
+			const userId = context.user?.id;
+			if (userId && DONE_NOW.has(turn.action.type)) {
+				const number = turn.action.type === 'remind' ? await getOwnerWhatsApp(env, userId).then((o) => (o.verified ? (o.number ?? '') : '')).catch(() => '') : '';
+				turn.result = await doNow(env, userId, turn.action, number).catch((error: unknown) => {
+					this.logger.error('Voice job failed', error);
+					return 'I could not finish that just now. Please try again in a minute.';
+				});
+			}
+			return VoiceController.createSuccessResponse(turn);
 		} catch (error) {
 			this.logger.error('Voice turn failed', error);
 			return VoiceController.createErrorResponse<VoiceTurn>('The team could not hear you. Please try again.', 500);

@@ -6,7 +6,7 @@ import { UploadSourceRow } from '@/components/upload-sources';
 import { formatPaise } from '@/lib/money';
 import { BillSheet } from '@/components/bill-sheet';
 import { ContactStep, INDIAN_STATES as STATES } from './contact-step';
-import { BTN_PRIMARY, FIELD_LABEL, INPUT, PANEL, TroopHeader, useTroopSites } from './troop-shared';
+import { BTN_PRIMARY, FIELD_LABEL, INPUT, PANEL, TroopHeader, useStartTool, useTroopSites } from './troop-shared';
 import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const BLUE = '#38bdf8';
@@ -23,6 +23,7 @@ const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'expenses', label: 'Expenses', line: 'Snap a receipt', Icon: WalletIcon },
 	{ id: 'books', label: 'GST and profit', line: 'This month at a glance', Icon: ChartLineUpIcon },
 ];
+const TOOL_IDS = TOOLS.map((t) => t.id);
 
 const METHODS: Array<{ id: PaymentMethod; label: string }> = [
 	{ id: 'upi', label: 'UPI' },
@@ -73,9 +74,9 @@ function preview(items: BillItemInput[], taxed: boolean) {
 	return { subtotal, tax, total: subtotal + tax };
 }
 
-function BillMaker({ appId, kind, contact, onMade }: { appId: string; kind: BillKind; contact: BusinessContact; onMade: (bill: Bill) => void }) {
+function BillMaker({ appId, kind, contact, onMade, spoken = '' }: { appId: string; kind: BillKind; contact: BusinessContact; onMade: (bill: Bill) => void; spoken?: string }) {
 	const [bill, setBill] = useState<BillInput>(() => emptyBill(kind));
-	const [said, setSaid] = useState('');
+	const [said, setSaid] = useState(spoken);
 	const [more, setMore] = useState(false);
 	const [busy, setBusy] = useState('');
 	const taxed = !!contact.gstin;
@@ -666,7 +667,7 @@ function BooksPanel({ books, month, onMonth, bills, business }: { books: BooksDa
 export default function ArjunPage() {
 	const { error, sites, selectedId, select } = useTroopSites(true);
 	const [data, setData] = useState<AccountsData | null>(null);
-	const [tool, setTool] = useState<Tool>('invoice');
+	const { tool, setTool, said: spoken } = useStartTool(TOOL_IDS, 'invoice');
 	const [made, setMade] = useState<Bill | null>(null);
 	const [openId, setOpenId] = useState('');
 	const [month, setMonth] = useState(thisMonth());
@@ -769,6 +770,7 @@ export default function ArjunPage() {
 								<BillMaker
 									appId={selectedId}
 									kind={tool}
+									spoken={spoken}
 									contact={data.contact}
 									onMade={(bill) => {
 										setMade(bill);

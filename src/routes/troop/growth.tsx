@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BinocularsIcon, ChatCircleTextIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { apiClient, type LeoFilters, type LeoLead, type LeoPlan, type RitaReply, type RitaReviewReply, type RitaReviewReport, type RitaWatch, type WebSource } from '@/lib/api-client';
 import { qrSvg } from '@/lib/money';
-import { BTN_ACCENT, CopyButton, FIELD_LABEL, INPUT, PANEL, PanelEyebrow, TEAM_COLOR, TroopHeader, accentButton, useTroopSites } from './troop-shared';
+import { BTN_ACCENT, CopyButton, FIELD_LABEL, INPUT, PANEL, PanelEyebrow, TEAM_COLOR, TroopHeader, accentButton, useStartTool, useTroopSites } from './troop-shared';
 import { BusinessSelect, Dark, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const LEO = TEAM_COLOR.leo;
@@ -16,6 +16,7 @@ const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'reviews', label: 'Reviews', line: 'Rita replies and gets more', Icon: ChatCircleTextIcon, ink: TEAM_INK.rita },
 	{ id: 'competitors', label: 'Watch competitors', line: 'Rita checks what they do', Icon: BinocularsIcon, ink: TEAM_INK.rita },
 ];
+const TOOL_IDS = TOOLS.map((t) => t.id);
 
 function List({ items }: { items: string[] }) {
 	if (items.length === 0) return null;
@@ -502,7 +503,7 @@ function CompetitorPanel({ appId }: { appId: string }) {
 
 export default function GrowthPage() {
 	const { error, sites, selectedId, select } = useTroopSites(true);
-	const [tool, setTool] = useState<Tool>('customers');
+	const { tool, setTool } = useStartTool(TOOL_IDS, 'customers');
 
 	return (
 		<TroopPage title="Leo and Rita - AlwaysBro">

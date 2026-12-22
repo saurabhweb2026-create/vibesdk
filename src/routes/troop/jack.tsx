@@ -5,7 +5,7 @@ import { MicButton } from '@/components/mic-button';
 import { speak } from '@/lib/voice';
 import { apiClient, type JackSetupData, type MariaLearned } from '@/lib/api-client';
 import { AddressBookIcon, ChatsCircleIcon, ChatTeardropTextIcon, GraduationCapIcon } from '@phosphor-icons/react';
-import { BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, LockedNotice, PANEL, PanelEyebrow, TroopHeader, useTroopSites } from './troop-shared';
+import { BTN_PRIMARY, CopyButton, FIELD_LABEL, INPUT, LockedNotice, PANEL, PanelEyebrow, TroopHeader, useStartTool, useTroopSites } from './troop-shared';
 import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const LIME = '#14b8a6';
@@ -19,6 +19,7 @@ const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'chats', label: 'Customer chats', line: 'What customers asked', Icon: ChatsCircleIcon },
 	{ id: 'leads', label: 'Customer details', line: 'People who left a number', Icon: AddressBookIcon },
 ];
+const TOOL_IDS = TOOLS.map((t) => t.id);
 const TONES = [
 	{ id: 'friendly', label: 'Friendly' },
 	{ id: 'formal', label: 'Formal' },
@@ -207,7 +208,7 @@ export default function JackPage() {
 	const [saving, setSaving] = useState(false);
 	const [params] = useSearchParams();
 	const ask = params.get('say') ?? undefined;
-	const [tool, setTool] = useState<Tool>(ask ? 'try' : 'teach');
+	const { tool, setTool } = useStartTool(TOOL_IDS, ask ? 'try' : 'teach');
 
 	const load = useCallback(async (appId: string) => {
 		try {

@@ -16,6 +16,18 @@ import { AudioDeviceButton } from '@/components/audio-device-picker';
 
 const LANG_KEY = 'alwaysbro-voice-lang';
 
+/** A job's result as it should be heard: no links, bullets or long line breaks. */
+const spokenResult = (text: string): string =>
+	text
+		.replace(/https?:\/\/\S+/g, '')
+		.replace(/[•]/g, '')
+		.replace(/\b(Forward this link|Send reminders here|Details|See more|Here you go|To change it, open)[^.\n]*[.:]?/gi, '')
+		.replace(/\s*\n+\s*/g, '. ')
+		.replace(/\.\s*\./g, '.')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, 400);
+
 /** Auto lets Bob follow whichever language the owner speaks. */
 const LANGUAGES: Array<{ code: string; label: string }> = [
 	{ code: 'auto', label: 'Auto' },
@@ -50,6 +62,10 @@ const CREW: Record<VoiceSpeaker, { name: string; person: TroopPerson | null; rou
 	john: { name: 'John', person: 'john', route: '/john', hello: 'John here. Tell me about your ads and your audience.' },
 	maria: { name: 'Maria', person: 'maria', route: '/jack', hello: 'Maria here. How can I help your customers today?' },
 	anni: { name: 'Anni', person: 'anni', route: '/anni', hello: 'Anni here. Let us look at your WhatsApp customers.' },
+	leo: { name: 'Leo', person: 'leo', route: '/growth', hello: 'Leo here. Let us find you new customers.' },
+	rita: { name: 'Rita', person: 'rita', route: '/growth?tool=reviews', hello: 'Rita here. Let us look after your reviews.' },
+	zoya: { name: 'Zoya', person: 'zoya', route: '/zoya', hello: 'Zoya here. What shall we design?' },
+	arjun: { name: 'Arjun', person: 'arjun', route: '/arjun', hello: 'Arjun here. Bills, payments or GST?' },
 };
 
 type Phase = 'listening' | 'thinking' | 'speaking';
@@ -145,17 +161,18 @@ export function VoiceDock() {
 				sessionStorage.setItem(AUTO_RUN_KEY, '1');
 				navigate('/');
 				break;
-			case 'ads':
-				navigate(`/john?say=${encodeURIComponent(action.task)}`);
-				break;
-			case 'support':
-				navigate(`/jack?say=${encodeURIComponent(action.task)}`);
-				break;
-			case 'whatsapp':
-				navigate('/anni');
-				break;
+			case 'go':
 			case 'wardrobe':
-				navigate(`/wardrobe?item=${encodeURIComponent(action.outfit)}`);
+				if (action.path) navigate(action.path);
+				break;
+			case 'bill':
+				navigate('/arjun?tool=bills');
+				break;
+			case 'money':
+				navigate('/arjun?tool=bills');
+				break;
+			case 'gst':
+				navigate('/arjun?tool=books');
 				break;
 		}
 	};
@@ -228,9 +245,12 @@ export function VoiceDock() {
 				if (joined) switchTo(turn.speaker);
 				if (turn.action.type === 'back') switchTo('bob');
 				say(turn.speaker, turn.reply);
+				if (turn.result) say(turn.speaker, turn.result);
 				act(turn);
 				setPhase('speaking');
 				await speak(turn.reply, turn.lang, turn.speaker);
+				// Numbers and names from a finished job are read in English, links are left on screen.
+				if (turn.result && running.current) await speak(spokenResult(turn.result), 'en-IN', turn.speaker);
 				if (turn.action.type === 'end') break;
 			} catch {
 				const sorry = 'Sorry, I lost the line for a moment. Please say that again.';

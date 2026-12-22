@@ -6,7 +6,7 @@ import { DESIGN_SIZES, drawDesign, themeFrom } from '@/lib/print-design';
 import { loadBrandFont } from '@/lib/brand-fonts';
 import { composeLockup, cutOut, loadImage, logoColours, recolour, type LockupBackground, type LockupLayout } from '@/lib/logo-lockup';
 import { UploadSourceRow } from '@/components/upload-sources';
-import { BTN_PRIMARY, FIELD_LABEL, INPUT, PANEL, TroopHeader, useTroopSites } from './troop-shared';
+import { BTN_PRIMARY, FIELD_LABEL, INPUT, PANEL, TroopHeader, useStartTool, useTroopSites } from './troop-shared';
 import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 import { ContactStep } from './contact-step';
 
@@ -18,6 +18,17 @@ const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'design', label: 'Make a design', line: 'Flyer, menu, card, post, story, banner', Icon: NewspaperClippingIcon },
 	{ id: 'logo', label: 'Logo studio', line: 'Ideas, your name set right, all versions', Icon: ShapesIcon },
 	{ id: 'kit', label: 'Brand kit', line: 'Your colours, fonts and tagline', Icon: PaletteIcon },
+];
+const TOOL_IDS = TOOLS.map((t) => t.id);
+/** Picks the design type from what the owner said, like "a menu card" or "a Diwali story". */
+const DESIGN_KIND_WORDS: Array<[DesignKind, RegExp]> = [
+	['menu', /\b(menu|price list|rate card)\b/i],
+	['card', /\b(visiting card|business card)\b/i],
+	['story', /\b(story|status|reel cover)\b/i],
+	['banner', /\b(banner|flex|hoarding)\b/i],
+	['poster', /\bposter\b/i],
+	['post', /\b(post|instagram|facebook)\b/i],
+	['flyer', /\b(flyer|pamphlet|leaflet)\b/i],
 ];
 
 const KINDS: DesignKind[] = ['post', 'story', 'flyer', 'poster', 'menu', 'card', 'banner'];
@@ -155,10 +166,10 @@ function keepable(canvas: HTMLCanvasElement): string {
 	return c.toDataURL('image/png');
 }
 
-function LogoStudio({ appId, name, kit, onPick }: { appId: string; name: string; kit: BrandKit | null; onPick: (data: string) => void }) {
+function LogoStudio({ appId, name, kit, onPick, spoken = '' }: { appId: string; name: string; kit: BrandKit | null; onPick: (data: string) => void; spoken?: string }) {
 	const [mode, setMode] = useState<'symbol' | 'full'>('symbol');
 	const [style, setStyle] = useState<LogoStyle>('modern');
-	const [wish, setWish] = useState('');
+	const [wish, setWish] = useState(spoken);
 	const [ideas, setIdeas] = useState<string[]>([]);
 	const [picked, setPicked] = useState<number | null>(null);
 	const [busy, setBusy] = useState('');
@@ -537,10 +548,10 @@ function KitPanel({ appId, name, kit, logo, onKit }: { appId: string; name: stri
 	);
 }
 
-function DesignMaker({ appId, contact, kit, logo }: { appId: string; contact: { name: string; phone: string; address: string; website: string; upiId: string }; kit: BrandKit | null; logo: string | null }) {
+function DesignMaker({ appId, contact, kit, logo, spoken = '' }: { appId: string; contact: { name: string; phone: string; address: string; website: string; upiId: string }; kit: BrandKit | null; logo: string | null; spoken?: string }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const [kind, setKind] = useState<DesignKind>('flyer');
-	const [wish, setWish] = useState('');
+	const [kind, setKind] = useState<DesignKind>(() => DESIGN_KIND_WORDS.find(([, words]) => words.test(spoken))?.[0] ?? 'flyer');
+	const [wish, setWish] = useState(spoken);
 	const [copy, setCopy] = useState<DesignCopy | null>(null);
 	const [primary, setPrimary] = useState(0);
 	const [serif, setSerif] = useState(false);
@@ -728,7 +739,7 @@ function DesignMaker({ appId, contact, kit, logo }: { appId: string; contact: { 
 export default function ZoyaPage() {
 	const { error, sites, selectedId, select } = useTroopSites(true);
 	const [data, setData] = useState<AccountsData | null>(null);
-	const [tool, setTool] = useState<Tool>('design');
+	const { tool, setTool, said: spoken } = useStartTool(TOOL_IDS, 'design');
 	const [logo, setLogo] = useState<string | null>(null);
 	const [kit, setKit] = useState<BrandKit | null>(null);
 
@@ -789,8 +800,8 @@ export default function ZoyaPage() {
 				<>
 					<ToolPicker heading="What should Zoya design?" tools={TOOLS} value={tool} onChange={setTool} ink={INK} />
 					<Dark framed className="mt-5">
-						{tool === 'design' && <DesignMaker appId={selectedId} contact={contact} kit={kit} logo={logo} />}
-						{tool === 'logo' && <LogoStudio appId={selectedId} name={site?.title ?? ''} kit={kit} onPick={pickLogo} />}
+						{tool === 'design' && <DesignMaker appId={selectedId} contact={contact} kit={kit} logo={logo} spoken={spoken} />}
+						{tool === 'logo' && <LogoStudio appId={selectedId} name={site?.title ?? ''} kit={kit} onPick={pickLogo} spoken={spoken} />}
 						{tool === 'kit' && (
 							<KitPanel
 								appId={selectedId}

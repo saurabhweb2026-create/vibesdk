@@ -236,16 +236,8 @@ async function runAction(env: Env, line: DeskLine, to: string, userId: string, i
 				: `Maria has not read "${app.title}" yet. Open ${site(env, '/jack')} and she reads it straight away.`;
 		}
 		case 'arjun:due':
-		case 'arjun:gst': {
-			if (!app) return `Make your first bill here: ${site(env, '/arjun')}`;
-			const s = await monthSummary(env, userId, app.id, todayIst().slice(0, 7));
-			if (action === 'due') {
-				const late = s.overdue.slice(0, 5).map((o) => `• ${o.customer}: ${rupees(o.balance)}, ${o.days} days late`).join('\n');
-				return `Waiting for payment: ${rupees(s.outstanding)}.${late ? `\nOverdue:\n${late}` : ' Nothing is overdue.'}\n\nSend reminders here: ${site(env, '/arjun')}`;
-			}
-			const out = s.sales.cgst + s.sales.sgst + s.sales.igst;
-			return `This month so far: sales ${rupees(s.sales.total)} from ${s.sales.invoices} bills, GST on sales ${rupees(out)}, input credit ${rupees(s.expenses.itc)}, estimated GST to pay ${rupees(s.gstPayable)}. Money received ${rupees(s.collected)}, expenses ${rupees(s.expenses.amount)}.\n\nDetails: ${site(env, '/arjun')}`;
-		}
+		case 'arjun:gst':
+			return moneyText(env, userId, action);
 		default:
 			return link ? `Here you go: ${site(env, link)}` : '';
 	}
@@ -253,8 +245,21 @@ async function runAction(env: Env, line: DeskLine, to: string, userId: string, i
 
 /* ===================== Arjun on WhatsApp ===================== */
 
+/** Money waiting (due) or this month's sales and GST (gst), with a link to the details. */
+export async function moneyText(env: Env, userId: string, what: 'due' | 'gst'): Promise<string> {
+	const app = await latestApp(env, userId);
+	if (!app) return `Make your first bill here: ${site(env, '/arjun')}`;
+	const s = await monthSummary(env, userId, app.id, todayIst().slice(0, 7));
+	if (what === 'due') {
+		const late = s.overdue.slice(0, 5).map((o) => `• ${o.customer}: ${rupees(o.balance)}, ${o.days} days late`).join('\n');
+		return `Waiting for payment: ${rupees(s.outstanding)}.${late ? `\nOverdue:\n${late}` : ' Nothing is overdue.'}\n\nSend reminders here: ${site(env, '/arjun?tool=bills')}`;
+	}
+	const out = s.sales.cgst + s.sales.sgst + s.sales.igst;
+	return `This month so far: sales ${rupees(s.sales.total)} from ${s.sales.invoices} bills, GST on sales ${rupees(out)}, input credit ${rupees(s.expenses.itc)}, estimated GST to pay ${rupees(s.gstPayable)}. Money received ${rupees(s.collected)}, expenses ${rupees(s.expenses.amount)}.\n\nDetails: ${site(env, '/arjun?tool=books')}`;
+}
+
 /** Makes an invoice from one line and sends its link, ready to forward to the customer. */
-async function billFromText(env: Env, userId: string, said: string): Promise<string> {
+export async function billFromText(env: Env, userId: string, said: string): Promise<string> {
 	const app = await latestApp(env, userId);
 	if (!app) return `Make your first bill here: ${site(env, '/arjun')}`;
 	const ownedSite = await getOwnedSite(env, userId, app.id);
@@ -322,7 +327,7 @@ If no time is given, use 10:00 the next day. "Morning" is 09:00, "evening" 18:00
 
 const whenText = (ms: number): string => new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-async function scheduleTask(env: Env, userId: string, number: string, said: string): Promise<{ text: string; id: string }> {
+export async function scheduleTask(env: Env, userId: string, number: string, said: string): Promise<{ text: string; id: string }> {
 	await ensureTables(env);
 	const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM owner_tasks WHERE user_id = ?1 AND status = 'open'").bind(userId).first<{ n: number }>();
 	if ((open?.n ?? 0) >= MAX_OPEN_TASKS) return { text: `You have ${MAX_OPEN_TASKS} tasks waiting. Say "my tasks" and cancel a few first.`, id: '' };
@@ -338,7 +343,7 @@ async function scheduleTask(env: Env, userId: string, number: string, said: stri
 	return { text: `Done. "${task.what}" on ${whenText(task.dueAt)}. ${who}.`, id };
 }
 
-async function listTasks(env: Env, userId: string): Promise<string> {
+export async function listTasks(env: Env, userId: string): Promise<string> {
 	await ensureTables(env);
 	const rows = await env.DB.prepare("SELECT id, what, due_at FROM owner_tasks WHERE user_id = ?1 AND status = 'open' ORDER BY due_at LIMIT 10").bind(userId).all<{ id: string; what: string; due_at: number }>();
 	if (rows.results.length === 0) return 'No tasks coming up. Say "schedule" to add one, like "remind me to order flour on Monday at 9".';
@@ -391,7 +396,7 @@ async function remind(env: Env, line: DeskLine, task: TaskRow): Promise<void> {
 }
 
 /** A short morning-style summary on request: money due, chats waiting, what is next. */
-async function todaySummary(env: Env, userId: string): Promise<string> {
+export async function todaySummary(env: Env, userId: string): Promise<string> {
 	const app = await latestApp(env, userId);
 	const parts: string[] = [];
 	if (app) {

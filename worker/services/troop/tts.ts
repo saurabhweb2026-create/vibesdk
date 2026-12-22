@@ -7,10 +7,10 @@ const MODEL = 'bulbul:v4-flash';
 const FALLBACK_MODEL = 'bulbul:v3';
 
 /**
- * One distinct Bulbul v4 Flash persona per teammate: Bob, Jack and John are men, Maria and Anni women.
+ * One distinct Bulbul v4 Flash persona per teammate. Leo, Rita, Zoya and Arjun use Bulbul v3 voices.
  * English-Hindi personas switch naturally between the two, which is how most owners talk.
  */
-const SPEAKER_VOICE: Record<Speaker, string> = {
+const SPEAKER_VOICE: Partial<Record<Speaker, string>> = {
 	bob: 'shubh_enhi_companion',
 	jack: 'sunny_en_social',
 	john: 'rohan_en_recovery',
@@ -18,8 +18,8 @@ const SPEAKER_VOICE: Record<Speaker, string> = {
 	anni: 'ishita_enhi_companion',
 };
 /** The same teammate on Bulbul v3, used when a v4 persona is unavailable. */
-const V3_VOICE: Record<Speaker, string> = { bob: 'shubh', jack: 'ratan', john: 'ashutosh', maria: 'priya', anni: 'ishita' };
-const PACE: Record<Speaker, number> = { bob: 1, jack: 1.04, john: 0.97, maria: 0.98, anni: 1.05 };
+const V3_VOICE: Record<Speaker, string> = { bob: 'shubh', jack: 'ratan', john: 'ashutosh', maria: 'priya', anni: 'ishita', leo: 'kabir', rita: 'simran', zoya: 'kavya', arjun: 'aditya' };
+const PACE: Record<Speaker, number> = { bob: 1, jack: 1.04, john: 0.97, maria: 0.98, anni: 1.05, leo: 1.05, rita: 1, zoya: 1.02, arjun: 0.98 };
 
 interface SarvamSecret {
 	SARVAM_API_KEY?: string;
@@ -48,8 +48,9 @@ export async function speakAs(env: Env, text: string, lang: VoiceLang, who: Spea
 	const key = sarvamKey(env);
 	if (!key) throw new Error('Voice is not configured');
 	const base = { text: text.slice(0, 600), target_language_code: lang, pace: PACE[who], speech_sample_rate: 24000 };
-	let res = await request(key, { ...base, model: MODEL, speaker: SPEAKER_VOICE[who] });
-	if (res.status === 400 || res.status === 404) res = await request(key, { ...base, model: FALLBACK_MODEL, speaker: V3_VOICE[who] });
+	const persona = SPEAKER_VOICE[who];
+	let res = persona ? await request(key, { ...base, model: MODEL, speaker: persona }) : null;
+	if (!res || res.status === 400 || res.status === 404) res = await request(key, { ...base, model: FALLBACK_MODEL, speaker: V3_VOICE[who] });
 	if (!res.ok) throw new Error(`Voice service answered ${res.status}`);
 	const data = (await res.json()) as { audios?: string[] };
 	const audio = data.audios?.[0];

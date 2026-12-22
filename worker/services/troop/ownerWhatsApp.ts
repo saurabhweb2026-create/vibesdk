@@ -6,7 +6,8 @@ import { GRAPH, graph } from '../meta/metaGraph';
 import { transcribe } from './stt';
 import { FILE_LIMITS, LIMITS_TEXT, mb, ownerFileUrl, readDocument, storeOwnerFile, type FileKind } from './ownerMedia';
 import type { ImageAttachment, SupportedImageMimeType } from '../../types/image-attachment';
-import { voiceTurn, type VoiceHistoryTurn } from './voice';
+import { voiceTurn, type VoiceAction, type VoiceHistoryTurn } from './voice';
+import { DONE_NOW, doNow } from './voiceActions';
 import { handleDesk, isGreeting, sendButtons, sendMenu } from './bobDesk';
 
 interface PlatformLine {
@@ -329,7 +330,8 @@ async function latestSite(env: Env, userId: string, hint: string): Promise<{ id:
 const site = (env: Env, path: string): string => `https://${env.CUSTOM_DOMAIN}${path}`;
 
 /** Carries out what Bob decided, and returns the line to add to his reply. */
-async function carryOut(env: Env, userId: string, type: string, rawTask: string, files: OwnerFile[]): Promise<string> {
+async function carryOut(env: Env, userId: string, action: Pick<VoiceAction, 'task' | 'path'> & { type: string }, files: OwnerFile[]): Promise<string> {
+	const { type, task: rawTask, path } = action;
 	const attached = files.length ? `\n\nThe owner sent these files on WhatsApp. Use them as asked; photos and videos can be placed on the website using their address.\n${describeFiles(env, files)}` : '';
 	const task = rawTask + attached;
 	switch (type) {
@@ -358,8 +360,10 @@ async function carryOut(env: Env, userId: string, type: string, rawTask: string,
 			return `See how Maria answers it: ${site(env, `/jack?say=${encodeURIComponent(task)}`)}`;
 		case 'whatsapp':
 			return `Your customer chats: ${site(env, '/anni')}`;
+		case 'go':
 		case 'wardrobe':
-			return `The wardrobe: ${site(env, '/wardrobe')}`;
+			await markUsed(env, files);
+			return path ? `Here you go: ${site(env, path)}` : '';
 		default:
 			return '';
 	}
@@ -470,7 +474,7 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 	if (desk.handled) return;
 	if (desk.action) {
 		try {
-			const done = await carryOut(env, owner.user_id, desk.action.type, desk.action.task, files);
+			const done = await carryOut(env, owner.user_id, { type: desk.action.type, task: desk.action.task, path: '' }, files);
 			await sendButtons(line, from, done || 'On it.', [{ id: 'bob:schedule', title: 'Schedule a task' }, { id: 'bob:today', title: "Today's summary" }]);
 			await remember(env, owner.user_id, 'assistant', done);
 		} catch (error) {
@@ -486,7 +490,7 @@ export async function handleOwnerMessage(env: Env, message: OwnerIncoming): Prom
 		const turn = await voiceTurn(env, { text: withFiles, history: await recentTurns(env, owner.user_id), speaker: 'bob', lang: '', page: 'WhatsApp chat' });
 		let extra = '';
 		try {
-			extra = await carryOut(env, owner.user_id, turn.action.type, turn.action.task, files);
+			extra = DONE_NOW.has(turn.action.type) ? await doNow(env, owner.user_id, turn.action, from) : await carryOut(env, owner.user_id, turn.action, files);
 		} catch (error) {
 			console.error('WhatsApp action failed', error instanceof Error ? error.message : error);
 			extra = `I could not start that from here. Please open ${site(env, '/')} and try again.`;

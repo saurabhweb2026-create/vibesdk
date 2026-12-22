@@ -19,7 +19,7 @@ import { QuickCampaign } from './quick-campaign';
 import { AdLauncher } from './ad-launcher';
 import { UploadStudio } from './upload-studio';
 import { BusinessPanel } from './business-panel';
-import { INPUT, LockedNotice, PANEL, TroopHeader, useTroopSites } from './troop-shared';
+import { INPUT, LockedNotice, PANEL, TroopHeader, useStartTool, useTroopSites } from './troop-shared';
 import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const PINK = '#ec4899';
@@ -35,6 +35,7 @@ const TOOLS: Array<ToolChoice<Tool>> = [
 	{ id: 'ad', label: 'Run an ad', line: 'Customers message you on WhatsApp', Icon: MegaphoneIcon },
 	{ id: 'ideas', label: 'Get advice', line: 'Ask experts a business question', Icon: LightbulbIcon },
 ];
+const TOOL_IDS = TOOLS.map((t) => t.id);
 
 /** Step two: Facebook and Instagram, with what John has posted lately. */
 function MetaStep({ status, refresh }: { status: MetaStatus | null; refresh: () => Promise<void> }) {
@@ -167,7 +168,7 @@ export default function LouiePage() {
 	const [params] = useSearchParams();
 	const [ask, setAsk] = useState(params.get('say') ?? '');
 	const [typed, setTyped] = useState('');
-	const [tool, setTool] = useState<Tool>('make');
+	const { tool, setTool } = useStartTool(TOOL_IDS, 'make');
 	const [adVideo, setAdVideo] = useState<VideoRow | null>(null);
 	const { listen, listening } = useListen();
 	const brand = sites.find((x) => x.id === selectedId)?.title ?? 'AlwaysBro';

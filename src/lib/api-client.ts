@@ -2143,14 +2143,24 @@ export type CouncilResult = {
 	doNext: string[];
 	tripwire: string;
 };
-export type VoiceSpeaker = 'bob' | 'jack' | 'john' | 'maria' | 'anni';
+export type VoiceSpeaker = 'bob' | 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita' | 'zoya' | 'arjun';
 export type VoiceHistoryTurn = { role: 'user' | 'assistant'; content: string; speaker?: VoiceSpeaker };
 export type VoiceTurn = {
 	speaker: VoiceSpeaker;
 	joined: boolean;
 	reply: string;
 	lang: string;
-	action: { type: 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'whatsapp' | 'wardrobe' | 'back' | 'end'; task: string; outfit: string };
+	action: {
+		type: 'none' | 'build' | 'open' | 'edit' | 'go' | 'bill' | 'money' | 'gst' | 'summary' | 'remind' | 'tasks' | 'wardrobe' | 'back' | 'end';
+		who: VoiceSpeaker | '';
+		tool: string;
+		task: string;
+		outfit: string;
+		/** Page to open for this action. */
+		path: string;
+	};
+	/** What a job done on the spot came back with, to show and read out. */
+	result: string;
 };
 export type WardrobeSlot = 'set';
 export type WardrobeItem = { id: string; slot: WardrobeSlot; name: string; price: number; color: string; perk: string };
