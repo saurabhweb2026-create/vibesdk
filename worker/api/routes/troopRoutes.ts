@@ -69,6 +69,12 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/social/captions', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.captions));
 	app.post('/api/social/media', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.media));
 	app.post('/api/social/post', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.post));
+	app.get('/api/social/ads', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.ads));
+	app.get('/api/social/youtube-videos', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.youtubeVideos));
+	app.post('/api/social/ads/write', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.writeAd));
+	app.post('/api/social/ads', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.launchAd));
+	app.post('/api/social/ads/:id/running', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.setAdRunning));
+	app.get('/api/social/ads/:id/results', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.adResults));
 	// LinkedIn, Threads and Google send the browser back here after sign-in; the signed state proves who started it.
 	app.get('/api/social/callback/:route', setAuthLevel(AuthConfig.public), async (c) => {
 		const code = c.req.query('code');

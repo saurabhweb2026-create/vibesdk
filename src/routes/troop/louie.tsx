@@ -17,6 +17,7 @@ import { MarketingCouncil } from './marketing-council';
 import { ContentCalendar } from './content-calendar';
 import { QuickCampaign } from './quick-campaign';
 import { AdLauncher } from './ad-launcher';
+import { NetworkAds } from './network-ads';
 import { UploadStudio } from './upload-studio';
 import { BusinessPanel } from './business-panel';
 import { INPUT, LockedNotice, PANEL, TroopHeader, useStartTool, useTroopSites } from './troop-shared';
@@ -274,15 +275,19 @@ export default function LouiePage() {
 								)}
 								{tool === 'upload' && <UploadStudio key={`up-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
 								{tool === 'plan' && <ContentCalendar key={`plan-${selectedId}`} appId={selectedId} brand={brand} meta={meta} onPosted={() => void refreshMeta()} />}
-								{tool === 'ad' &&
-									(meta?.connected ? (
-										<AdLauncher key={`ads-${selectedId}`} appId={selectedId} brand={brand} meta={meta} video={adVideo?.appId === selectedId ? adVideo : null} onClearVideo={() => setAdVideo(null)} />
-									) : (
-										<div className={PANEL}>
-											<div className="text-lg font-medium tracking-[-0.02em] text-white">Connect Facebook and Instagram first</div>
-											<p className="mt-1 text-[14px] text-white/60">Ads run on your Facebook page. Use step 2 above, then come back here. Customers who tap your ad open WhatsApp, and Anni answers them.</p>
-										</div>
-									))}
+								{tool === 'ad' && (
+									<>
+										{meta?.connected ? (
+											<AdLauncher key={`ads-${selectedId}`} appId={selectedId} brand={brand} meta={meta} video={adVideo?.appId === selectedId ? adVideo : null} onClearVideo={() => setAdVideo(null)} />
+										) : (
+											<div className={PANEL}>
+												<div className="text-lg font-medium tracking-[-0.02em] text-white">Facebook and Instagram ads</div>
+												<p className="mt-1 text-[14px] text-white/60">Connect your Facebook page in step 2 above to run ads there. Customers who tap your ad open WhatsApp, and Anni answers them.</p>
+											</div>
+										)}
+										<NetworkAds key={`network-ads-${selectedId}`} appId={selectedId} brand={brand} />
+									</>
+								)}
 								{tool === 'ideas' && <MarketingCouncil appId={selectedId} />}
 							</Dark>
 

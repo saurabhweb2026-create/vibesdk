@@ -272,8 +272,10 @@ export function SocialAccounts() {
 		const url = new URL(window.location.href);
 		const result = url.searchParams.get('social');
 		if (result) {
-			const label = DIRECT.find((d) => d.id === url.searchParams.get('platform'))?.label ?? 'Your account';
-			if (result === 'connected') toast.success(`${label} connected. John can post there now.`);
+			const platform = url.searchParams.get('platform');
+			const adNetwork = platform === 'google_ads' ? 'Google Ads' : platform === 'linkedin_ads' ? 'LinkedIn Ads' : '';
+			const label = adNetwork || (DIRECT.find((d) => d.id === platform)?.label ?? 'Your account');
+			if (result === 'connected') toast.success(adNetwork ? `${label} connected. John can run ads there now.` : `${label} connected. John can post there now.`);
 			else toast.error(`Could not connect. ${url.searchParams.get('reason') ?? 'Please try again.'}`);
 			for (const key of ['social', 'platform', 'reason']) url.searchParams.delete(key);
 			window.history.replaceState(null, '', url.toString());

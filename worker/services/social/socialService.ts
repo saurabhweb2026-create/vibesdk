@@ -4,9 +4,16 @@ import { seal, sign, unseal } from '../meta/metaGraph';
 
 export type SocialPlatform = 'linkedin' | 'threads' | 'youtube' | 'gbp';
 export const SOCIAL_PLATFORMS: readonly SocialPlatform[] = ['linkedin', 'threads', 'youtube', 'gbp'];
+/** Ad accounts John runs paid campaigns in. They sign in the same way but are never posted to. */
+export type AdNetwork = 'google_ads' | 'linkedin_ads';
+export const AD_NETWORKS: readonly AdNetwork[] = ['google_ads', 'linkedin_ads'];
+export type ConnectPlatform = SocialPlatform | AdNetwork;
+export const CONNECT_PLATFORMS: readonly ConnectPlatform[] = [...SOCIAL_PLATFORMS, ...AD_NETWORKS];
+const isGoogle = (p: ConnectPlatform): boolean => p === 'youtube' || p === 'gbp' || p === 'google_ads';
+const isLinkedIn = (p: ConnectPlatform): boolean => p === 'linkedin' || p === 'linkedin_ads';
 
 export interface SocialAccount {
-	platform: SocialPlatform;
+	platform: ConnectPlatform;
 	/** Who or where posts go: the LinkedIn member, Threads profile, YouTube channel or Google listing. */
 	name: string;
 	connectedAt: number;
@@ -14,7 +21,7 @@ export interface SocialAccount {
 
 export interface SocialStatus {
 	/** Platforms the platform owner has set up keys for, so owners can connect them. */
-	available: SocialPlatform[];
+	available: ConnectPlatform[];
 	accounts: SocialAccount[];
 }
 
@@ -52,9 +59,9 @@ interface Secrets {
 
 const secrets = (env: Env): Secrets => env as unknown as Secrets;
 
-function configured(env: Env, platform: SocialPlatform): boolean {
+function configured(env: Env, platform: ConnectPlatform): boolean {
 	const s = secrets(env);
-	if (platform === 'linkedin') return Boolean(s.LINKEDIN_CLIENT_ID && s.LINKEDIN_CLIENT_SECRET);
+	if (isLinkedIn(platform)) return Boolean(s.LINKEDIN_CLIENT_ID && s.LINKEDIN_CLIENT_SECRET);
 	if (platform === 'threads') return Boolean(s.THREADS_APP_ID && s.THREADS_APP_SECRET);
 	return Boolean(s.GOOGLE_CLIENT_ID && s.GOOGLE_CLIENT_SECRET);
 }
@@ -75,26 +82,30 @@ async function ensureTables(env: Env): Promise<void> {
 	tablesReady = true;
 }
 
-const callback = (env: Env, platform: SocialPlatform): string => `https://${env.CUSTOM_DOMAIN}/api/social/callback/${platform === 'youtube' || platform === 'gbp' ? 'google' : platform}`;
+const callback = (env: Env, platform: ConnectPlatform): string =>
+	`https://${env.CUSTOM_DOMAIN}/api/social/callback/${isGoogle(platform) ? 'google' : isLinkedIn(platform) ? 'linkedin' : platform}`;
 
-const GOOGLE_SCOPES: Record<'youtube' | 'gbp', string[]> = {
+const GOOGLE_SCOPES: Record<'youtube' | 'gbp' | 'google_ads', string[]> = {
 	youtube: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'],
 	gbp: ['https://www.googleapis.com/auth/business.manage'],
+	google_ads: ['https://www.googleapis.com/auth/adwords'],
 };
 
+export const GOOGLE_ADS_API = 'https://googleads.googleapis.com/v26';
+
 /** The page an owner is sent to so they can allow AlwaysBro to post for them. */
-export async function connectUrl(env: Env, userId: string, platform: SocialPlatform): Promise<string> {
+export async function connectUrl(env: Env, userId: string, platform: ConnectPlatform): Promise<string> {
 	if (!configured(env, platform)) throw new Error('This platform is not set up on AlwaysBro yet');
 	const stamp = `${userId}.${Date.now()}.${platform}`;
 	const state = `${stamp}.${await sign(env, stamp)}`;
 	const s = secrets(env);
-	if (platform === 'linkedin') {
+	if (isLinkedIn(platform)) {
 		const url = new URL('https://www.linkedin.com/oauth/v2/authorization');
 		url.searchParams.set('response_type', 'code');
 		url.searchParams.set('client_id', s.LINKEDIN_CLIENT_ID as string);
 		url.searchParams.set('redirect_uri', callback(env, platform));
 		url.searchParams.set('state', state);
-		url.searchParams.set('scope', 'openid profile w_member_social');
+		url.searchParams.set('scope', platform === 'linkedin_ads' ? 'r_ads rw_ads r_ads_reporting' : 'openid profile w_member_social');
 		return url.toString();
 	}
 	if (platform === 'threads') {
@@ -110,7 +121,7 @@ export async function connectUrl(env: Env, userId: string, platform: SocialPlatf
 	url.searchParams.set('client_id', s.GOOGLE_CLIENT_ID as string);
 	url.searchParams.set('redirect_uri', callback(env, platform));
 	url.searchParams.set('response_type', 'code');
-	url.searchParams.set('scope', GOOGLE_SCOPES[platform].join(' '));
+	url.searchParams.set('scope', GOOGLE_SCOPES[platform as keyof typeof GOOGLE_SCOPES].join(' '));
 	url.searchParams.set('access_type', 'offline');
 	url.searchParams.set('prompt', 'consent');
 	url.searchParams.set('include_granted_scopes', 'true');
@@ -143,7 +154,7 @@ interface Saved {
 	target?: string;
 }
 
-async function save(env: Env, userId: string, platform: SocialPlatform, s: Saved): Promise<void> {
+async function save(env: Env, userId: string, platform: ConnectPlatform, s: Saved): Promise<void> {
 	await ensureTables(env);
 	await env.DB.prepare(
 		`INSERT INTO social_accounts (user_id, platform, account_id, name, token, refresh, expires_at, target, connected_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
@@ -164,18 +175,18 @@ async function googleToken(env: Env, body: Record<string, string>): Promise<{ ac
 }
 
 /** Finishes a sign-in from the platform's redirect. Returns the platform that was connected. */
-export async function completeConnect(env: Env, route: string, code: string, state: string): Promise<SocialPlatform> {
+export async function completeConnect(env: Env, route: string, code: string, state: string): Promise<ConnectPlatform> {
 	const parts = state.split('.');
 	if (parts.length !== 4) throw new Error('Invalid sign-in state');
 	const [userId, issued, platformRaw, signature] = parts;
 	if (signature !== (await sign(env, `${userId}.${issued}.${platformRaw}`))) throw new Error('Invalid sign-in state');
 	if (Date.now() - Number(issued) > 15 * 60 * 1000) throw new Error('The sign-in took too long. Please try again.');
-	const platform = SOCIAL_PLATFORMS.find((p) => p === platformRaw);
+	const platform = CONNECT_PLATFORMS.find((p) => p === platformRaw);
 	if (!platform) throw new Error('Unknown platform');
-	if ((route === 'google') !== (platform === 'youtube' || platform === 'gbp')) throw new Error('Invalid sign-in state');
+	if ((route === 'google') !== isGoogle(platform) || (route === 'linkedin') !== isLinkedIn(platform)) throw new Error('Invalid sign-in state');
 	const s = secrets(env);
 
-	if (platform === 'linkedin') {
+	if (isLinkedIn(platform)) {
 		const token = await json<{ access_token: string; expires_in: number; refresh_token?: string }>(
 			await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
 				method: 'POST',
@@ -184,6 +195,11 @@ export async function completeConnect(env: Env, route: string, code: string, sta
 			}),
 			'LinkedIn',
 		);
+		if (platform === 'linkedin_ads') {
+			const account = await firstLinkedInAdAccount(token.access_token);
+			await save(env, userId, platform, { accountId: account.id, name: account.name, token: token.access_token, refresh: token.refresh_token, expiresIn: token.expires_in, target: account.currency });
+			return platform;
+		}
 		const me = await json<{ sub: string; name?: string }>(await fetch('https://api.linkedin.com/v2/userinfo', { headers: { authorization: `Bearer ${token.access_token}` } }), 'LinkedIn');
 		await save(env, userId, platform, { accountId: me.sub, name: me.name ?? 'LinkedIn profile', token: token.access_token, refresh: token.refresh_token, expiresIn: token.expires_in });
 		return platform;
@@ -210,6 +226,12 @@ export async function completeConnect(env: Env, route: string, code: string, sta
 
 	const token = await googleToken(env, { grant_type: 'authorization_code', code, redirect_uri: callback(env, platform) });
 	const auth = { authorization: `Bearer ${token.access_token}` };
+	if (platform === 'google_ads') {
+		const account = await firstGoogleAdsAccount(token.access_token);
+		// target holds the manager the account is reached through (or itself) and its currency.
+		await save(env, userId, platform, { accountId: account.id, name: account.name, token: token.access_token, refresh: token.refresh_token, expiresIn: token.expires_in, target: `${account.login}|${account.currency}` });
+		return platform;
+	}
 	if (platform === 'youtube') {
 		const channels = await json<{ items?: Array<{ id: string; snippet?: { title?: string } }> }>(await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: auth }), 'YouTube');
 		const channel = channels.items?.[0];
@@ -241,14 +263,14 @@ export async function completeConnect(env: Env, route: string, code: string, sta
 
 export async function getSocialStatus(env: Env, userId: string): Promise<SocialStatus> {
 	await ensureTables(env);
-	const rows = await env.DB.prepare('SELECT platform, name, connected_at FROM social_accounts WHERE user_id = ?1').bind(userId).all<{ platform: SocialPlatform; name: string; connected_at: number }>();
+	const rows = await env.DB.prepare('SELECT platform, name, connected_at FROM social_accounts WHERE user_id = ?1').bind(userId).all<{ platform: ConnectPlatform; name: string; connected_at: number }>();
 	return {
-		available: SOCIAL_PLATFORMS.filter((p) => configured(env, p)),
+		available: CONNECT_PLATFORMS.filter((p) => configured(env, p)),
 		accounts: rows.results.map((r) => ({ platform: r.platform, name: r.name, connectedAt: r.connected_at })),
 	};
 }
 
-export async function disconnectSocial(env: Env, userId: string, platform: SocialPlatform): Promise<void> {
+export async function disconnectSocial(env: Env, userId: string, platform: ConnectPlatform): Promise<void> {
 	await ensureTables(env);
 	await env.DB.prepare('DELETE FROM social_accounts WHERE user_id = ?1 AND platform = ?2').bind(userId, platform).run();
 }
@@ -262,14 +284,14 @@ interface AccountRow {
 }
 
 /** A working token for the account, refreshed when it is about to run out. */
-async function access(env: Env, userId: string, platform: SocialPlatform): Promise<{ token: string; account: string; target: string }> {
+export async function access(env: Env, userId: string, platform: ConnectPlatform): Promise<{ token: string; account: string; target: string }> {
 	await ensureTables(env);
 	const row = await env.DB.prepare('SELECT account_id, token, refresh, expires_at, target FROM social_accounts WHERE user_id = ?1 AND platform = ?2').bind(userId, platform).first<AccountRow>();
 	if (!row) throw new Error('Connect this account first');
 	let token = await unseal(env, row.token);
 	const soon = row.expires_at !== null && row.expires_at < Date.now() + 5 * 60 * 1000;
 	if (soon) {
-		if (platform === 'youtube' || platform === 'gbp') {
+		if (isGoogle(platform)) {
 			if (!row.refresh) throw new Error('Google sign-in ran out. Connect again.');
 			const fresh = await googleToken(env, { grant_type: 'refresh_token', refresh_token: await unseal(env, row.refresh) });
 			token = fresh.access_token;
@@ -282,6 +304,21 @@ async function access(env: Env, userId: string, platform: SocialPlatform): Promi
 			if (!fresh) throw new Error('Threads sign-in ran out. Connect again.');
 			token = fresh.access_token;
 			await env.DB.prepare('UPDATE social_accounts SET token = ?3, expires_at = ?4 WHERE user_id = ?1 AND platform = ?2').bind(userId, platform, await seal(env, token), Date.now() + fresh.expires_in * 1000).run();
+		} else if (row.refresh) {
+			const s = secrets(env);
+			const fresh = await json<{ access_token: string; expires_in: number; refresh_token?: string }>(
+				await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+					method: 'POST',
+					headers: { 'content-type': 'application/x-www-form-urlencoded' },
+					body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: await unseal(env, row.refresh), client_id: s.LINKEDIN_CLIENT_ID as string, client_secret: s.LINKEDIN_CLIENT_SECRET as string }),
+				}),
+				'LinkedIn',
+			).catch(() => null);
+			if (!fresh) throw new Error('LinkedIn sign-in ran out. Connect again.');
+			token = fresh.access_token;
+			await env.DB.prepare('UPDATE social_accounts SET token = ?3, expires_at = ?4, refresh = COALESCE(?5, refresh) WHERE user_id = ?1 AND platform = ?2')
+				.bind(userId, platform, await seal(env, token), Date.now() + fresh.expires_in * 1000, fresh.refresh_token ? await seal(env, fresh.refresh_token) : null)
+				.run();
 		} else {
 			throw new Error('LinkedIn sign-in ran out after 60 days. Connect again.');
 		}
@@ -289,8 +326,69 @@ async function access(env: Env, userId: string, platform: SocialPlatform): Promi
 	return { token, account: row.account_id, target: row.target ?? '' };
 }
 
+interface AdAccountChoice {
+	id: string;
+	name: string;
+	currency: string;
+	/** For Google: the account the calls are made through (a manager, or the account itself). */
+	login: string;
+}
+
+export function googleAdsHeaders(token: string, login: string): Record<string, string> {
+	return { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'login-customer-id': login };
+}
+
+async function gaql<T>(token: string, login: string, customer: string, query: string): Promise<T[]> {
+	const res = await json<{ results?: T[] }>(
+		await fetch(`${GOOGLE_ADS_API}/customers/${customer}/googleAds:search`, { method: 'POST', headers: googleAdsHeaders(token, login), body: JSON.stringify({ query }) }),
+		'Google Ads',
+	);
+	return res.results ?? [];
+}
+
+/** The first ad account that can run ads: one the person opened directly, or a client under their manager account. */
+async function firstGoogleAdsAccount(token: string): Promise<AdAccountChoice> {
+	const list = await json<{ resourceNames?: string[] }>(
+		await fetch(`${GOOGLE_ADS_API}/customers:listAccessibleCustomers`, { headers: { authorization: `Bearer ${token}` } }),
+		'Google Ads',
+	);
+	const ids = (list.resourceNames ?? []).map((r) => r.split('/')[1]).filter(Boolean);
+	if (ids.length === 0) throw new Error('This Google account has no Google Ads account. Open ads.google.com once, add billing, then connect again.');
+	type Row = { customer?: { id?: string; descriptiveName?: string; manager?: boolean; currencyCode?: string; testAccount?: boolean } };
+	const managers: string[] = [];
+	for (const id of ids.slice(0, 10)) {
+		const [row] = await gaql<Row>(token, id, id, 'SELECT customer.id, customer.descriptive_name, customer.manager, customer.currency_code FROM customer').catch(() => [] as Row[]);
+		if (!row?.customer) continue;
+		if (row.customer.manager) managers.push(id);
+		else return { id, name: row.customer.descriptiveName || `Google Ads ${id}`, currency: row.customer.currencyCode || 'INR', login: id };
+	}
+	type ClientRow = { customerClient?: { id?: string; descriptiveName?: string; currencyCode?: string } };
+	for (const manager of managers) {
+		const [row] = await gaql<ClientRow>(
+			token,
+			manager,
+			manager,
+			"SELECT customer_client.id, customer_client.descriptive_name, customer_client.currency_code FROM customer_client WHERE customer_client.manager = false AND customer_client.status = 'ENABLED' LIMIT 1",
+		).catch(() => [] as ClientRow[]);
+		const client = row?.customerClient;
+		if (client?.id) return { id: String(client.id), name: client.descriptiveName || `Google Ads ${client.id}`, currency: client.currencyCode || 'INR', login: manager };
+	}
+	throw new Error('Your Google account only has a manager account. Create an ad account under it in Google Ads, add billing, then connect again.');
+}
+
+/** The first LinkedIn ad account the person can run campaigns in. */
+async function firstLinkedInAdAccount(token: string): Promise<AdAccountChoice> {
+	const headers = { authorization: `Bearer ${token}`, 'LinkedIn-Version': linkedinVersion(), 'X-Restli-Protocol-Version': '2.0.0' };
+	const users = await json<{ elements?: Array<{ account: string; role: string }> }>(await fetch('https://api.linkedin.com/rest/adAccountUsers?q=authenticatedUser', { headers }), 'LinkedIn');
+	const usable = (users.elements ?? []).find((u) => ['ACCOUNT_BILLING_ADMIN', 'ACCOUNT_MANAGER', 'CAMPAIGN_MANAGER'].includes(u.role));
+	if (!usable) throw new Error('No LinkedIn ad account you can manage. Open Campaign Manager on LinkedIn, create an ad account with billing, then connect again.');
+	const id = usable.account.split(':').pop() as string;
+	const account = await json<{ name?: string; currency?: string }>(await fetch(`https://api.linkedin.com/rest/adAccounts/${id}`, { headers }), 'LinkedIn');
+	return { id, name: account.name || `LinkedIn ads ${id}`, currency: account.currency || 'INR', login: id };
+}
+
 /** LinkedIn's API version: a month that is out and still supported. */
-function linkedinVersion(): string {
+export function linkedinVersion(): string {
 	const d = new Date();
 	d.setUTCMonth(d.getUTCMonth() - 2);
 	return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`;

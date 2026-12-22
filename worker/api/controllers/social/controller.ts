@@ -9,11 +9,27 @@ import { ownerFileUrl, storeOwnerFile } from '../../../services/troop/ownerMedia
 import { fromB64 } from '../../../services/meta/metaGraph';
 import { writePlatformCaptions, type PlatformCaptions } from '../../../services/social/captions';
 import {
+	AD_KINDS,
+	channelVideos,
+	launchNetworkAd,
+	listNetworkAds,
+	networkAdResults,
+	setNetworkAdRunning,
+	writeAdCopy,
+	type AdCopy,
+	type AdKind,
+	type AdResults,
+	type ChannelVideo,
+	type NetworkAdRow,
+} from '../../../services/social/adsService';
+import {
+	CONNECT_PLATFORMS,
 	SOCIAL_PLATFORMS,
 	connectUrl,
 	disconnectSocial,
 	getSocialStatus,
 	publishSocial,
+	type ConnectPlatform,
 	type SocialPlatform,
 	type SocialPostRow,
 	type SocialStatus,
@@ -24,6 +40,9 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const DAILY_POSTS = 40;
 const DAILY_CAPTIONS = 60;
 const DAILY_MEDIA = 60;
+const DAILY_AD_COPY = 40;
+const DAILY_AD_LAUNCHES = 10;
+const LOGO_DATA_URL = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/;
 
 interface PostBody {
 	appId?: string;
@@ -36,6 +55,19 @@ interface PostBody {
 }
 
 const isPlatform = (value: string): value is SocialPlatform => SOCIAL_PLATFORMS.some((p) => p === value);
+const isConnectable = (value: string): value is ConnectPlatform => CONNECT_PLATFORMS.some((p) => p === value);
+const isAdKind = (value: string): value is AdKind => AD_KINDS.some((k) => k === value);
+const textList = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter(Boolean) : []);
+
+interface AdLaunchBody {
+	appId?: string;
+	kind?: string;
+	copy?: Partial<Record<keyof AdCopy, unknown>>;
+	dailyBudget?: number;
+	days?: number;
+	youtubeVideoId?: string;
+	logo?: string;
+}
 
 /** Keeps the picture at a lasting public address, which share buttons and Threads and Google need. */
 async function storeImage(env: Env, dataUrl: string): Promise<string> {
@@ -66,7 +98,7 @@ export class SocialController extends BaseController {
 	static async connect(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ url: string }>>> {
 		return this.handle(async () => {
 			const platform = String(context.pathParams?.platform ?? '');
-			if (!isPlatform(platform)) throw new Error('Unknown platform');
+			if (!isConnectable(platform)) throw new Error('Unknown platform');
 			return { url: await connectUrl(env, context.user!.id, platform) };
 		}, 'Could not start the sign-in');
 	}
@@ -74,7 +106,7 @@ export class SocialController extends BaseController {
 	static async remove(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ok: boolean }>>> {
 		return this.handle(async () => {
 			const platform = String(context.pathParams?.platform ?? '');
-			if (!isPlatform(platform)) throw new Error('Unknown platform');
+			if (!isConnectable(platform)) throw new Error('Unknown platform');
 			await disconnectSocial(env, context.user!.id, platform);
 			return { ok: true };
 		}, 'Could not disconnect');
@@ -152,5 +184,71 @@ export class SocialController extends BaseController {
 			);
 			return { posts };
 		}, 'Could not post');
+	}
+
+	static async ads(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ads: NetworkAdRow[] }>>> {
+		return this.handle(async () => ({ ads: await listNetworkAds(env, context.user!.id) }), 'Could not load your ads');
+	}
+
+	static async youtubeVideos(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ videos: ChannelVideo[] }>>> {
+		return this.handle(async () => ({ videos: await channelVideos(env, context.user!.id) }), 'Could not load your YouTube videos');
+	}
+
+	static async writeAd(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ copy: AdCopy; link: string }>>> {
+		return this.handle(async () => {
+			const user = context.user!;
+			const body = (await request.json()) as { appId?: string; kind?: string; goal?: string };
+			const site = await getOwnedSite(env, user.id, String(body.appId ?? ''));
+			if (!site) throw new Error('Website not found');
+			const kind = String(body.kind ?? '');
+			if (!isAdKind(kind)) throw new Error('Unknown kind of ad');
+			if (!(await takeUsage(env, `ad-copy:${user.id}`, DAILY_AD_COPY))) throw new Error('John has written a lot of ads today. Try again tomorrow.');
+			const [copy, link] = await Promise.all([writeAdCopy(env, site, await getBrand(env, user.id, site.id), kind, String(body.goal ?? '')), siteLink(env, user.id, site.id).catch(() => '')]);
+			return { copy, link };
+		}, 'Could not write the ad');
+	}
+
+	static async launchAd(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ad: NetworkAdRow }>>> {
+		return this.handle(async () => {
+			const user = context.user!;
+			if (!(await canUseTroop(env, user.id, 'louie'))) throw new Error('John is part of the John or Pro plan');
+			const body = (await request.json()) as AdLaunchBody;
+			const appId = String(body.appId ?? '');
+			const site = await getOwnedSite(env, user.id, appId);
+			if (!site) throw new Error('Website not found');
+			const kind = String(body.kind ?? '');
+			if (!isAdKind(kind)) throw new Error('Unknown kind of ad');
+			if (!(await takeUsage(env, `ad-launch:${user.id}`, DAILY_AD_LAUNCHES))) throw new Error('You have started a lot of ads today. Try again tomorrow.');
+			const finalUrl = await siteLink(env, user.id, appId);
+			const logo = typeof body.logo === 'string' ? LOGO_DATA_URL.exec(body.logo) : null;
+			const ad = await launchNetworkAd(env, user.id, {
+				kind,
+				appId,
+				finalUrl,
+				copy: {
+					headlines: textList(body.copy?.headlines),
+					longHeadline: typeof body.copy?.longHeadline === 'string' ? body.copy.longHeadline.trim() : '',
+					descriptions: textList(body.copy?.descriptions),
+					keywords: textList(body.copy?.keywords),
+				},
+				dailyBudget: Number(body.dailyBudget),
+				days: Number(body.days),
+				youtubeVideoId: typeof body.youtubeVideoId === 'string' ? body.youtubeVideoId : undefined,
+				logoBase64: logo ? logo[2] : undefined,
+				businessName: site.title,
+			});
+			return { ad };
+		}, 'Could not start the ad');
+	}
+
+	static async setAdRunning(request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<{ ad: NetworkAdRow }>>> {
+		return this.handle(async () => {
+			const body = (await request.json()) as { running?: boolean };
+			return { ad: await setNetworkAdRunning(env, context.user!.id, String(context.pathParams?.id ?? ''), body.running === true) };
+		}, 'Could not change the ad');
+	}
+
+	static async adResults(_request: Request, env: Env, _ctx: ExecutionContext, context: RouteContext): Promise<ControllerResponse<ApiResponse<AdResults>>> {
+		return this.handle(() => networkAdResults(env, context.user!.id, String(context.pathParams?.id ?? '')), 'Could not load the results');
 	}
 }

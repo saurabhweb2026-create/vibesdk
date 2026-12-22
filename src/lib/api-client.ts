@@ -1544,11 +1544,11 @@ class ApiClient {
 		return this.request<SocialStatus>('/api/social/status');
 	}
 
-	async connectSocial(platform: SocialPlatform): Promise<ApiResponse<{ url: string }>> {
+	async connectSocial(platform: ConnectPlatform): Promise<ApiResponse<{ url: string }>> {
 		return this.request<{ url: string }>(`/api/social/connect/${platform}`);
 	}
 
-	async disconnectSocial(platform: SocialPlatform): Promise<ApiResponse<{ ok: boolean }>> {
+	async disconnectSocial(platform: ConnectPlatform): Promise<ApiResponse<{ ok: boolean }>> {
 		return this.request<{ ok: boolean }>(`/api/social/connection/${platform}`, { method: 'DELETE' });
 	}
 
@@ -1563,6 +1563,30 @@ class ApiClient {
 
 	async postSocial(body: SocialPostRequest): Promise<ApiResponse<{ posts: SocialPostRow[] }>> {
 		return this.request<{ posts: SocialPostRow[] }>('/api/social/post', { method: 'POST', body });
+	}
+
+	async getNetworkAds(): Promise<ApiResponse<{ ads: NetworkAdRow[] }>> {
+		return this.request<{ ads: NetworkAdRow[] }>('/api/social/ads');
+	}
+
+	async getYouTubeVideos(): Promise<ApiResponse<{ videos: ChannelVideo[] }>> {
+		return this.request<{ videos: ChannelVideo[] }>('/api/social/youtube-videos');
+	}
+
+	async writeNetworkAd(appId: string, kind: AdKind, goal: string): Promise<ApiResponse<{ copy: AdCopy; link: string }>> {
+		return this.request<{ copy: AdCopy; link: string }>('/api/social/ads/write', { method: 'POST', body: { appId, kind, goal } });
+	}
+
+	async launchNetworkAd(body: NetworkAdRequest): Promise<ApiResponse<{ ad: NetworkAdRow }>> {
+		return this.request<{ ad: NetworkAdRow }>('/api/social/ads', { method: 'POST', body });
+	}
+
+	async setNetworkAdRunning(id: string, running: boolean): Promise<ApiResponse<{ ad: NetworkAdRow }>> {
+		return this.request<{ ad: NetworkAdRow }>(`/api/social/ads/${encodeURIComponent(id)}/running`, { method: 'POST', body: { running } });
+	}
+
+	async getNetworkAdResults(id: string): Promise<ApiResponse<AdResults>> {
+		return this.request<AdResults>(`/api/social/ads/${encodeURIComponent(id)}/results`);
 	}
 
 	async postToMeta(body: MetaPostRequest): Promise<ApiResponse<{ post: MetaPostRow }>> {
@@ -2152,7 +2176,27 @@ export type PlanItem = {
 };
 export type PlanData = { brand: PlanBrand | null; items: PlanItem[]; siteLink: string };
 export type SocialPlatform = 'linkedin' | 'threads' | 'youtube' | 'gbp';
-export type SocialStatus = { available: SocialPlatform[]; accounts: Array<{ platform: SocialPlatform; name: string; connectedAt: number }> };
+export type AdNetwork = 'google_ads' | 'linkedin_ads';
+export type ConnectPlatform = SocialPlatform | AdNetwork;
+export type SocialStatus = { available: ConnectPlatform[]; accounts: Array<{ platform: ConnectPlatform; name: string; connectedAt: number }> };
+export type AdKind = 'google_search' | 'youtube' | 'linkedin';
+export type AdCopy = { headlines: string[]; longHeadline: string; descriptions: string[]; keywords: string[] };
+export type NetworkAdRequest = { appId: string; kind: AdKind; copy: AdCopy; dailyBudget: number; days: number; youtubeVideoId?: string; logo?: string };
+export type NetworkAdRow = {
+	id: string;
+	appId: string;
+	kind: AdKind;
+	title: string;
+	dailyBudget: number;
+	currency: string;
+	days: number;
+	status: 'active' | 'paused' | 'failed';
+	campaign: string | null;
+	error: string | null;
+	createdAt: number;
+};
+export type AdResults = { impressions: number; clicks: number; spent: number };
+export type ChannelVideo = { id: string; title: string; thumbnail: string };
 export type CaptionPlatform = 'linkedin' | 'x' | 'threads' | 'pinterest' | 'whatsapp' | 'telegram' | 'youtube' | 'google';
 export type PlatformCaptions = { captions: Record<CaptionPlatform, string>; youtubeTitle: string };
 export type SocialPostRequest = { appId: string; platforms: SocialPlatform[]; texts: Partial<Record<SocialPlatform, string>>; image?: string; videoId?: string; title?: string };
