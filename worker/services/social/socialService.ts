@@ -439,3 +439,24 @@ export async function publishSocial(env: Env, userId: string, appId: string, inp
 		.run();
 	return row;
 }
+
+/** Reads Meta's signed_request, checking it was signed with the Threads app secret. Returns the Threads user id. */
+async function threadsUserFrom(env: Env, signedRequest: string): Promise<string | null> {
+	const secret = secrets(env).THREADS_APP_SECRET;
+	const [sig, payload] = signedRequest.split('.');
+	if (!secret || !sig || !payload) return null;
+	const fromUrl = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+	const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+	if (!(await crypto.subtle.verify('HMAC', key, fromUrl(sig), new TextEncoder().encode(payload)))) return null;
+	const data = JSON.parse(new TextDecoder().decode(fromUrl(payload))) as { user_id?: string | number };
+	return data.user_id ? String(data.user_id) : null;
+}
+
+/** Threads tells us someone removed AlwaysBro, or asked for their data to be deleted: forget their Threads connection. */
+export async function forgetThreadsUser(env: Env, signedRequest: string): Promise<string | null> {
+	const threadsId = await threadsUserFrom(env, signedRequest);
+	if (!threadsId) return null;
+	await ensureTables(env);
+	await env.DB.prepare("DELETE FROM social_accounts WHERE platform = 'threads' AND account_id = ?1").bind(threadsId).run();
+	return threadsId;
+}

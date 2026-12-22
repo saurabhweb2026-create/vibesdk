@@ -1,9 +1,9 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { AppEnv } from '../../types/appenv';
 import { TroopController } from '../controllers/troop/controller';
 import { DomainController } from '../controllers/domains/controller';
 import { SocialController } from '../controllers/social/controller';
-import { completeConnect as completeSocialConnect } from '../../services/social/socialService';
+import { completeConnect as completeSocialConnect, forgetThreadsUser } from '../../services/social/socialService';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
 import { readOwnerFile } from '../../services/troop/ownerMedia';
@@ -85,6 +85,17 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 		const query = reason ? `social=error&reason=${encodeURIComponent(reason)}` : `social=connected&platform=${platform}`;
 		return c.redirect(`/john?${query}`);
 	});
+	// Threads calls these when someone removes AlwaysBro or asks for their data to be deleted.
+	const threadsForget = async (c: Context<AppEnv>) => {
+		const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+		const forgotten = await forgetThreadsUser(c.env, String(form.signed_request ?? ''));
+		if (!forgotten) return c.json({ error: 'Invalid request' }, 400);
+		const code = crypto.randomUUID();
+		return c.json({ url: `https://${c.env.CUSTOM_DOMAIN}/api/social/threads/deletion?code=${code}`, confirmation_code: code });
+	};
+	app.post('/api/social/threads/deauthorize', setAuthLevel(AuthConfig.public), threadsForget);
+	app.post('/api/social/threads/delete', setAuthLevel(AuthConfig.public), threadsForget);
+	app.get('/api/social/threads/deletion', setAuthLevel(AuthConfig.public), (c) => c.text('Your Threads connection and its tokens have been deleted from AlwaysBro.'));
 	// Meta redirects the browser here after sign-in; the signed state proves who started it.
 	app.get('/api/meta/callback', setAuthLevel(AuthConfig.public), async (c) => {
 		const code = c.req.query('code');
