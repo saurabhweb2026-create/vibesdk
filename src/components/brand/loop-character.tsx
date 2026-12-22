@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
 /** Teammates with a moving loop in /troop/loops. The rest show their still picture. */
-const LOOPS = new Set(['jack', 'john', 'maria', 'anni', 'leo']);
+const LOOPS = new Set(['jack', 'john', 'maria', 'anni', 'leo', 'rita', 'zoya', 'arjun']);
 
 /** Transparent WebM plays in Chrome, Edge, Firefox and Android. Safari and iOS draw its transparency black, so they keep the still. */
 function canPlayAlphaLoop(): boolean {
