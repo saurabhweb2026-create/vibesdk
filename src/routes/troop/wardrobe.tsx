@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { CheckIcon, CoinsIcon, LockSimpleIcon } from '@phosphor-icons/react';
 import { WavingCharacter } from '@/components/brand/waving-character';
 import { apiClient, type TeamData, type WardrobeItem, type WardrobeSlot } from '@/lib/api-client';
-import { PERSON_AGENT, isMasked, lookOf, syncWorn, type Look, type TroopPerson } from '@/lib/outfits';
+import { PERSON_AGENT, lookOf, setArt, syncWorn, type Look, type TroopPerson } from '@/lib/outfits';
 
 const PEOPLE: Array<{ person: TroopPerson; color: string }> = [
 	{ person: 'jack', color: '#3b82f6' },
@@ -17,17 +17,11 @@ const PEOPLE: Array<{ person: TroopPerson; color: string }> = [
 	{ person: 'arjun', color: '#38bdf8' },
 ];
 
-const SLOTS: Array<{ slot: WardrobeSlot; label: string; none: string }> = [
-	{ slot: 'set', label: 'Full outfits', none: 'Everyday' },
-	{ slot: 'head', label: 'Hats and shades', none: 'Nothing' },
-	{ slot: 'top', label: 'Tops', none: 'Original' },
-	{ slot: 'bottom', label: 'Jeans and trousers', none: 'Original' },
-	{ slot: 'shoes', label: 'Shoes', none: 'Original' },
-];
+const SLOT: WardrobeSlot = 'set';
 
 const isPerson = (value: string | null): value is TroopPerson => PEOPLE.some((p) => p.person === value);
 
-/** Wardrobe: pick a teammate and a clothing type, try items on for free, pay credits to keep them. */
+/** Wardrobe: pick a teammate, try full outfits on for free, pay credits to keep them. */
 export default function WardrobePage() {
 	const [params] = useSearchParams();
 	const [data, setData] = useState<TeamData | null>(null);
@@ -35,8 +29,7 @@ export default function WardrobePage() {
 	const [busy, setBusy] = useState(false);
 	const initialWho = params.get('who');
 	const [who, setWho] = useState<TroopPerson>(isPerson(initialWho) ? initialWho : 'jack');
-	const [slot, setSlot] = useState<WardrobeSlot>(isPerson(initialWho) && !isMasked(initialWho) ? 'set' : 'head');
-	/** Items being tried on, one per slot; these show on the preview but are not yet worn. */
+	/** The outfit being tried on; it shows on the preview but is not yet worn. */
 	const [trying, setTrying] = useState<Partial<Record<WardrobeSlot, string | null>>>({});
 
 	const reload = useCallback(async () => {
@@ -54,10 +47,7 @@ export default function WardrobePage() {
 
 	useEffect(() => {
 		const wanted = data?.items.find((i) => i.id === params.get('item'));
-		if (wanted) {
-			setSlot(wanted.slot);
-			setTrying((t) => ({ ...t, [wanted.slot]: wanted.id }));
-		}
+		if (wanted) setTrying({ [SLOT]: wanted.id });
 	}, [data, params]);
 
 	const member = data?.members.find((m) => m.id === PERSON_AGENT[who]);
@@ -82,9 +72,7 @@ export default function WardrobePage() {
 	const short = data !== null && data.balance < cost;
 	const personColor = PEOPLE.find((p) => p.person === who)?.color ?? '#8bf0c4';
 
-	const masked = isMasked(who);
-	const shownSlots = masked ? SLOTS : SLOTS.filter((s) => s.slot === 'set');
-	const choose = (id: string | null) => setTrying((t) => ({ ...t, [slot]: id }));
+	const choose = (id: string | null) => setTrying({ [SLOT]: id });
 
 	const apply = async () => {
 		if (!member) return;
@@ -103,15 +91,14 @@ export default function WardrobePage() {
 	};
 
 	const label = pending.length === 0 ? 'Try something on' : cost > 0 ? `Buy and wear for ${cost} credits` : `Make ${member?.name ?? ''} wear it`;
-	const slotItems = items.filter((i) => i.slot === slot);
-	const slotInfo = SLOTS.find((s) => s.slot === slot) ?? SLOTS[0];
-	const current = slot in trying ? trying[slot] ?? null : worn[slot] ?? null;
+	const outfits = items.filter((i) => i.slot === SLOT);
+	const current = SLOT in trying ? trying[SLOT] ?? null : worn[SLOT] ?? null;
 
 	return (
 		<div data-mode="dark" className="mx-3 my-5 max-w-5xl rounded-[2rem] bg-[#0b0b0d] px-5 py-10 text-white sm:mx-auto sm:my-8 sm:px-10">
 			<title>Wardrobe - AlwaysBro</title>
 			<h1 className="text-future-bright text-4xl font-medium tracking-[-0.02em]">Wardrobe</h1>
-			<p className="mt-1 text-sm text-white/60">Mix tops, jeans, shoes and hats. Try everything for free and pay credits only for what you keep.</p>
+			<p className="mt-1 text-sm text-white/60">Dress your team in full outfits. Try them on for free and pay credits only for what you keep.</p>
 			{error && <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm">{error}</div>}
 			{data && member && (
 				<>
@@ -126,7 +113,6 @@ export default function WardrobePage() {
 									onClick={() => {
 										setWho(p.person);
 										setTrying({});
-										if (!isMasked(p.person)) setSlot('set');
 									}}
 									className="font-label rounded-full border px-4 py-1.5 text-[11px] transition-colors"
 									style={{ borderColor: active ? p.color : 'rgba(255,255,255,0.15)', background: active ? `${p.color}26` : 'transparent' }}
@@ -146,7 +132,7 @@ export default function WardrobePage() {
 							className="flex min-h-[26rem] flex-col items-center justify-end rounded-3xl border border-white/10 px-6 pt-8 pb-6"
 							style={{ background: `radial-gradient(circle at 50% 35%, ${personColor}33, transparent 65%), rgba(255,255,255,0.03)` }}
 						>
-							<WavingCharacter person={who} color={personColor} look={previewLook} className="h-80" />
+							<WavingCharacter person={who} color={personColor} look={previewLook} className="h-80" moving />
 							<button
 								type="button"
 								disabled={busy || pending.length === 0 || short || !data.canCustomize}
@@ -164,25 +150,13 @@ export default function WardrobePage() {
 						</div>
 
 						<div>
-							<div className="flex flex-wrap gap-2">
-								{shownSlots.map((s) => (
-									<button
-										key={s.slot}
-										type="button"
-										onClick={() => setSlot(s.slot)}
-										className="font-label rounded-full border px-3.5 py-1.5 text-[11px] transition-colors"
-										style={{ borderColor: slot === s.slot ? '#8bf0c4' : 'rgba(255,255,255,0.15)', background: slot === s.slot ? 'rgba(139,240,196,0.12)' : 'transparent' }}
-									>
-										{s.label}
-									</button>
-								))}
-							</div>
-							<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-								{[null, ...slotItems].map((t) => {
+							<div className="font-label text-[11px] tracking-[0.14em] text-white/60">FULL OUTFITS</div>
+							<div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+								{[null, ...outfits].map((t) => {
 									const id = t?.id ?? null;
 									const have = t === null || data.owned.includes(t.id);
 									const active = current === id;
-									const on = (worn[slot] ?? null) === id;
+									const on = (worn[SLOT] ?? null) === id;
 									const color = t?.color ?? '#8bf0c4';
 									return (
 										<button
@@ -192,8 +166,14 @@ export default function WardrobePage() {
 											className="relative flex flex-col items-start rounded-2xl border p-4 text-left transition-transform hover:-translate-y-0.5"
 											style={{ borderColor: active ? color : 'rgba(255,255,255,0.12)', background: active ? `${color}1f` : 'rgba(255,255,255,0.03)' }}
 										>
-											<span className="size-9 rounded-full" style={{ background: t ? `radial-gradient(circle at 30% 30%, #fff8, ${color})` : 'rgba(255,255,255,0.12)' }} />
-											<span className="mt-3 text-sm font-medium">{t?.name ?? slotInfo.none}</span>
+											<img
+												src={`/troop/${who}${setArt(t ? { [SLOT]: { id: t.id, color: t.color } } : {})}-wave.webp`}
+												alt=""
+												draggable={false}
+												loading="lazy"
+												className="h-24 w-auto self-center"
+											/>
+											<span className="mt-3 text-sm font-medium">{t?.name ?? 'Everyday'}</span>
 											<span className="font-label mt-1 text-[10px] text-white/50">{on ? 'Wearing' : have ? 'Owned' : `${t.price} credits`}</span>
 											{on ? (
 												<CheckIcon className="absolute right-3 top-3 size-4 text-[#8bf0c4]" weight="bold" />
@@ -205,9 +185,7 @@ export default function WardrobePage() {
 								})}
 							</div>
 							<p className="mt-4 text-[13px] text-white/45">
-								{masked
-									? 'A full outfit replaces tops, jeans and shoes while it is on. Hats and shades only fit the everyday and festive looks.'
-									: `${member.name} changes full outfits. Every outfit you own can be worn by anyone on the team.`}
+								Every outfit you own can be worn by anyone on the team. In the everyday look {member.name} moves on the page.
 							</p>
 						</div>
 					</div>

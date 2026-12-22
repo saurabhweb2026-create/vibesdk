@@ -3,22 +3,22 @@ import { getPurchasedBalance, getUserPlan, trySpendPurchased } from '../credits/
 
 // The AlwaysBro team: each member has a name, outfit, XP and morale. Tables are created on first use.
 
-/** `outfitsOnly` members have no masks for tops, jeans, shoes or hats, so they wear full outfits only. */
-export const AGENTS: Array<{ id: TeamMemberId; defaultName: string; role: string; outfitsOnly?: boolean }> = [
+export const AGENTS: Array<{ id: TeamMemberId; defaultName: string; role: string }> = [
 	{ id: 'caesar', defaultName: 'Jack', role: 'Builds your websites and apps' },
 	{ id: 'louie', defaultName: 'John', role: 'Ads and social media' },
 	{ id: 'jack', defaultName: 'Maria', role: 'Customer support' },
 	{ id: 'anni', defaultName: 'Anni', role: 'WhatsApp customers and ad leads' },
-	{ id: 'leo', defaultName: 'Leo', role: 'Brings old customers back', outfitsOnly: true },
-	{ id: 'rita', defaultName: 'Rita', role: 'Reviews and competitors', outfitsOnly: true },
-	{ id: 'zoya', defaultName: 'Zoya', role: 'Logo and designs', outfitsOnly: true },
-	{ id: 'arjun', defaultName: 'Arjun', role: 'Bills and GST', outfitsOnly: true },
+	{ id: 'leo', defaultName: 'Leo', role: 'Brings old customers back' },
+	{ id: 'rita', defaultName: 'Rita', role: 'Reviews and competitors' },
+	{ id: 'zoya', defaultName: 'Zoya', role: 'Logo and designs' },
+	{ id: 'arjun', defaultName: 'Arjun', role: 'Bills and GST' },
 ];
 
-export const SLOTS = ['set', 'head', 'top', 'bottom', 'shoes'] as const;
+/** The wardrobe sells full outfits only. */
+export const SLOTS = ['set'] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** Wardrobe items. `color` is the tint for top, bottom and shoes, and the accent for the rest. */
+/** Wardrobe items. `color` is the accent shown on the item card. */
 export interface WardrobeItem {
 	id: string;
 	slot: Slot;
@@ -37,26 +37,6 @@ export const WARDROBE: WardrobeItem[] = [
 	item('cowboy', 'set', 'Cowboy wear', 60, '#b45309', 'Ride into the next deadline'),
 	item('formal', 'set', 'Formal wear', 60, '#475569', 'Boardroom ready'),
 	item('party-wear', 'set', 'Party wear', 60, '#c026d3', 'Dressed to celebrate'),
-	item('christmas', 'head', 'Santa hat', 25, '#ef4444', 'Ho ho ho, the whole team in red'),
-	item('party', 'head', 'Party hat', 20, '#a855f7', 'Celebrates every launch'),
-	item('shades', 'head', 'Cool shades', 30, '#38bdf8', 'Too bright a future to look at'),
-	item('crown', 'head', 'Hero crown', 100, '#eab308', 'Employee of the month, every month'),
-	item('top-crimson', 'top', 'Crimson top', 20, '#c8102e', 'Bold and confident'),
-	item('top-royal', 'top', 'Royal blue top', 20, '#2f55d4', 'Sharp for client meetings'),
-	item('top-emerald', 'top', 'Emerald top', 20, '#168a5b', 'Fresh and calm'),
-	item('top-sunset', 'top', 'Sunset top', 20, '#f59e0b', 'Warm like a festival evening'),
-	item('top-violet', 'top', 'Violet top', 20, '#7c3aed', 'Creative energy'),
-	item('top-black', 'top', 'Black top', 20, '#16161a', 'Always in style'),
-	item('jeans-indigo', 'bottom', 'Indigo jeans', 35, '#2b4c8c', 'Classic denim'),
-	item('jeans-black', 'bottom', 'Black jeans', 35, '#1a1a1d', 'Goes with everything'),
-	item('pants-olive', 'bottom', 'Olive cargos', 30, '#6b6b3a', 'Weekend ready'),
-	item('pants-maroon', 'bottom', 'Maroon trousers', 30, '#7a1f3d', 'Evening wear'),
-	item('pants-cream', 'bottom', 'Cream trousers', 30, '#e8e4da', 'Light for summer'),
-	item('shoes-red', 'shoes', 'Red shoes', 20, '#d41c1c', 'Run to the next launch'),
-	item('shoes-white', 'shoes', 'White shoes', 20, '#f2f2f2', 'Fresh out of the box'),
-	item('shoes-brown', 'shoes', 'Brown shoes', 30, '#6b3f21', 'Leather look'),
-	item('shoes-black', 'shoes', 'Black shoes', 30, '#141414', 'Formal and sharp'),
-	item('shoes-gold', 'shoes', 'Gold shoes', 40, '#d4a017', 'Walk like a star'),
 ];
 
 export const BONUS_AMOUNTS = [10, 25, 50];
@@ -150,8 +130,6 @@ export function levelFor(xp: number): number {
 
 export interface TeamMember {
 	id: TeamMemberId;
-	/** Wears full outfits only. */
-	outfitsOnly: boolean;
 	name: string;
 	role: string;
 	/** Item worn in each slot. */
@@ -198,10 +176,9 @@ export async function loadTeam(env: Env, userId: string): Promise<TeamData> {
 		const level = levelFor(xp);
 		return {
 			id: a.id,
-			outfitsOnly: a.outfitsOnly === true,
-			name: row?.name || a.defaultName,
+name: row?.name || a.defaultName,
 			role: a.role,
-			wearing: Object.fromEntries(wear.results.filter((w) => w.agent_id === a.id).map((w) => [w.slot, w.item_id])),
+			wearing: Object.fromEntries(wear.results.filter((w) => w.agent_id === a.id && SLOTS.includes(w.slot)).map((w) => [w.slot, w.item_id])),
 			xp,
 			level,
 			nextLevelXp: LEVEL_XP[level] ?? null,
@@ -253,8 +230,7 @@ export async function buyItem(env: Env, userId: string, itemId: string): Promise
 export async function wearItem(env: Env, userId: string, agentId: string, slot: string, itemId: string | null): Promise<void> {
 	if (!isAgent(agentId)) throw new Error('Unknown team member');
 	if (!SLOTS.some((s) => s === slot)) throw new Error('Unknown clothing slot');
-	if (slot !== 'set' && AGENTS.some((a) => a.id === agentId && a.outfitsOnly)) throw new Error('Only full outfits fit this teammate');
-	await ensureTables(env);
+await ensureTables(env);
 	if (!itemId) {
 		await env.DB.prepare('DELETE FROM troop_wear WHERE user_id = ?1 AND agent_id = ?2 AND slot = ?3').bind(userId, agentId, slot).run();
 		return;

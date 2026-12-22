@@ -1,14 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { TeamMember, TeamMemberId, WardrobeItem, WardrobeSlot } from '@/lib/api-client';
 
-/** Teammates with clothing masks, so tops, jeans, shoes and hats can be tinted or placed on them. */
-export type MaskedPerson = 'jack' | 'john' | 'maria' | 'anni';
-/** Teammates drawn without clothing masks: they change full outfits only. */
+/** The four teammates who joined later and appear as guests on other teammates' pages. */
 export type HelperPerson = 'leo' | 'rita' | 'zoya' | 'arjun';
-export type TroopPerson = MaskedPerson | HelperPerson;
-
-const MASKED: readonly TroopPerson[] = ['jack', 'john', 'maria', 'anni'];
-export const isMasked = (person: TroopPerson): person is MaskedPerson => MASKED.includes(person);
+export type TroopPerson = 'jack' | 'john' | 'maria' | 'anni' | HelperPerson;
 
 /** The teammate each server-side agent id stands for. */
 export const PERSON_AGENT = {
@@ -22,7 +17,7 @@ export const PERSON_AGENT = {
 	arjun: 'arjun',
 } as const satisfies Record<TroopPerson, TeamMemberId>;
 
-/** One worn item: its id and the colour it tints with. */
+/** One worn item: its id and accent colour. */
 export interface Worn {
 	id: string;
 	color: string;
@@ -42,9 +37,6 @@ const SET_ART: Record<string, string> = {
 
 export const setArt = (look: Look | undefined): string => (look?.set ? SET_ART[look.set.id] ?? '' : '');
 
-/** Hats and glasses are placed for the everyday and festive pictures only. */
-export const fitsHeadGear = (look: Look | undefined): boolean => !look?.set || look.set.id === 'festive';
-
 export interface Occasion {
 	id: string;
 	name: string;
@@ -59,7 +51,7 @@ export interface Occasion {
 
 /** Festivals that move each year are listed as the window around their next date. */
 export const OCCASIONS: Occasion[] = [
-	{ id: 'christmas', name: 'Christmas', item: 'christmas', from: [11, 20], to: [12, 26], ask: 'Christmas is coming! Can we get Santa hats for the team?' },
+	{ id: 'christmas', name: 'Christmas', item: 'party-wear', from: [11, 20], to: [12, 26], ask: 'Christmas is coming! Can we put on our party outfits?' },
 	{ id: 'sankranti', name: 'Makar Sankranti and Pongal', item: 'festive', from: [1, 8], to: [1, 16], ask: 'Sankranti and Pongal are here! Can we wear our festive outfits?' },
 	{ id: 'republic-day', name: 'Republic Day', item: 'festive', from: [1, 22], to: [1, 26], ask: 'Republic Day is near. Can we dress up in our ethnic wear?' },
 	{ id: 'holi', name: 'Holi', item: 'festive', from: [3, 18], to: [3, 23], ask: 'Holi is almost here! Can we put on our festive outfits?' },
@@ -112,7 +104,7 @@ const subscribe = (fn: () => void) => {
 export function lookOf(member: TeamMember, items: WardrobeItem[]): Look {
 	const look: Look = {};
 	for (const [slot, id] of Object.entries(member.wearing) as Array<[WardrobeSlot, string]>) {
-		const item = items.find((i) => i.id === id);
+		const item = items.find((i) => i.id === id && i.slot === slot);
 		if (item) look[slot] = { id: item.id, color: item.color };
 	}
 	return look;

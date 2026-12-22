@@ -1,4 +1,5 @@
 import { parseJsonObject, readReply, troopComplete, type TroopChatMessage } from './troopLlm';
+import { WARDROBE } from './team';
 
 export type Speaker = 'bob' | 'jack' | 'john' | 'maria' | 'anni';
 export type VoiceActionType = 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'whatsapp' | 'wardrobe' | 'back' | 'end';
@@ -24,7 +25,7 @@ export interface VoiceHistoryTurn {
 
 const SPEAKERS: Speaker[] = ['bob', 'jack', 'john', 'maria', 'anni'];
 const ACTIONS: VoiceActionType[] = ['none', 'build', 'open', 'edit', 'ads', 'support', 'whatsapp', 'wardrobe', 'back', 'end'];
-const OUTFIT_IDS = ['festive', 'beach', 'casual', 'cowboy', 'formal', 'party-wear', 'christmas', 'party', 'crown', 'shades', 'top-crimson', 'top-royal', 'top-emerald', 'top-sunset', 'top-violet', 'top-black', 'jeans-indigo', 'jeans-black', 'pants-olive', 'pants-maroon', 'pants-cream', 'shoes-red', 'shoes-white', 'shoes-brown', 'shoes-black', 'shoes-gold'];
+const OUTFIT_IDS = WARDROBE.map((item) => item.id);
 
 const NAMES: Record<Speaker, string> = { bob: 'Bob', jack: 'Jack', john: 'John', maria: 'Maria', anni: 'Anni' };
 
@@ -74,7 +75,7 @@ Choose an action only when the owner clearly asks for it:
 - edit: change an existing project, for example "open my project and change the header". task = the change to make, in English, with every detail. If the owner only says to open the project or start editing without saying what to change, use open and ask what they want changed. Use edit, not build, whenever the owner talks about their existing site or app.
 - ads: John makes a picture and a short video for the business and the owner posts it with one tap. task = what to promote, in English. Use it for ads, posts, creatives, videos and running Meta ads.\n- whatsapp: open Anni's WhatsApp inbox, for customer chats and leads from ads.
 - support: try a customer question on Maria. task = the customer's question.
-- wardrobe: change the team's clothes. outfit = one of ${OUTFIT_IDS.join(', ')}. Clothes cost credits and the owner picks and pays in the wardrobe, so say you are opening it.
+- wardrobe: change the team's full outfit. outfit = one of ${OUTFIT_IDS.join(', ')}. Clothes cost credits and the owner picks and pays in the wardrobe, so say you are opening it.
 - back: the owner is done with this teammate and wants Bob again.
 - end: the owner says goodbye, stop, that is all, or asks to stop listening.
 Otherwise the action is none. If the request is unclear, ask one short question and use none.

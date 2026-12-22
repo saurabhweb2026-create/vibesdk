@@ -2152,12 +2152,10 @@ export type VoiceTurn = {
 	lang: string;
 	action: { type: 'none' | 'build' | 'open' | 'edit' | 'ads' | 'support' | 'whatsapp' | 'wardrobe' | 'back' | 'end'; task: string; outfit: string };
 };
-export type WardrobeSlot = 'set' | 'head' | 'top' | 'bottom' | 'shoes';
+export type WardrobeSlot = 'set';
 export type WardrobeItem = { id: string; slot: WardrobeSlot; name: string; price: number; color: string; perk: string };
 export type TeamMember = {
 	id: TeamMemberId;
-	/** Wears full outfits only. */
-	outfitsOnly: boolean;
 	name: string;
 	role: string;
 	wearing: Partial<Record<WardrobeSlot, string>>;
