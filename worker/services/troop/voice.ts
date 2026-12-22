@@ -70,7 +70,7 @@ const TEAM: Record<Speaker, Teammate> = {
 	john: {
 		name: 'John',
 		woman: false,
-		role: 'posts, reels, videos and ads on Instagram, Facebook and Google',
+		role: 'posts, reels, videos and ads; posts on Facebook, Instagram, LinkedIn, Threads, YouTube Shorts and the Google Maps listing, and shares to WhatsApp, X, Pinterest and Telegram with one tap',
 		route: '/john',
 		persona: 'You are John, who makes posts, reels and ads. You are confident, upbeat and speak in hooks.',
 		tools: {

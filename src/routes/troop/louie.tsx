@@ -20,6 +20,7 @@ import { AdLauncher } from './ad-launcher';
 import { UploadStudio } from './upload-studio';
 import { BusinessPanel } from './business-panel';
 import { INPUT, LockedNotice, PANEL, TroopHeader, useStartTool, useTroopSites } from './troop-shared';
+import { SocialAccounts } from '@/components/more-places';
 import { BusinessSelect, Dark, InkButton, LIGHT_CARD, StepCard, TEAM_INK, ToolPicker, TroopPage, type ToolChoice } from './troop-layout';
 
 const PINK = '#ec4899';
@@ -108,6 +109,7 @@ function MetaStep({ status, refresh }: { status: MetaStatus | null; refresh: () 
 					)}
 				</div>
 			)}
+			<SocialAccounts />
 		</StepCard>
 	);
 }

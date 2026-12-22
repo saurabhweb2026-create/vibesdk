@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { AppEnv } from '../../types/appenv';
 import { TroopController } from '../controllers/troop/controller';
 import { DomainController } from '../controllers/domains/controller';
+import { SocialController } from '../controllers/social/controller';
+import { completeConnect as completeSocialConnect } from '../../services/social/socialService';
 import { MetaController } from '../controllers/meta/controller';
 import { completeConnect, readMedia } from '../../services/meta/metaService';
 import { readOwnerFile } from '../../services/troop/ownerMedia';
@@ -61,6 +63,28 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	app.post('/api/meta/ads', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.launch));
 	app.post('/api/meta/post', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.post));
 	app.delete('/api/meta/post/:id', setAuthLevel(AuthConfig.authenticated), adaptController(MetaController, MetaController.cancel));
+	app.get('/api/social/status', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.status));
+	app.get('/api/social/connect/:platform', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.connect));
+	app.delete('/api/social/connection/:platform', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.remove));
+	app.post('/api/social/captions', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.captions));
+	app.post('/api/social/media', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.media));
+	app.post('/api/social/post', setAuthLevel(AuthConfig.authenticated), adaptController(SocialController, SocialController.post));
+	// LinkedIn, Threads and Google send the browser back here after sign-in; the signed state proves who started it.
+	app.get('/api/social/callback/:route', setAuthLevel(AuthConfig.public), async (c) => {
+		const code = c.req.query('code');
+		const state = c.req.query('state');
+		let platform = '';
+		let reason = '';
+		try {
+			if (!code || !state) throw new Error(c.req.query('error_description') ?? 'The sign-in was cancelled');
+			platform = await completeSocialConnect(c.env, c.req.param('route'), code, state);
+		} catch (error) {
+			reason = error instanceof Error ? error.message.slice(0, 200) : 'Could not connect';
+			console.error('Social sign-in failed', reason);
+		}
+		const query = reason ? `social=error&reason=${encodeURIComponent(reason)}` : `social=connected&platform=${platform}`;
+		return c.redirect(`/john?${query}`);
+	});
 	// Meta redirects the browser here after sign-in; the signed state proves who started it.
 	app.get('/api/meta/callback', setAuthLevel(AuthConfig.public), async (c) => {
 		const code = c.req.query('code');

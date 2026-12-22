@@ -2,24 +2,12 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { apiClient, type MetaStatus, type MetaTarget } from '@/lib/api-client';
+import { toJpegDataUrl } from '@/lib/to-jpeg';
+import { MorePlaces } from '@/components/more-places';
 
 const PINK = '#ec4899';
 
-/** Instagram only accepts JPEG pictures, so every picture is re-encoded before it is sent. */
-export async function toJpegDataUrl(source: string): Promise<string> {
-	const img = new Image();
-	img.src = source;
-	await img.decode();
-	const canvas = document.createElement('canvas');
-	canvas.width = img.naturalWidth;
-	canvas.height = img.naturalHeight;
-	const ctx = canvas.getContext('2d');
-	if (!ctx) throw new Error('Could not prepare the picture');
-	ctx.fillStyle = '#ffffff';
-	ctx.fillRect(0, 0, canvas.width, canvas.height);
-	ctx.drawImage(img, 0, 0);
-	return canvas.toDataURL('image/jpeg', 0.92);
-}
+export { toJpegDataUrl };
 
 export function useMetaStatus() {
 	const [status, setStatus] = useState<MetaStatus | null>(null);
@@ -84,7 +72,7 @@ export function MetaPostDialog({ appId, initialText, image, status, onClose, onD
 					<h2 className="text-2xl font-medium">Post with John</h2>
 					<button type="button" onClick={onClose} className="rounded-full bg-white/10 px-3 py-1 text-sm hover:bg-white/20">Close</button>
 				</div>
-				<p className="mt-1 text-sm text-white/55">Check the preview, choose where it goes, and when.</p>
+				<p className="mt-1 text-sm text-white/60">Check the preview, choose where it goes, and when. Below it, post or share it everywhere else.</p>
 
 				<div className="mt-5 grid gap-4 sm:grid-cols-[1fr_180px]">
 					<textarea
@@ -134,6 +122,7 @@ export function MetaPostDialog({ appId, initialText, image, status, onClose, onD
 				>
 					{busy ? 'Sending…' : when === 'later' ? 'Schedule the post' : 'Post now'}
 				</button>
+				<MorePlaces appId={appId} text={text} image={image} />
 			</div>
 		</div>,
 		document.body,

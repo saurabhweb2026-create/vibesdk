@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { CheckCircleIcon, FilmSlateIcon, MagicWandIcon, MegaphoneIcon, PaperPlaneTiltIcon, PlayIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import { apiClient, type MetaStatus, type MetaTarget, type VideoLibraryData, type VideoRow, type VideoStage } from '@/lib/api-client';
 import { UploadSourceRow } from '@/components/upload-sources';
+import { MorePlaces } from '@/components/more-places';
 import { SHAPES, type ShapeChoice } from '@/lib/media-edit';
 import {
 	drawStudioFrame,
@@ -354,10 +355,15 @@ function PostVideo({ appId, video, meta, onClose, onPosted }: { appId: string; v
 	if (!meta?.connected) {
 		return (
 			<div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-[14px] text-white/70">
-				Connect Facebook and Instagram in step 2 above, then press Post again.
+				Connect Facebook and Instagram in step 2 above to post there. You can post and share everywhere else right here.
 				<button type="button" onClick={onClose} className="ml-2 underline">
 					Close
 				</button>
+				<textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} placeholder="Caption for the post" className={`${INPUT} mt-3 w-full`} />
+				<button type="button" onClick={() => void write()} disabled={busy !== ''} className="mt-2 rounded-full border border-white/20 px-3 py-1.5 text-[13px] text-white disabled:opacity-50">
+					{busy === 'write' ? 'Writing…' : 'Let John write it'}
+				</button>
+				<MorePlaces appId={appId} text={text} videoId={video.id} />
 			</div>
 		);
 	}
@@ -384,6 +390,7 @@ function PostVideo({ appId, video, meta, onClose, onPosted }: { appId: string; v
 					{busy === 'post' ? 'Posting…' : when ? 'Schedule' : 'Post now'}
 				</button>
 			</div>
+			<MorePlaces appId={appId} text={text} videoId={video.id} />
 		</div>
 	);
 }

@@ -1540,6 +1540,31 @@ class ApiClient {
 		return this.request<{ ok: boolean }>('/api/meta/connection', { method: 'DELETE' });
 	}
 
+	async getSocialStatus(): Promise<ApiResponse<SocialStatus>> {
+		return this.request<SocialStatus>('/api/social/status');
+	}
+
+	async connectSocial(platform: SocialPlatform): Promise<ApiResponse<{ url: string }>> {
+		return this.request<{ url: string }>(`/api/social/connect/${platform}`);
+	}
+
+	async disconnectSocial(platform: SocialPlatform): Promise<ApiResponse<{ ok: boolean }>> {
+		return this.request<{ ok: boolean }>(`/api/social/connection/${platform}`, { method: 'DELETE' });
+	}
+
+	async writePlatformCaptions(appId: string, text: string, video: boolean): Promise<ApiResponse<PlatformCaptions>> {
+		return this.request<PlatformCaptions>('/api/social/captions', { method: 'POST', body: { appId, text, video } });
+	}
+
+	/** A lasting public address for the picture or video, and the business link, for share buttons. */
+	async prepareShare(appId: string, media: { image?: string; videoId?: string }): Promise<ApiResponse<{ url: string; link: string }>> {
+		return this.request<{ url: string; link: string }>('/api/social/media', { method: 'POST', body: { appId, ...media } });
+	}
+
+	async postSocial(body: SocialPostRequest): Promise<ApiResponse<{ posts: SocialPostRow[] }>> {
+		return this.request<{ posts: SocialPostRow[] }>('/api/social/post', { method: 'POST', body });
+	}
+
 	async postToMeta(body: MetaPostRequest): Promise<ApiResponse<{ post: MetaPostRow }>> {
 		return this.request<{ post: MetaPostRow }>('/api/meta/post', { method: 'POST', body });
 	}
@@ -2126,6 +2151,12 @@ export type PlanItem = {
 	error: string | null;
 };
 export type PlanData = { brand: PlanBrand | null; items: PlanItem[]; siteLink: string };
+export type SocialPlatform = 'linkedin' | 'threads' | 'youtube' | 'gbp';
+export type SocialStatus = { available: SocialPlatform[]; accounts: Array<{ platform: SocialPlatform; name: string; connectedAt: number }> };
+export type CaptionPlatform = 'linkedin' | 'x' | 'threads' | 'pinterest' | 'whatsapp' | 'telegram' | 'youtube' | 'google';
+export type PlatformCaptions = { captions: Record<CaptionPlatform, string>; youtubeTitle: string };
+export type SocialPostRequest = { appId: string; platforms: SocialPlatform[]; texts: Partial<Record<SocialPlatform, string>>; image?: string; videoId?: string; title?: string };
+export type SocialPostRow = { id: string; platform: SocialPlatform; status: 'posted' | 'failed'; url: string | null; error: string | null; createdAt: number };
 export type MetaPostRequest = { appId: string; message: string; target: MetaTarget; image?: string; video?: string; videoId?: string; scheduleAt?: number };
 export type DomainOffer = { domain: string; available: boolean; priceInr: number | null; renewalInr: number | null; free: boolean; note: string };
 export type RegistrantContact = { name: string; organization?: string; email: string; phone: string; street: string; city: string; state: string; postalCode: string };
