@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BadgeCheck, IndianRupee, KeyRound, MessageSquareText, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 
@@ -86,7 +87,7 @@ export function TeamGrid() {
 					viewport={{ once: true, amount: 0.3 }}
 					transition={{ duration: 0.45, delay: (i % 3) * 0.08 }}
 					className="lp-card-shadow lp-ink group relative flex gap-4 overflow-hidden rounded-3xl border border-white/10 bg-[var(--lp-card)] p-5 transition-transform hover:-translate-y-1"
-					style={{ ['--ink-d' as string]: t.dark, ['--ink-l' as string]: t.light }}
+					style={{ '--ink-d': t.dark, '--ink-l': t.light } as CSSProperties}
 				>
 					<span className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-35" style={{ background: 'var(--ink)' }} />
 					<img src={`/troop/${t.id}-face.webp`} alt="" draggable={false} className="size-16 shrink-0 rounded-2xl bg-[var(--lp-surface)] object-cover" style={{ boxShadow: '0 0 0 2px var(--ink)' }} />
