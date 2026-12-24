@@ -11,9 +11,9 @@ export function FutureBackdrop() {
 					WebkitMaskImage: 'radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%)',
 				}}
 			/>
-			<div className="absolute -left-40 top-[10%] size-[36rem] rounded-full bg-[#3b82f6] opacity-[0.12] blur-[120px]" />
-			<div className="absolute -right-40 top-[45%] size-[34rem] rounded-full bg-[#a78bfa] opacity-[0.10] blur-[120px]" />
-			<div className="absolute bottom-[-10%] left-[30%] size-[30rem] rounded-full bg-[#8bf0c4] opacity-[0.08] blur-[120px]" />
+			<div className="absolute -left-40 top-[10%] size-[36rem] rounded-full bg-[var(--lp-glow-a)] opacity-[0.16] blur-[120px] transition-colors duration-700" />
+			<div className="absolute -right-40 top-[45%] size-[34rem] rounded-full bg-[var(--lp-glow-b)] opacity-[0.14] blur-[120px] transition-colors duration-700" />
+			<div className="absolute bottom-[-10%] left-[30%] size-[30rem] rounded-full bg-[var(--lp-glow-c)] opacity-[0.12] blur-[120px] transition-colors duration-700" />
 		</div>
 	);
 }

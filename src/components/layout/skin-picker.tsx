@@ -7,11 +7,13 @@ import { useAuth } from '@/contexts/auth-context';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { apiClient, type SkinData } from '@/lib/api-client';
 import { SKIN_LOOKS, setActiveSkin, useActiveSkin } from '@/lib/skins';
+import { useTheme } from '@/contexts/theme-context';
 
 export function SkinPicker({ className }: { className?: string }) {
 	const { user } = useAuth();
 	const { showAuthModal } = useAuthModal();
 	const active = useActiveSkin();
+	const { resolvedTheme, setTheme } = useTheme();
 	const [open, setOpen] = useState(false);
 	const [data, setData] = useState<SkinData | null>(null);
 	const [busy, setBusy] = useState('');
@@ -48,7 +50,10 @@ export function SkinPicker({ className }: { className?: string }) {
 			await apiClient.equipSkin(id);
 			setActiveSkin(id);
 			await refresh();
-			toast.success(kind === 'buy' ? 'Unlocked! Enjoy the new look.' : 'Look changed.');
+			// Looks paint the dark theme's backdrop, so switch to it or the change would not show.
+			const switched = resolvedTheme !== 'dark';
+			if (switched) setTheme('dark');
+			toast.success(`${kind === 'buy' ? 'Unlocked! Enjoy the new look.' : 'Look changed.'}${switched ? ' Looks show on the dark theme, so we switched it on for you.' : ''}`);
 		} catch {
 			// the API client already shows the reason
 		} finally {

@@ -17,9 +17,18 @@ const WAVES: Wave[] = [
 	{ y: 0.88, amp: 0.08, freq: 1.0, speed: -0.35, phase: 5.6, color: '129,140,248' },
 ];
 
-/** Layered silk waves rolling across the surface in marigold, rose, emerald and indigo. */
-export function SilkField({ className = '', intensity = 1 }: { className?: string; intensity?: number }) {
+/** '#f97316' to '249,115,22', for the canvas colour strings. */
+export function hexToRgb(hex: string): string {
+	const h = hex.replace('#', '');
+	const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+	const n = Number.parseInt(full.slice(0, 6), 16);
+	return Number.isNaN(n) ? '139,240,196' : `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+}
+
+/** Layered silk waves rolling across the surface, in marigold, rose, emerald and indigo unless a palette is given. */
+export function SilkField({ className = '', intensity = 1, colors }: { className?: string; intensity?: number; colors?: readonly string[] }) {
 	const ref = useRef<HTMLCanvasElement>(null);
+	const palette = colors && colors.length > 0 ? colors.map(hexToRgb).join('|') : '';
 
 	useEffect(() => {
 		const canvas = ref.current;
@@ -46,11 +55,14 @@ export function SilkField({ className = '', intensity = 1 }: { className?: strin
 			);
 		};
 
+		const tints = palette ? palette.split('|') : [];
+		const waves = WAVES.map((wave, i) => (tints.length ? { ...wave, color: tints[i % tints.length] } : wave));
+
 		const draw = () => {
 			if (!w || !h) return;
 			ctx.clearRect(0, 0, w, h);
 			const step = Math.max(6, Math.round(w / 90));
-			for (const wave of WAVES) {
+			for (const wave of waves) {
 				const fill = ctx.createLinearGradient(0, h * (wave.y - wave.amp), 0, h);
 				fill.addColorStop(0, `rgba(${wave.color},${0.2 * intensity})`);
 				fill.addColorStop(1, `rgba(${wave.color},0)`);
@@ -107,7 +119,7 @@ export function SilkField({ className = '', intensity = 1 }: { className?: strin
 			observer.disconnect();
 			cancelAnimationFrame(raf);
 		};
-	}, [intensity]);
+	}, [intensity, palette]);
 
 	return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }

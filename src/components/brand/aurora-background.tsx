@@ -37,7 +37,7 @@ export function AuroraBackground() {
 
 	return (
 		<div aria-hidden className="aurora">
-			{resolvedTheme === 'dark' && <SilkField intensity={0.7} />}
+			{resolvedTheme === 'dark' && <SilkField intensity={0.7} colors={skin.id === 'midnight' ? undefined : skin.blobs} />}
 		</div>
 	);
 }

@@ -850,7 +850,15 @@ body.voice-split #root {
 	--lp-on-accent: #04120c;
 	--lp-grid: rgba(255, 255, 255, 0.9);
 	--lp-silk: 0.7;
+	--lp-g1: #ffffff;
+	--lp-g2: #8bf0c4;
+	--lp-g3: #7aa2ff;
+	--lp-g4: #c084fc;
+	--lp-glow-a: #3b82f6;
+	--lp-glow-b: #a78bfa;
+	--lp-glow-c: #8bf0c4;
 	color-scheme: dark;
+	transition: background-color 0.5s ease;
 }
 .lp[data-mode='light'] {
 	--color-white: #0c1018;
@@ -862,6 +870,10 @@ body.voice-split #root {
 	--lp-on-accent: #ffffff;
 	--lp-grid: rgba(15, 23, 42, 0.55);
 	--lp-silk: 0.35;
+	--lp-g1: #0b3b34;
+	--lp-g2: #0f8f6c;
+	--lp-g3: #3b5bdb;
+	--lp-g4: #7c3aed;
 	color-scheme: light;
 }
 /* Product screens stay dark in both themes, like screenshots of the app. */
@@ -873,6 +885,10 @@ body.voice-split #root {
 	--lp-card: #101114;
 	--lp-accent: #8bf0c4;
 	--lp-on-accent: #04120c;
+	--lp-g1: #ffffff;
+	--lp-g2: #8bf0c4;
+	--lp-g3: #7aa2ff;
+	--lp-g4: #c084fc;
 	color-scheme: dark;
 }
 /* Parts with their own fixed palette (the cream footer). */
@@ -880,6 +896,92 @@ body.voice-split #root {
 	--color-white: #ffffff;
 	--color-black: #000000;
 }
+/* Looks a visitor can try (lib/landing-looks.ts). Daylight and Midnight are the two defaults above. */
+.lp[data-look='marigold'] {
+	--lp-bg: #fff6e8;
+	--lp-surface: #fffdf8;
+	--lp-card: #ffffff;
+	--lp-accent: #c2410c;
+	--lp-on-accent: #ffffff;
+	--lp-grid: rgba(124, 45, 18, 0.5);
+	--lp-silk: 0.5;
+	--lp-g1: #7c2d12;
+	--lp-g2: #c2410c;
+	--lp-g3: #db2777;
+	--lp-g4: #9333ea;
+	--lp-glow-a: #fb923c;
+	--lp-glow-b: #f472b6;
+	--lp-glow-c: #facc15;
+}
+.lp[data-look='sunset'] {
+	--lp-bg: #140806;
+	--lp-surface: #1d0c07;
+	--lp-card: #24110b;
+	--lp-accent: #fbbf24;
+	--lp-on-accent: #1a0f02;
+	--lp-grid: rgba(255, 237, 213, 0.9);
+	--lp-silk: 0.85;
+	--lp-g1: #fff7ed;
+	--lp-g2: #fbbf24;
+	--lp-g3: #fb923c;
+	--lp-g4: #f472b6;
+	--lp-glow-a: #f97316;
+	--lp-glow-b: #ec4899;
+	--lp-glow-c: #f59e0b;
+}
+.lp[data-look='ocean'] {
+	--lp-bg: #04111b;
+	--lp-surface: #071b2a;
+	--lp-card: #0b2334;
+	--lp-accent: #38bdf8;
+	--lp-on-accent: #031522;
+	--lp-silk: 0.85;
+	--lp-g1: #ffffff;
+	--lp-g2: #7dd3fc;
+	--lp-g3: #2dd4bf;
+	--lp-g4: #818cf8;
+	--lp-glow-a: #0ea5e9;
+	--lp-glow-b: #6366f1;
+	--lp-glow-c: #14b8a6;
+}
+.lp[data-look='galaxy'] {
+	--lp-bg: #08051a;
+	--lp-surface: #0f0a26;
+	--lp-card: #150f31;
+	--lp-accent: #c084fc;
+	--lp-on-accent: #12051f;
+	--lp-silk: 0.85;
+	--lp-g1: #ffffff;
+	--lp-g2: #c4b5fd;
+	--lp-g3: #60a5fa;
+	--lp-g4: #f472b6;
+	--lp-glow-a: #8b5cf6;
+	--lp-glow-b: #3b82f6;
+	--lp-glow-c: #ec4899;
+}
+.lp[data-look='neon'] {
+	--lp-bg: #02060f;
+	--lp-surface: #050d1c;
+	--lp-card: #0a1426;
+	--lp-accent: #22d3ee;
+	--lp-on-accent: #021318;
+	--lp-silk: 0.9;
+	--lp-g1: #ffffff;
+	--lp-g2: #67e8f9;
+	--lp-g3: #e879f9;
+	--lp-g4: #60a5fa;
+	--lp-glow-a: #06b6d4;
+	--lp-glow-b: #d946ef;
+	--lp-glow-c: #3b82f6;
+}
+/* Headlines take the look's own sheen, bright on dark looks and deep on light ones. */
+.lp[data-mode] .text-future {
+	background: linear-gradient(100deg, var(--lp-g1) 5%, var(--lp-g2) 45%, var(--lp-g3) 75%, var(--lp-g4) 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
 .lp[data-mode='light'] .lp-card-shadow {
 	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.12);
 }

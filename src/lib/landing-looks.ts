@@ -1,0 +1,66 @@
+import { useSyncExternalStore } from 'react';
+
+export interface LandingLook {
+	id: string;
+	name: string;
+	mode: 'light' | 'dark';
+	/** Three colours for the picker swatch. */
+	swatch: [string, string, string];
+	/** Four colours for the silk waves. */
+	silk: [string, string, string, string];
+	/** What the team wears on stage in this look ('' is their everyday clothes). */
+	outfit: '' | 'ethnic' | 'beach' | 'casual' | 'formal' | 'party' | 'cowboy';
+}
+
+/** Looks a visitor can try on the landing page. Colours for each live in index.css under .lp[data-look]. */
+export const LANDING_LOOKS: LandingLook[] = [
+	{ id: 'daylight', name: 'Daylight', mode: 'light', swatch: ['#f6f7fb', '#0f8f6c', '#3b5bdb'], silk: ['#f5b041', '#ec648c', '#8bf0c4', '#818cf8'], outfit: '' },
+	{ id: 'marigold', name: 'Marigold', mode: 'light', swatch: ['#fff4e2', '#ea580c', '#db2777'], silk: ['#f59e0b', '#f97316', '#ec4899', '#facc15'], outfit: 'ethnic' },
+	{ id: 'midnight', name: 'Midnight', mode: 'dark', swatch: ['#05060a', '#8bf0c4', '#7aa2ff'], silk: ['#f5b041', '#ec648c', '#8bf0c4', '#818cf8'], outfit: 'formal' },
+	{ id: 'sunset', name: 'Sunset Chai', mode: 'dark', swatch: ['#160905', '#fbbf24', '#f472b6'], silk: ['#f97316', '#ec4899', '#f59e0b', '#fb7185'], outfit: 'beach' },
+	{ id: 'ocean', name: 'Ocean', mode: 'dark', swatch: ['#04121d', '#38bdf8', '#2dd4bf'], silk: ['#0ea5e9', '#14b8a6', '#6366f1', '#22d3ee'], outfit: 'casual' },
+	{ id: 'galaxy', name: 'Galaxy', mode: 'dark', swatch: ['#09051c', '#c084fc', '#60a5fa'], silk: ['#8b5cf6', '#3b82f6', '#ec4899', '#a78bfa'], outfit: 'cowboy' },
+	{ id: 'neon', name: 'Neon Night', mode: 'dark', swatch: ['#02060f', '#22d3ee', '#e879f9'], silk: ['#06b6d4', '#d946ef', '#3b82f6', '#22d3ee'], outfit: 'party' },
+];
+
+const KEY = 'alwaysbro-landing-look';
+const listeners = new Set<() => void>();
+
+function read(): string {
+	try {
+		const id = localStorage.getItem(KEY);
+		return LANDING_LOOKS.some((l) => l.id === id) ? (id as string) : 'daylight';
+	} catch {
+		return 'daylight';
+	}
+}
+
+export function setLandingLook(id: string): void {
+	try {
+		localStorage.setItem(KEY, id);
+	} catch {
+		// storage unavailable: the look still applies for this visit
+	}
+	listeners.forEach((l) => l());
+}
+
+/** True once the visitor has picked a look themselves, so the picker stops inviting them. */
+export function hasPickedLook(): boolean {
+	try {
+		return localStorage.getItem(KEY) !== null;
+	} catch {
+		return true;
+	}
+}
+
+export function useLandingLook(): LandingLook {
+	const id = useSyncExternalStore(
+		(cb) => {
+			listeners.add(cb);
+			return () => listeners.delete(cb);
+		},
+		read,
+		() => 'daylight',
+	);
+	return LANDING_LOOKS.find((l) => l.id === id) ?? LANDING_LOOKS[0];
+}

@@ -30,7 +30,7 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 				<div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_0%,rgba(139,240,196,0.18),transparent_60%)]" />
 				<div className="relative">
 					<label htmlFor="domain-try" className="text-sm font-medium text-white">Try your name</label>
-					<div className="mt-2 flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.03] px-4 py-3 focus-within:border-[#8bf0c4]">
+					<div className="mt-2 flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.03] px-4 py-3 focus-within:border-[var(--lp-accent)]">
 						<Search className="size-4 shrink-0 text-white/40" />
 						<span className="text-base text-white/40">www.</span>
 						<input
@@ -70,7 +70,7 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 				<ol className="space-y-3">
 					{STEPS.map((s, i) => (
 						<li key={s.title} className="flex gap-4 rounded-2xl border border-white/10 bg-[var(--lp-card)] p-4 lp-card-shadow">
-							<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#8bf0c4]/15 text-[var(--lp-accent)]">
+							<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_oklab,var(--lp-accent)_15%,transparent)] text-[var(--lp-accent)]">
 								<s.Icon className="size-5" />
 							</span>
 							<div>
