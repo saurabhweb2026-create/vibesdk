@@ -44,6 +44,9 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 	const [invite, setInvite] = useState(false);
 	const [shown, setShown] = useState<string | null>(null);
 	const [pop, setPop] = useState(0);
+	// On a phone the floating panel shrinks to one bubble so it does not cover the page; a tap opens all seven.
+	const [narrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
+	const [open, setOpen] = useState(inline || !narrow);
 
 	useEffect(() => {
 		if (inline || hasPickedLook()) return;
@@ -62,6 +65,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 		setLandingLook(id);
 		setShown(id);
 		setPop((n) => n + 1);
+		if (!inline && narrow) window.setTimeout(() => setOpen(false), 1400);
 	};
 	const surprise = () => {
 		const others = LANDING_LOOKS.filter((l) => l.id !== look.id);
@@ -98,7 +102,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 			<motion.div
 				role="radiogroup"
 				aria-label="Page look"
-				className="relative flex items-center gap-2 rounded-full py-2 pl-3.5 pr-2"
+				className={`relative flex items-center gap-2 rounded-full py-2 ${open ? 'pl-3.5 pr-2' : 'px-2'}`}
 				style={{ ...GLASS, transformStyle: 'preserve-3d' }}
 				initial={reduce ? false : { rotateX: 18, y: 30, opacity: 0 }}
 				animate={reduce ? { opacity: 1 } : { rotateX: [10, 6, 10], y: [0, -3, 0], opacity: 1 }}
@@ -114,7 +118,19 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 					/>
 				)}
 				<span className="font-label mr-0.5 hidden text-[10px] text-white/70 sm:inline">Look</span>
-				{LANDING_LOOKS.map((l, i) => {
+				{!open && (
+					<motion.button
+						type="button"
+						onClick={() => setOpen(true)}
+						aria-label={`Look: ${look.name}. Tap to change`}
+						className="relative size-8 shrink-0 rounded-full"
+						style={sphere(look)}
+						animate={reduce ? undefined : { y: [0, -3, 0] }}
+						transition={reduce ? undefined : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+						whileTap={{ scale: 0.9 }}
+					/>
+				)}
+				{open && LANDING_LOOKS.map((l, i) => {
 					const active = l.id === look.id;
 					return (
 						<motion.button
@@ -158,7 +174,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 						</motion.button>
 					);
 				})}
-				<motion.button
+				{open && <motion.button
 					type="button"
 					onClick={surprise}
 					aria-label="Surprise me"
@@ -172,7 +188,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 					whileTap={{ scale: 0.9 }}
 				>
 					<Shuffle className="size-3.5 drop-shadow" style={{ color: '#ffffff' }} />
-				</motion.button>
+				</motion.button>}
 			</motion.div>
 		</div>
 	);
