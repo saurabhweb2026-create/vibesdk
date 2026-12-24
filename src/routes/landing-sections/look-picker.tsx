@@ -44,9 +44,8 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 	const [invite, setInvite] = useState(false);
 	const [shown, setShown] = useState<string | null>(null);
 	const [pop, setPop] = useState(0);
-	// On a phone the floating panel shrinks to one bubble so it does not cover the page; a tap opens all seven.
-	const [narrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
-	const [open, setOpen] = useState(inline || !narrow);
+	// Floating, the panel rests as one bubble so it never covers the page; hover or tap opens all seven.
+	const [open, setOpen] = useState(inline);
 
 	useEffect(() => {
 		if (inline || hasPickedLook()) return;
@@ -65,7 +64,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 		setLandingLook(id);
 		setShown(id);
 		setPop((n) => n + 1);
-		if (!inline && narrow) window.setTimeout(() => setOpen(false), 1400);
+		if (!inline) window.setTimeout(() => setOpen(false), 1400);
 	};
 	const surprise = () => {
 		const others = LANDING_LOOKS.filter((l) => l.id !== look.id);
@@ -74,7 +73,11 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 	const current = LANDING_LOOKS.find((l) => l.id === shown);
 
 	return (
-		<div className={inline ? 'relative mx-auto flex w-fit flex-col items-center gap-3' : 'fixed bottom-4 left-3 z-40 flex flex-col items-start gap-3 sm:bottom-6 sm:left-6'} style={{ perspective: '900px' }}>
+		<div
+			className={inline ? 'relative mx-auto flex w-fit flex-col items-center gap-3' : 'fixed bottom-4 left-3 z-40 flex flex-col items-start gap-3 sm:bottom-6 sm:left-6'}
+			onMouseEnter={inline ? undefined : () => setOpen(true)}
+			onMouseLeave={inline ? undefined : () => setOpen(false)}
+		>
 			{inline && !current && <div className="font-label text-[10px] text-white/55">Try a look · the page and the team's clothes change</div>}
 			<AnimatePresence>
 				{(invite || current) && (
