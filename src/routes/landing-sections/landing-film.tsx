@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
-import { Check, Heart, Lock, MapPin, MessageCircle, Star } from 'lucide-react';
+import { Check, Globe, Heart, Lock, MapPin, MessageCircle, Moon, PenLine, Star, Sun, Users } from 'lucide-react';
 import { ShareRow } from './share-row';
 
 /*
@@ -8,7 +8,9 @@ import { ShareRow } from './share-row';
  * Scrolling down builds Priya's business; scrolling up takes it apart again.
  */
 
-type Face = 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita' | 'zoya' | 'arjun';
+type Face = 'jack' | 'john' | 'maria' | 'anni' | 'leo' | 'rita' | 'zoya' | 'arjun' | 'bob';
+/** Who leads a chapter on the day track: a teammate, or Priya, the domain or the whole team. */
+type Lead = Face | 'priya' | 'domain' | 'team';
 
 interface Chapter {
 	time: string;
@@ -18,17 +20,22 @@ interface Chapter {
 	color: string;
 	/** The same colour, deep enough to read on the light theme. */
 	ink: string;
+	lead: Lead;
+	/** The sky at that hour, washed over the stage. */
+	sky: string;
+	/** Short clock label for the day track. */
+	clock: string;
 }
 
 const CHAPTERS: Chapter[] = [
-	{ time: '7:00 am', title: 'One line.', accent: 'That is the brief.', text: 'Priya bakes in Pune. She has no time for websites, so she types one line about her bakery.', color: '#8bf0c4', ink: '#047857' },
-	{ time: '7:05 am · Jack', title: 'Jack builds', accent: 'the website.', text: 'Menu, prices, photos and an order button, in her words, live in minutes.', color: '#3b82f6', ink: '#1d4ed8' },
-	{ time: '7:10 am · Domain', title: 'A real', accent: 'address.', text: 'priyasbakes.com, registered in her name and connected by itself. First year free.', color: '#8bf0c4', ink: '#047857' },
-	{ time: '9:00 am · John', title: 'John tells', accent: 'the city.', text: 'A reel of the morning bake goes out on Instagram and Facebook, with an ad for people nearby.', color: '#ec4899', ink: '#be185d' },
-	{ time: '11:30 am · Maria and Anni', title: 'Customers', accent: 'start talking.', text: 'Maria answers on the website, Anni on WhatsApp. Prices from her profile, payment by UPI.', color: '#14b8a6', ink: '#0f766e' },
-	{ time: '3:00 pm · Leo', title: 'Leo finds', accent: 'the next ones.', text: 'Offices nearby order cakes on Fridays. Leo lists them and writes the first message.', color: '#f59e0b', ink: '#b45309' },
-	{ time: '6:00 pm · Rita', title: 'Rita guards', accent: 'her name.', text: 'A new review arrives. Rita writes a warm reply and notes what other bakeries offer.', color: '#a78bfa', ink: '#6d28d9' },
-	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Eight teammates, one day, zero hiring.', color: '#8bf0c4', ink: '#047857' },
+	{ time: '7:00 am', title: 'One line.', accent: 'That is the brief.', text: 'Priya bakes in Pune. She has no time for websites, so she types one line about her bakery.', color: '#8bf0c4', ink: '#047857', lead: 'priya', sky: '#fb923c', clock: '7 am' },
+	{ time: '7:05 am · Jack', title: 'Jack builds', accent: 'the website.', text: 'Menu, prices, photos and an order button, in her words, live in minutes.', color: '#3b82f6', ink: '#1d4ed8', lead: 'jack', sky: '#fbbf24', clock: '7:05' },
+	{ time: '7:10 am · Domain', title: 'A real', accent: 'address.', text: 'priyasbakes.com, registered in her name and connected by itself. First year free.', color: '#8bf0c4', ink: '#047857', lead: 'domain', sky: '#facc15', clock: '7:10' },
+	{ time: '9:00 am · John', title: 'John tells', accent: 'the city.', text: 'A reel of the morning bake goes out on Instagram, Facebook and YouTube, with an ad for people nearby.', color: '#ec4899', ink: '#be185d', lead: 'john', sky: '#38bdf8', clock: '9 am' },
+	{ time: '11:30 am · Maria and Anni', title: 'Customers', accent: 'start talking.', text: 'Maria answers on the website, Anni on WhatsApp. Prices from her profile, payment by UPI.', color: '#14b8a6', ink: '#0f766e', lead: 'maria', sky: '#22d3ee', clock: '11:30' },
+	{ time: '3:00 pm · Leo', title: 'Leo finds', accent: 'the next ones.', text: 'Offices nearby order cakes on Fridays. Leo lists them and writes the first message.', color: '#f59e0b', ink: '#b45309', lead: 'leo', sky: '#f59e0b', clock: '3 pm' },
+	{ time: '6:00 pm · Rita', title: 'Rita guards', accent: 'her name.', text: 'A new review arrives. Rita writes a warm reply and notes what other bakeries offer.', color: '#a78bfa', ink: '#6d28d9', lead: 'rita', sky: '#a855f7', clock: '6 pm' },
+	{ time: 'Next morning', title: 'Her team worked', accent: 'while she baked.', text: 'One email: orders, leads and money in. Nine teammates, one day, zero hiring.', color: '#8bf0c4', ink: '#047857', lead: 'team', sky: '#fb7185', clock: 'Next day' },
 ];
 const N = CHAPTERS.length;
 
@@ -43,7 +50,7 @@ const BAKERY_ITEMS = [
 /** Start of chapter i on the 0..1 play head. */
 const at = (i: number, within = 0) => (i + within) / N;
 
-const GLOW: Record<Face, string> = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa', zoya: '#fb923c', arjun: '#38bdf8' };
+const GLOW: Record<Face, string> = { jack: '#3b82f6', john: '#ec4899', maria: '#14b8a6', anni: '#22c55e', leo: '#f59e0b', rita: '#a78bfa', zoya: '#fb923c', arjun: '#38bdf8', bob: '#cbd5e1' };
 const PROMPT = 'A website for my home bakery in Pune. Cakes, cookies, orders on WhatsApp.';
 const STAGE_W = 640;
 const STAGE_H = 560;
@@ -288,7 +295,7 @@ function RevealStar({ p, at: start }: { p: MotionValue<number>; at: number }) {
 }
 
 function FinalLineUp({ p }: { p: MotionValue<number> }) {
-	const faces: Face[] = ['jack', 'john', 'maria', 'anni', 'leo', 'rita', 'zoya', 'arjun'];
+	const faces: Face[] = ['jack', 'john', 'maria', 'anni', 'leo', 'rita', 'zoya', 'arjun', 'bob'];
 	return (
 		<div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center gap-1">
 			{faces.map((f, i) => (
@@ -301,7 +308,7 @@ function FinalLineUp({ p }: { p: MotionValue<number> }) {
 function LineUpMember({ p, face, start }: { p: MotionValue<number>; face: Face; start: number }) {
 	const opacity = useTransform(p, [start, start + 0.02], [0, 1]);
 	const y = useTransform(p, [start, start + 0.025], [70, 0]);
-	return <motion.img src={`/troop/${face}-wave.webp`} alt={face} draggable={false} style={{ opacity, y, filter: `drop-shadow(0 0 16px ${GLOW[face]}88)` }} className="h-32 w-auto" />;
+	return <motion.img src={`/troop/${face}-wave.webp`} alt={face} draggable={false} style={{ opacity, y, filter: `drop-shadow(0 0 16px ${GLOW[face]}88)` }} className="h-28 w-auto" />;
 }
 
 /** Scales the fixed-size scene to whatever width it is given. */
@@ -320,6 +327,79 @@ function useFitScale(box: RefObject<HTMLDivElement | null>) {
 	return scale;
 }
 
+/** A glossy bubble for a chapter's lead on the day track. */
+function LeadBubble({ lead, color, size }: { lead: Lead; color: string; size: number }) {
+	const gloss = 'radial-gradient(circle at 32% 26%, rgba(255,255,255,0.8) 0 7%, rgba(255,255,255,0.25) 14%, transparent 38%)';
+	const shade = `inset -3px -5px 9px rgba(0,0,0,0.4), inset 2px 3px 6px rgba(255,255,255,0.3), 0 6px 14px -4px ${color}aa`;
+	if (lead === 'priya' || lead === 'domain' || lead === 'team') {
+		const Icon = lead === 'priya' ? PenLine : lead === 'domain' ? Globe : Users;
+		return (
+			<span className="flex items-center justify-center rounded-full" style={{ width: size, height: size, background: `${gloss}, linear-gradient(145deg, ${color}, #0b0d14 140%)`, boxShadow: shade, color: '#ffffff' }}>
+				<Icon style={{ width: size * 0.45, height: size * 0.45 }} />
+			</span>
+		);
+	}
+	return (
+		<span className="relative block overflow-hidden rounded-full" style={{ width: size, height: size, boxShadow: `${shade}, 0 0 0 2px ${color}` }}>
+			<img src={`/troop/${lead}-face.webp`} alt="" draggable={false} className="size-full bg-[#11131b] object-cover" />
+			<span aria-hidden className="absolute inset-0 rounded-full" style={{ background: gloss }} />
+		</span>
+	);
+}
+
+/** The day as a curved track: a bubble per chapter, and the sun (then moon) travelling across. */
+function DayTrack({ p, chapter, onJump }: { p: MotionValue<number>; chapter: number; onJump: (i: number) => void }) {
+	const arc = (t: number) => Math.sin(Math.PI * t) * 26;
+	const sunLeft = useTransform(p, [0, 1], ['2%', '98%']);
+	const sunY = useTransform(p, (v) => -arc(Math.min(1, Math.max(0, v))) - 22);
+	const night = chapter >= 6;
+	return (
+		<div className="relative mx-auto h-24 w-full max-w-5xl px-6 lg:h-28">
+			<svg aria-hidden viewBox="0 0 1000 60" preserveAspectRatio="none" className="absolute inset-x-6 bottom-6 h-12 w-[calc(100%-3rem)] overflow-visible">
+				<defs>
+					<linearGradient id="day-track" x1="0" x2="1">
+						{CHAPTERS.map((ch, i) => (
+							<stop key={ch.time} offset={`${(i / (N - 1)) * 100}%`} stopColor={ch.sky} />
+						))}
+					</linearGradient>
+				</defs>
+				<path d="M 0 52 Q 500 -8 1000 52" fill="none" stroke="url(#day-track)" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
+			</svg>
+			<motion.span aria-hidden className="absolute bottom-6 z-10 -translate-x-1/2" style={{ left: sunLeft, y: sunY }}>
+				<span
+					className="flex size-9 items-center justify-center rounded-full"
+					style={{
+						background: night ? 'radial-gradient(circle at 35% 30%, #ffffff, #c7d2fe 55%, #818cf8)' : 'radial-gradient(circle at 35% 30%, #fffbe6, #fcd34d 50%, #f59e0b)',
+						boxShadow: night ? '0 0 26px 6px rgba(165,180,252,0.55)' : '0 0 30px 8px rgba(252,211,77,0.65)',
+						color: night ? '#312e81' : '#92400e',
+					}}
+				>
+					{night ? <Moon className="size-4" /> : <Sun className="size-4" />}
+				</span>
+			</motion.span>
+			<ol className="absolute inset-x-6 bottom-6 flex justify-between">
+				{CHAPTERS.map((ch, i) => {
+					const active = i === chapter;
+					const t = i / (N - 1);
+					return (
+						<li key={ch.time} className="relative flex flex-col items-center" style={{ transform: `translateY(${-arc(t) + 14}px)` }}>
+							<button
+								type="button"
+								onClick={() => onJump(i)}
+								aria-label={`${ch.clock}: ${ch.title} ${ch.accent}`}
+								className={`rounded-full transition-all duration-300 ${active ? 'scale-125' : i < chapter ? 'opacity-100 hover:scale-110' : 'opacity-50 hover:scale-110 hover:opacity-90'}`}
+							>
+								<LeadBubble lead={ch.lead} color={ch.color} size={active ? 40 : 30} />
+							</button>
+							<span className={`font-label mt-1.5 hidden whitespace-nowrap text-[9px] transition-colors sm:block ${active ? 'text-white' : 'text-white/45'}`}>{ch.clock}</span>
+						</li>
+					);
+				})}
+			</ol>
+		</div>
+	);
+}
+
 export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTMLElement | null>; onEnter: () => void }) {
 	const track = useRef<HTMLDivElement>(null);
 	const box = useRef<HTMLDivElement>(null);
@@ -333,73 +413,103 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 		setChapter(Math.min(N - 1, Math.max(0, Math.floor(v * N))));
 	});
 	const scale = useFitScale(box);
-	const glow = useTransform(p, CHAPTERS.map((_, i) => at(i, 0.5)), CHAPTERS.map((c) => c.color));
+	const mids = CHAPTERS.map((_, i) => at(i, 0.5));
+	const glow = useTransform(p, mids, CHAPTERS.map((c) => c.color));
+	const sky = useTransform(p, mids, CHAPTERS.map((c) => c.sky));
+	const tiltY = useTransform(p, [0, 0.5, 1], [-9, 4, -6]);
+	const ring = useTransform(glow, (c) => `0 0 0 1px ${c}55, 0 30px 90px -20px ${c}66, 0 50px 120px -40px rgba(0,0,0,0.7)`);
+
+	const jump = (i: number) => {
+		const root = scrollRoot.current;
+		const el = track.current;
+		if (!root || !el) return;
+		const start = root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top;
+		const span = el.offsetHeight - root.clientHeight;
+		root.scrollTo({ top: start + span * ((i + 0.55) / N), behavior: 'smooth' });
+	};
+	const ch = CHAPTERS[chapter];
 
 	return (
 		<>
 			<div ref={track} className="relative" style={{ height: `${N * 95}vh` }}>
-				<div className="sticky top-0 flex h-[100dvh] flex-col overflow-hidden lg:flex-row lg:items-center">
-					<motion.div style={{ backgroundColor: glow }} className="pointer-events-none absolute right-[15%] top-[20%] size-[28rem] rounded-full opacity-[0.16] blur-[120px]" />
+				<div className="sticky top-0 flex h-[100dvh] flex-col overflow-hidden">
+					{/* the sky at this hour */}
+					<motion.div
+						aria-hidden
+						style={{ backgroundColor: sky }}
+						className="pointer-events-none absolute inset-x-0 top-0 h-[70%] opacity-[0.22] [mask-image:radial-gradient(ellipse_at_50%_0%,black,transparent_70%)]"
+					/>
+					<motion.div style={{ backgroundColor: glow }} className="pointer-events-none absolute right-[15%] top-[30%] size-[28rem] rounded-full opacity-[0.18] blur-[120px]" />
 
-					{/* words */}
-					<div className="relative z-10 shrink-0 px-6 pt-24 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
-						{/* every chapter is rendered; only the current one is shown, so fast scrolling never leaves a gap */}
-						<div className="relative h-[13.5rem] lg:h-[22rem]">
-							{CHAPTERS.map((ch, i) => (
-								<div
-									key={ch.time}
-									aria-hidden={i !== chapter}
-									className={`absolute inset-x-0 top-0 transition-all ease-out lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? 'opacity-100 delay-100 duration-400' : 'pointer-events-none opacity-0 duration-150'}`}
-									style={{ translate: i === chapter ? '0 0' : i < chapter ? '0 -24px' : '0 24px' }}
-								>
-									<div className="relative">
-										<span
-											aria-hidden
-											className="lp-ink-ghost pointer-events-none absolute -left-1 -top-10 select-none text-[6rem] font-medium leading-none text-transparent lg:-top-20 lg:text-[11rem]"
-											style={{ WebkitTextStroke: '1px color-mix(in srgb, var(--ink) 35%, transparent)', '--ink-d': ch.color, '--ink-l': ch.ink } as CSSProperties}
-										>
-											{String(i + 1).padStart(2, '0')}
-										</span>
-										<div className="lp-ink font-label relative text-[11px]" style={{ '--ink-d': ch.color, '--ink-l': ch.ink } as CSSProperties}>{ch.time}</div>
-										<h3 className="relative mt-3 text-[2rem] font-medium leading-[1.02] tracking-[-0.03em] text-white lg:text-[3.6rem]">
-											{ch.title}
-											<br />
-											<span className="lp-ink" style={{ '--ink-d': ch.color, '--ink-l': ch.ink } as CSSProperties}>{ch.accent}</span>
-										</h3>
-										<p className="relative mt-4 max-w-md text-sm leading-relaxed text-white/60 lg:text-base">{ch.text}</p>
-									</div>
-								</div>
-							))}
-						</div>
+					<div className="relative z-10 pt-16 lg:pt-20">
+						<DayTrack p={p} chapter={chapter} onJump={jump} />
 					</div>
 
-					{/* scene */}
-					<div ref={box} className="relative z-10 flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pb-6 lg:h-[78vh] lg:pr-[7vw]">
-						<div style={{ width: STAGE_W * scale, height: STAGE_H * scale }}>
-							<div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: STAGE_W, height: STAGE_H }}>
-								<Scene p={p} />
+					<div className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row lg:items-center">
+						{/* words, on a glass card in the chapter's colour */}
+						<div className="relative z-10 shrink-0 px-5 pt-2 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
+							<div className="relative h-[12.5rem] lg:h-[22rem]">
+								{CHAPTERS.map((c, i) => (
+									<div
+										key={c.time}
+										aria-hidden={i !== chapter}
+										className={`absolute inset-x-0 top-0 transition-all ease-out lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? 'opacity-100 delay-100 duration-500' : 'pointer-events-none opacity-0 duration-150'}`}
+										style={{ translate: i === chapter ? '0 0' : i < chapter ? '0 -28px' : '0 28px', scale: i === chapter ? '1' : '0.96' }}
+									>
+										<div
+											className="relative overflow-hidden rounded-[1.75rem] p-5 lg:p-8"
+											style={{
+												background: `linear-gradient(160deg, ${c.color}26, transparent 55%), linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02)), color-mix(in oklab, var(--lp-card) 80%, transparent)`,
+												border: `1px solid ${c.color}55`,
+												boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), 0 24px 60px -24px ${c.color}66`,
+												backdropFilter: 'blur(14px)',
+											}}
+										>
+											<span
+												aria-hidden
+												className="lp-ink-ghost pointer-events-none absolute -right-2 -top-6 select-none text-[6.5rem] font-semibold leading-none text-transparent lg:-top-10 lg:text-[10rem]"
+												style={{ WebkitTextStroke: '1.5px color-mix(in srgb, var(--ink) 40%, transparent)', '--ink-d': c.color, '--ink-l': c.ink } as CSSProperties}
+											>
+												{String(i + 1).padStart(2, '0')}
+											</span>
+											<div className="relative flex items-center gap-3">
+												<LeadBubble lead={c.lead} color={c.color} size={40} />
+												<span className="lp-ink font-label rounded-full px-2.5 py-1 text-[10px]" style={{ '--ink-d': c.color, '--ink-l': c.ink, background: `${c.color}1f`, border: `1px solid ${c.color}55` } as CSSProperties}>
+													{c.time}
+												</span>
+											</div>
+											<h3 className="relative mt-4 text-[1.75rem] font-medium leading-[1.04] tracking-[-0.03em] text-white lg:text-[3.2rem]">
+												{c.title}
+												<br />
+												<span className="lp-ink" style={{ '--ink-d': c.color, '--ink-l': c.ink } as CSSProperties}>
+													{c.accent}
+												</span>
+											</h3>
+											<p className="relative mt-3 max-w-md text-sm leading-relaxed text-white/65 lg:mt-4 lg:text-base">{c.text}</p>
+										</div>
+									</div>
+								))}
 							</div>
 						</div>
-					</div>
 
-					{/* progress rail */}
-					<div className="absolute right-3 top-1/2 z-10 hidden h-[50vh] -translate-y-1/2 lg:block">
-						<div className="relative h-full w-px bg-white/10">
-							<motion.div style={{ scaleY: p, backgroundColor: glow }} className="absolute inset-0 origin-top" />
-							{CHAPTERS.map((ch, i) => (
-								<span key={ch.time} className="absolute -left-[3px] size-[7px] rounded-full transition-colors duration-300" style={{ top: `${(i / (N - 1)) * 100}%`, background: i <= chapter ? ch.color : 'rgba(255,255,255,0.2)' }} />
-							))}
+						{/* scene, tilted in 3D and lit in the chapter's colour */}
+						<div ref={box} className="relative z-10 flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pb-10 lg:h-[70vh] lg:pr-[6vw]" style={{ perspective: '1600px' }}>
+							<motion.div style={{ width: STAGE_W * scale, height: STAGE_H * scale, rotateY: tiltY, rotateX: 4, boxShadow: ring, borderRadius: 28 * scale, transformStyle: 'preserve-3d' }}>
+								<div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: STAGE_W, height: STAGE_H }}>
+									<Scene p={p} />
+								</div>
+							</motion.div>
 						</div>
 					</div>
 
-					<div className="font-label absolute bottom-4 left-1/2 z-10 -translate-x-1/2 text-[10px] text-white/55 lg:left-[6vw] lg:translate-x-0">
-						{chapter === 0 ? 'Scroll to play the day' : `${chapter + 1} / ${N}`}
+					<div className="font-label absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/10 bg-[color-mix(in_oklab,var(--lp-surface)_70%,transparent)] px-3 py-1 text-[10px] text-white/70 backdrop-blur">
+						{chapter === 0 ? 'Scroll to play the day, or tap a bubble' : `${ch.clock} · ${chapter + 1} of ${N}`}
 					</div>
 				</div>
 			</div>
 
 			<div className="relative z-10 flex flex-col items-center gap-5 px-5 pb-10 pt-6 text-center">
-				<button type="button" onClick={onEnter} className="rounded-full bg-white px-7 py-3 text-sm font-medium text-black shadow-[0_0_30px_rgba(139,240,196,0.4)] transition-colors hover:bg-white/85">
+				<button type="button" onClick={onEnter} className="rounded-full bg-white px-7 py-3 text-sm font-medium text-black shadow-[0_0_30px_color-mix(in_oklab,var(--lp-accent)_45%,transparent)] transition-transform hover:scale-[1.03]">
 					Give me this team
 				</button>
 				<ShareRow />
