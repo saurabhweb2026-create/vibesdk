@@ -80,6 +80,16 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	const [prompt, setPrompt] = useState('');
 	const [open, setOpen] = useState<number | null>(0);
 	const scrollRef = useRef<HTMLDivElement>(null);
+	const heroRef = useRef<HTMLElement>(null);
+	// The look picker sits in the hero; once the hero scrolls away it floats in the corner.
+	const [pastHero, setPastHero] = useState(false);
+	useEffect(() => {
+		const hero = heroRef.current;
+		if (!hero) return;
+		const io = new IntersectionObserver(([entry]) => setPastHero(!entry.isIntersecting), { root: scrollRef.current, threshold: 0.05 });
+		io.observe(hero);
+		return () => io.disconnect();
+	}, []);
 
 	const stash = (key: string, value: string) => {
 		try {
@@ -105,7 +115,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	return (
 		<div ref={scrollRef} data-mode={look.mode} data-look={look.id} className="lp fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[var(--lp-bg)] text-white">
 			<FutureBackdrop />
-			<LookPicker look={look} />
+			{pastHero && <LookPicker look={look} />}
 			<a
 				href="#domain"
 				className="relative z-30 block border-b border-white/[0.06] px-4 py-2 text-center text-xs font-medium text-white/85 transition-colors hover:text-white sm:text-sm"
@@ -139,7 +149,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</div>
 			</header>
 
-			<section className="relative overflow-hidden">
+			<section ref={heroRef} className="relative overflow-hidden">
 				<div className="pointer-events-none absolute inset-0" style={{ opacity: 'var(--lp-silk)' }}>
 					<SilkField colors={look.silk} />
 				</div>
@@ -215,6 +225,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						{['Shops', 'Salons', 'Home bakers', 'Freelancers', 'Creators'].map((t) => (
 							<span key={t} className="rounded-full border border-white/10 px-3 py-1">{t}</span>
 						))}
+					</div>
+					<div className="mt-8">
+						<LookPicker look={look} inline />
 					</div>
 				</motion.div>
 				<HeroCast outfit={look.outfit} />

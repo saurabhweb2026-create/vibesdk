@@ -39,17 +39,17 @@ function sphere(l: LandingLook): CSSProperties {
 }
 
 /** A floating glass capsule of glossy bubbles. Each look recolours the page and dresses the team; the choice is remembered. */
-export function LookPicker({ look }: { look: LandingLook }) {
+export function LookPicker({ look, inline = false }: { look: LandingLook; inline?: boolean }) {
 	const reduce = useReducedMotion();
 	const [invite, setInvite] = useState(false);
 	const [shown, setShown] = useState<string | null>(null);
 	const [pop, setPop] = useState(0);
 
 	useEffect(() => {
-		if (hasPickedLook()) return;
+		if (inline || hasPickedLook()) return;
 		const t = window.setTimeout(() => setInvite(true), 4000);
 		return () => window.clearTimeout(t);
-	}, []);
+	}, [inline]);
 
 	useEffect(() => {
 		if (!shown) return;
@@ -70,7 +70,8 @@ export function LookPicker({ look }: { look: LandingLook }) {
 	const current = LANDING_LOOKS.find((l) => l.id === shown);
 
 	return (
-		<div className="fixed bottom-4 left-3 z-40 flex flex-col items-start gap-3 sm:bottom-6 sm:left-6" style={{ perspective: '900px' }}>
+		<div className={inline ? 'relative mx-auto flex w-fit flex-col items-center gap-3' : 'fixed bottom-4 left-3 z-40 flex flex-col items-start gap-3 sm:bottom-6 sm:left-6'} style={{ perspective: '900px' }}>
+			{inline && !current && <div className="font-label text-[10px] text-white/55">Try a look · the page and the team's clothes change</div>}
 			<AnimatePresence>
 				{(invite || current) && (
 					<motion.div
@@ -78,7 +79,7 @@ export function LookPicker({ look }: { look: LandingLook }) {
 						animate={{ opacity: 1, y: 0, scale: 1 }}
 						exit={{ opacity: 0, y: 8, scale: 0.95 }}
 						transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-						className="relative ml-2 max-w-[17rem] rounded-[1.25rem] px-4 py-2.5 text-[13px] leading-snug text-white"
+						className={`relative max-w-[17rem] rounded-[1.25rem] px-4 py-2.5 text-[13px] leading-snug text-white ${inline ? '' : 'ml-2'}`}
 						style={GLASS}
 					>
 						{current ? (
@@ -89,7 +90,7 @@ export function LookPicker({ look }: { look: LandingLook }) {
 						) : (
 							<>Try a look. The whole page changes, and so do the team's clothes.</>
 						)}
-						<span aria-hidden className="absolute -bottom-1.5 left-6 size-3 rotate-45" style={{ background: 'inherit', borderRight: '1px solid rgba(255,255,255,0.35)', borderBottom: '1px solid rgba(255,255,255,0.35)' }} />
+						<span aria-hidden className={`absolute -bottom-1.5 size-3 rotate-45 ${inline ? 'left-1/2 -translate-x-1/2' : 'left-6'}`} style={{ background: 'inherit', borderRight: '1px solid rgba(255,255,255,0.35)', borderBottom: '1px solid rgba(255,255,255,0.35)' }} />
 					</motion.div>
 				)}
 			</AnimatePresence>
