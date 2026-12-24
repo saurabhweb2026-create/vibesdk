@@ -276,6 +276,15 @@ export function VoiceDock() {
 		void speak(hello, lang.current, 'bob').then(() => loop());
 	};
 
+	// Other screens (the team row on Home) can open a call with Bob.
+	const startRef = useRef(start);
+	startRef.current = start;
+	useEffect(() => {
+		const onTalk = () => startRef.current();
+		window.addEventListener('alwaysbro:talk-to-bob', onTalk);
+		return () => window.removeEventListener('alwaysbro:talk-to-bob', onTalk);
+	}, []);
+
 	const stop = () => {
 		running.current = false;
 		cancel();

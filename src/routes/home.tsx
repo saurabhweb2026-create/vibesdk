@@ -264,6 +264,7 @@ export default function Home() {
 								<span>build</span>{' '}
 								today?
 							</h1>
+							<p className="z-20 text-center text-[15px] text-white/65">Describe your business and Jack builds your website. For posts, WhatsApp, bills and more, pick a teammate below.</p>
 						</div>
 						<PromptBox
 							value={query}
@@ -317,6 +318,9 @@ export default function Home() {
 					</motion.div>
 				</div>
 
+				<TodayCard />
+				<SidekickRow />
+
 				<AnimatePresence mode="popLayout">
 					{images.length > 0 && (
 						<motion.div
@@ -335,12 +339,11 @@ export default function Home() {
 								/>
 								<p className="text-xs text-kumo-subtle leading-relaxed">
 									<span className="font-medium text-text-secondary">
-										Images Beta:
+										About pictures:
 									</span>{' '}
-									Images guide app layout and design but may
-									not be replicated exactly. The coding agent
-									cannot access images directly for app
-									assets.
+									Jack uses them as a guide for the look of
+									your website. To show your own photos on
+									it, add them once the website is ready.
 								</p>
 							</div>
 						</motion.div>
@@ -370,7 +373,7 @@ export default function Home() {
 								<div className="flex items-end justify-between gap-4">
 									<div className="grid gap-1.5 min-w-0">
 										<h2 className="text-xl sm:text-2xl font-semibold text-kumo-default/90">
-											Discover apps from the community
+											Websites other owners made
 										</h2>
 									</div>
 									<div ref={discoverLinkRef}>
@@ -408,8 +411,6 @@ export default function Home() {
 						</motion.section>
 					)}
 				</AnimatePresence>
-				<TodayCard />
-				<SidekickRow />
 			</LayoutGroup>
 
 			{/* Usage limit dialogs */}
