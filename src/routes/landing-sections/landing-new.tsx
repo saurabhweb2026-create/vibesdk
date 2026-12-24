@@ -72,9 +72,9 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 			<div className="relative" style={{ perspective: '1400px' }}>
 				<div aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-8 rounded-[3rem] opacity-60 blur-3xl" style={{ background: 'radial-gradient(ellipse at 30% 50%, color-mix(in oklab, var(--lp-glow-a) 45%, transparent), transparent 60%), radial-gradient(ellipse at 75% 50%, color-mix(in oklab, var(--lp-glow-b) 45%, transparent), transparent 60%)' }} />
 				<motion.div
-					initial={{ rotateX: 22, y: 40, opacity: 0 }}
+					initial={{ rotateX: 22, y: 40, opacity: 0.2 }}
 					whileInView={{ rotateX: 8, y: 0, opacity: 1 }}
-					viewport={{ once: true, amount: 0.5 }}
+					viewport={{ once: true, amount: 0.1 }}
 					transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
 					className="relative rounded-[2rem] p-[1.5px]"
 					style={{ background: 'linear-gradient(120deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b))', boxShadow: '0 40px 80px -30px rgba(0,0,0,0.55), 0 0 60px -10px color-mix(in oklab, var(--lp-accent) 40%, transparent)', transformStyle: 'preserve-3d' }}
