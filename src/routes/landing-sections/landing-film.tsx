@@ -351,7 +351,7 @@ function LeadBubble({ lead, color, size }: { lead: Lead; color: string; size: nu
 function DayTrack({ p, chapter, onJump }: { p: MotionValue<number>; chapter: number; onJump: (i: number) => void }) {
 	const arc = (t: number) => Math.sin(Math.PI * t) * 26;
 	const sunLeft = useTransform(p, [0, 1], ['2%', '98%']);
-	const sunY = useTransform(p, (v) => -arc(Math.min(1, Math.max(0, v))) - 22);
+	const sunY = useTransform(p, (v) => -arc(Math.min(1, Math.max(0, v))) - 40);
 	const night = chapter >= 6;
 	return (
 		<div className="relative mx-auto h-24 w-full max-w-5xl px-6 lg:h-28">
@@ -450,12 +450,11 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 						<div className="relative z-10 shrink-0 px-5 pt-2 lg:w-[42%] lg:pl-[6vw] lg:pt-0">
 							<div className="relative h-[12.5rem] lg:h-[22rem]">
 								{CHAPTERS.map((c, i) => (
-									<div
-										key={c.time}
-										aria-hidden={i !== chapter}
-										className={`absolute inset-x-0 top-0 transition-all ease-out lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? 'opacity-100 delay-100 duration-500' : 'pointer-events-none opacity-0 duration-150'}`}
-										style={{ translate: i === chapter ? '0 0' : i < chapter ? '0 -28px' : '0 28px', scale: i === chapter ? '1' : '0.96' }}
-									>
+									<div key={c.time} aria-hidden={i !== chapter} className={`absolute inset-x-0 top-0 lg:top-1/2 lg:-translate-y-1/2 ${i === chapter ? '' : 'pointer-events-none'}`}>
+										<div
+											className={`transition-all ease-out ${i === chapter ? 'opacity-100 delay-100 duration-500' : 'opacity-0 duration-150'}`}
+											style={{ translate: i === chapter ? '0 0' : i < chapter ? '0 -28px' : '0 28px', scale: i === chapter ? '1' : '0.96' }}
+										>
 										<div
 											className="relative overflow-hidden rounded-[1.75rem] p-5 lg:p-8"
 											style={{
@@ -478,7 +477,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 													{c.time}
 												</span>
 											</div>
-											<h3 className="relative mt-4 text-[1.75rem] font-medium leading-[1.04] tracking-[-0.03em] text-white lg:text-[3.2rem]">
+											<h3 className="relative mt-4 text-[1.75rem] font-medium leading-[1.04] tracking-[-0.03em] text-white lg:text-[2.8rem]">
 												{c.title}
 												<br />
 												<span className="lp-ink" style={{ '--ink-d': c.color, '--ink-l': c.ink } as CSSProperties}>
@@ -486,6 +485,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 												</span>
 											</h3>
 											<p className="relative mt-3 max-w-md text-sm leading-relaxed text-white/65 lg:mt-4 lg:text-base">{c.text}</p>
+										</div>
 										</div>
 									</div>
 								))}
