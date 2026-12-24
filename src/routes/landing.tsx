@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { Globe } from 'lucide-react';
 import { BrandLogo, BrandName } from '@/components/brand/brand-mark';
 import { IndiaScene } from '@/components/brand/india-scene';
 import { SilkField } from '@/components/brand/silk-field';
@@ -120,9 +121,16 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						<BrandName className="text-base sm:text-lg" />
 					</div>
 					<nav className="hidden items-center gap-8 text-sm text-white/60 md:flex">
-						{NAV.map(([href, label]) => (
-							<a key={href} href={href} className="transition-colors hover:text-white">{label}</a>
-						))}
+						{NAV.map(([href, label]) =>
+							href === '#domain' ? (
+								<a key={href} href={href} className="relative flex items-center gap-1.5 font-medium text-white transition-colors">
+									{label}
+									<span className="font-label rounded-full px-1.5 py-0.5 text-[9px]" style={{ background: 'var(--lp-accent)', color: 'var(--lp-on-accent)', boxShadow: '0 0 12px color-mix(in oklab, var(--lp-accent) 60%, transparent)' }}>.com</span>
+								</a>
+							) : (
+								<a key={href} href={href} className="transition-colors hover:text-white">{label}</a>
+							),
+						)}
 					</nav>
 					<div className="flex items-center gap-1 sm:gap-2">
 						<button type="button" onClick={signIn} className="rounded-full px-2.5 py-2 text-sm text-white/70 transition-colors hover:text-white sm:px-4">Sign in</button>
@@ -183,7 +191,27 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 							</div>
 						</div>
 					</form>
-					<div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-white/50">
+					<motion.a
+						href="#domain"
+						initial={reduce ? false : { opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.9 }}
+						whileHover={{ scale: 1.04, y: -2 }}
+						className="group relative mx-auto mt-6 flex w-fit items-center gap-2.5 rounded-full p-[1.5px] text-left"
+						style={{ background: 'linear-gradient(110deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b))', boxShadow: '0 0 34px -6px color-mix(in oklab, var(--lp-accent) 70%, transparent)' }}
+					>
+						<span className="flex items-center gap-2.5 rounded-full bg-[var(--lp-surface)] py-1.5 pl-1.5 pr-4">
+							<span className="flex size-8 items-center justify-center rounded-full text-[13px]" style={{ background: 'radial-gradient(circle at 32% 26%, rgba(255,255,255,0.85) 0 7%, transparent 36%), var(--lp-accent)', color: 'var(--lp-on-accent)', boxShadow: 'inset -3px -4px 8px rgba(0,0,0,0.3)' }}>
+								<Globe className="size-4" />
+							</span>
+							<span className="text-sm text-white">
+								<span className="font-semibold">Your own .com, free for a year</span>
+								<span className="hidden text-white/60 sm:inline"> · set up for you</span>
+							</span>
+							<span aria-hidden className="text-[var(--lp-accent)] transition-transform group-hover:translate-x-0.5">→</span>
+						</span>
+					</motion.a>
+					<div className="mt-5 flex flex-wrap justify-center gap-2 text-xs text-white/50">
 						{['Shops', 'Salons', 'Home bakers', 'Freelancers', 'Creators'].map((t) => (
 							<span key={t} className="rounded-full border border-white/10 px-3 py-1">{t}</span>
 						))}
@@ -202,15 +230,22 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				<TeamGrid />
 			</section>
 
+			<section id="domain" className="relative z-10 scroll-mt-20 overflow-hidden py-24">
+				<div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent, color-mix(in oklab, var(--lp-accent) 9%, transparent) 30%, color-mix(in oklab, var(--lp-glow-b) 9%, transparent) 70%, transparent)' }} />
+				<span aria-hidden className="pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 select-none whitespace-nowrap text-[18vw] font-semibold leading-none tracking-[-0.05em] text-transparent opacity-40 sm:text-[12rem]" style={{ WebkitTextStroke: '1px color-mix(in oklab, var(--lp-accent) 45%, transparent)' }}>
+					.com
+				</span>
+				<div className="relative">
+					<SectionHead label="Free .com · Set up for you" before="Your own" accent="website address" text="Like priyasbakes.com. Search a name, we register it in your name and connect it to your website. Nothing technical to do." />
+					<LandingDomain onEnter={onEnter} />
+				</div>
+			</section>
+
 			<section id="day" className="relative z-10 scroll-mt-20 pt-12">
 				<SectionHead label="See it happen" before="A day in Priya's bakery," accent="run by her AI team" text="Scroll down slowly and watch each teammate do their part." />
 				<LandingFilm scrollRoot={scrollRef} onEnter={onEnter} />
 			</section>
 
-			<section id="domain" className="relative z-10 scroll-mt-20 py-20">
-				<SectionHead label="New · Set up for you" before="Get your own" accent="website address" text="Like priyasbakes.com. Search a name, we register it in your name and connect it to your website. Nothing technical to do." />
-				<LandingDomain onEnter={onEnter} />
-			</section>
 
 			<section id="new" className="relative z-10 py-24">
 				<SectionHead label="Also new" before="Small things that" accent="save you time" text="Made for busy owners who answer customers between other work." />
