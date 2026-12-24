@@ -347,55 +347,67 @@ function LeadBubble({ lead, color, size }: { lead: Lead; color: string; size: nu
 	);
 }
 
-/** The day as a curved track: a bubble per chapter, and the sun (then moon) travelling across. */
+/** The day as a straight track in a glass bar: a bubble per chapter on the line, and the sun (then moon) riding above. */
 function DayTrack({ p, chapter, onJump }: { p: MotionValue<number>; chapter: number; onJump: (i: number) => void }) {
-	const arc = (t: number) => Math.sin(Math.PI * t) * 26;
-	const sunLeft = useTransform(p, [0, 1], ['2%', '98%']);
-	const sunY = useTransform(p, (v) => -arc(Math.min(1, Math.max(0, v))) - 40);
+	const fill = useTransform(p, [0, 1], [0, 1]);
+	const sunLeft = useTransform(p, [0, 1], ['0%', '100%']);
 	const night = chapter >= 6;
 	return (
-		<div className="relative mx-auto h-24 w-full max-w-5xl px-6 lg:h-28">
-			<svg aria-hidden viewBox="0 0 1000 60" preserveAspectRatio="none" className="absolute inset-x-6 bottom-6 h-12 w-[calc(100%-3rem)] overflow-visible">
-				<defs>
-					<linearGradient id="day-track" x1="0" x2="1">
-						{CHAPTERS.map((ch, i) => (
-							<stop key={ch.time} offset={`${(i / (N - 1)) * 100}%`} stopColor={ch.sky} />
-						))}
-					</linearGradient>
-				</defs>
-				<path d="M 0 52 Q 500 -8 1000 52" fill="none" stroke="url(#day-track)" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
-			</svg>
-			<motion.span aria-hidden className="absolute bottom-6 z-10 -translate-x-1/2" style={{ left: sunLeft, y: sunY }}>
-				<span
-					className="flex size-9 items-center justify-center rounded-full"
-					style={{
-						background: night ? 'radial-gradient(circle at 35% 30%, #ffffff, #c7d2fe 55%, #818cf8)' : 'radial-gradient(circle at 35% 30%, #fffbe6, #fcd34d 50%, #f59e0b)',
-						boxShadow: night ? '0 0 26px 6px rgba(165,180,252,0.55)' : '0 0 30px 8px rgba(252,211,77,0.65)',
-						color: night ? '#312e81' : '#92400e',
-					}}
-				>
-					{night ? <Moon className="size-4" /> : <Sun className="size-4" />}
-				</span>
-			</motion.span>
-			<ol className="absolute inset-x-6 bottom-6 flex justify-between">
-				{CHAPTERS.map((ch, i) => {
-					const active = i === chapter;
-					const t = i / (N - 1);
-					return (
-						<li key={ch.time} className="relative flex flex-col items-center" style={{ transform: `translateY(${-arc(t) + 14}px)` }}>
-							<button
-								type="button"
-								onClick={() => onJump(i)}
-								aria-label={`${ch.clock}: ${ch.title} ${ch.accent}`}
-								className={`rounded-full transition-all duration-300 ${active ? 'scale-125' : i < chapter ? 'opacity-100 hover:scale-110' : 'opacity-50 hover:scale-110 hover:opacity-90'}`}
+		<div className="mx-auto w-full max-w-4xl px-4">
+			<div
+				className="relative rounded-[1.75rem] px-5 pb-3 pt-7 sm:px-8"
+				style={{
+					background: 'linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.06)), color-mix(in oklab, var(--lp-surface) 70%, transparent)',
+					border: '1px solid rgba(255,255,255,0.35)',
+					boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), 0 18px 40px -22px rgba(15,23,42,0.45)',
+					backdropFilter: 'blur(14px)',
+				}}
+			>
+				<div className="relative">
+					{/* the line, through the middle of the bubbles */}
+					<div aria-hidden className="absolute inset-x-4 top-[22px] h-[3px] rounded-full bg-white/10" />
+					<motion.div
+						aria-hidden
+						className="absolute inset-x-4 top-[22px] h-[3px] origin-left rounded-full"
+						style={{ scaleX: fill, background: `linear-gradient(90deg, ${CHAPTERS.map((c) => c.sky).join(', ')})` }}
+					/>
+					{/* the sun or moon, riding above the line */}
+					<div aria-hidden className="pointer-events-none absolute inset-x-4 -top-6 h-0">
+						<motion.span className="absolute -translate-x-1/2" style={{ left: sunLeft }}>
+							<span
+								className="flex size-7 items-center justify-center rounded-full"
+								style={{
+									background: night ? 'radial-gradient(circle at 35% 30%, #ffffff, #c7d2fe 55%, #818cf8)' : 'radial-gradient(circle at 35% 30%, #fffbe6, #fcd34d 50%, #f59e0b)',
+									boxShadow: night ? '0 0 18px 4px rgba(165,180,252,0.6)' : '0 0 20px 5px rgba(252,211,77,0.7)',
+									color: night ? '#312e81' : '#92400e',
+								}}
 							>
-								<LeadBubble lead={ch.lead} color={ch.color} size={active ? 40 : 30} />
-							</button>
-							<span className={`font-label mt-1.5 hidden whitespace-nowrap text-[9px] transition-colors sm:block ${active ? 'text-white' : 'text-white/45'}`}>{ch.clock}</span>
-						</li>
-					);
-				})}
-			</ol>
+								{night ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}
+							</span>
+						</motion.span>
+					</div>
+					<ol className="relative flex justify-between">
+						{CHAPTERS.map((ch, i) => {
+							const active = i === chapter;
+							return (
+								<li key={ch.time} className="flex w-11 flex-col items-center">
+									<span className="flex h-11 items-center justify-center">
+										<button
+											type="button"
+											onClick={() => onJump(i)}
+											aria-label={`${ch.clock}: ${ch.title} ${ch.accent}`}
+											className={`rounded-full transition-all duration-300 hover:scale-110 ${i > chapter ? 'opacity-60 saturate-50' : ''}`}
+										>
+											<LeadBubble lead={ch.lead} color={ch.color} size={active ? 42 : 32} />
+										</button>
+									</span>
+									<span className={`font-label mt-1.5 hidden whitespace-nowrap text-[10px] transition-colors sm:block ${active ? 'font-medium text-white' : 'text-white/50'}`}>{ch.clock}</span>
+								</li>
+							);
+						})}
+					</ol>
+				</div>
+			</div>
 		</div>
 	);
 }
@@ -416,8 +428,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 	const mids = CHAPTERS.map((_, i) => at(i, 0.5));
 	const glow = useTransform(p, mids, CHAPTERS.map((c) => c.color));
 	const sky = useTransform(p, mids, CHAPTERS.map((c) => c.sky));
-	const tiltY = useTransform(p, [0, 0.5, 1], [-9, 4, -6]);
-	const ring = useTransform(glow, (c) => `0 0 0 1px ${c}55, 0 30px 90px -20px ${c}66, 0 50px 120px -40px rgba(0,0,0,0.7)`);
+const ring = useTransform(glow, (c) => `0 0 0 1px ${c}66, 0 24px 70px -24px ${c}88, 0 40px 90px -50px rgba(15,23,42,0.6)`);
 
 	const jump = (i: number) => {
 		const root = scrollRoot.current;
@@ -441,7 +452,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 					/>
 					<motion.div style={{ backgroundColor: glow }} className="pointer-events-none absolute right-[15%] top-[30%] size-[28rem] rounded-full opacity-[0.18] blur-[120px]" />
 
-					<div className="relative z-10 pt-16 lg:pt-20">
+					<div className="relative z-10 pt-20 lg:pt-24">
 						<DayTrack p={p} chapter={chapter} onJump={jump} />
 					</div>
 
@@ -466,7 +477,7 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 										>
 											<span
 												aria-hidden
-												className="lp-ink-ghost pointer-events-none absolute -right-2 -top-6 select-none text-[6.5rem] font-semibold leading-none text-transparent lg:-top-10 lg:text-[10rem]"
+												className="lp-ink-ghost pointer-events-none absolute right-5 top-4 select-none text-[4rem] font-semibold leading-none text-transparent lg:right-7 lg:top-6 lg:text-[6rem]"
 												style={{ WebkitTextStroke: '1.5px color-mix(in srgb, var(--ink) 40%, transparent)', '--ink-d': c.color, '--ink-l': c.ink } as CSSProperties}
 											>
 												{String(i + 1).padStart(2, '0')}
@@ -493,8 +504,8 @@ export function LandingFilm({ scrollRoot, onEnter }: { scrollRoot: RefObject<HTM
 						</div>
 
 						{/* scene, tilted in 3D and lit in the chapter's colour */}
-						<div ref={box} className="relative z-10 flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pb-10 lg:h-[70vh] lg:pr-[6vw]" style={{ perspective: '1600px' }}>
-							<motion.div style={{ width: STAGE_W * scale, height: STAGE_H * scale, rotateY: tiltY, rotateX: 4, boxShadow: ring, borderRadius: 28 * scale, transformStyle: 'preserve-3d' }}>
+						<div ref={box} className="relative z-10 flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pb-12 lg:h-[66vh] lg:pr-[6vw]">
+							<motion.div style={{ width: STAGE_W * scale, height: STAGE_H * scale, boxShadow: ring, borderRadius: 28 * scale }}>
 								<div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: STAGE_W, height: STAGE_H }}>
 									<Scene p={p} />
 								</div>

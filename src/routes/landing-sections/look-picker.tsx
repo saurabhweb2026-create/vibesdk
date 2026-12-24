@@ -30,11 +30,11 @@ const GLASS: CSSProperties = {
 function sphere(l: LandingLook): CSSProperties {
 	return {
 		background: [
-			'radial-gradient(circle at 32% 26%, rgba(255,255,255,0.95) 0 7%, rgba(255,255,255,0.45) 13%, transparent 34%)',
-			'radial-gradient(circle at 70% 82%, rgba(255,255,255,0.28) 0 6%, transparent 22%)',
-			`conic-gradient(from 210deg at 50% 50%, ${l.swatch[1]}, ${l.swatch[2]}, ${l.swatch[0]}, ${l.swatch[1]})`,
+			'radial-gradient(circle at 34% 28%, rgba(255,255,255,0.95) 0 6%, rgba(255,255,255,0.5) 12%, transparent 30%)',
+			'radial-gradient(circle at 68% 80%, rgba(255,255,255,0.35) 0 5%, transparent 20%)',
+			`radial-gradient(circle at 38% 32%, ${l.ball[0]} 0%, ${l.ball[1]} 78%)`,
 		].join(', '),
-		boxShadow: 'inset -5px -7px 12px rgba(0,0,0,0.38), inset 4px 5px 9px rgba(255,255,255,0.35), 0 8px 14px -6px rgba(0,0,0,0.55)',
+		boxShadow: `inset -4px -6px 10px rgba(0,0,0,0.25), inset 3px 4px 8px rgba(255,255,255,0.4), 0 6px 14px -4px ${l.ball[1]}99`,
 	};
 }
 
@@ -102,11 +102,11 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 			<motion.div
 				role="radiogroup"
 				aria-label="Page look"
-				className={`relative flex items-center gap-2 rounded-full py-2 ${open ? 'pl-3.5 pr-2' : 'px-2'}`}
+				className={`relative flex items-center rounded-full ${open ? 'gap-3 px-3 py-2.5' : 'p-2'}`}
 				style={{ ...GLASS, transformStyle: 'preserve-3d' }}
-				initial={reduce ? false : { rotateX: 18, y: 30, opacity: 0 }}
-				animate={reduce ? { opacity: 1 } : { rotateX: [10, 6, 10], y: [0, -3, 0], opacity: 1 }}
-				transition={reduce ? undefined : { rotateX: { duration: 5, repeat: Infinity, ease: 'easeInOut' }, y: { duration: 5, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.4 } }}
+				initial={reduce ? false : { y: 20, opacity: 0 }}
+				animate={reduce ? { opacity: 1 } : { y: [0, -3, 0], opacity: 1 }}
+				transition={reduce ? undefined : { y: { duration: 5, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.4 } }}
 			>
 				{invite && !reduce && (
 					<motion.span
@@ -117,8 +117,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 						transition={{ duration: 1.6, repeat: Infinity }}
 					/>
 				)}
-				<span className="font-label mr-0.5 hidden text-[10px] text-white/70 sm:inline">Look</span>
-				{!open && (
+{!open && (
 					<motion.button
 						type="button"
 						onClick={() => setOpen(true)}
@@ -143,7 +142,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 							onClick={() => pick(l.id)}
 							className="relative size-7 shrink-0 rounded-full sm:size-8"
 							style={sphere(l)}
-							animate={reduce ? undefined : { y: active ? -7 : [0, -2.5, 0], scale: active ? 1.18 : 1 }}
+							animate={reduce ? undefined : { y: active ? -3 : [0, -2, 0], scale: active ? 1.12 : 1 }}
 							transition={
 								reduce
 									? undefined
@@ -151,13 +150,12 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 										? { type: 'spring', stiffness: 400, damping: 14 }
 										: { y: { duration: 2.4 + (i % 3) * 0.5, repeat: Infinity, ease: 'easeInOut', delay: i * 0.18 }, scale: { duration: 0.2 } }
 							}
-							whileHover={reduce ? undefined : { scale: 1.25, y: -6, rotate: [0, -8, 8, 0] }}
+							whileHover={reduce ? undefined : { scale: 1.18, y: -4 }}
 							whileTap={{ scale: 0.9 }}
 						>
 							{active && (
 								<>
-									<span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={{ boxShadow: '0 0 0 2px var(--lp-accent), 0 0 18px var(--lp-accent)' }} />
-									<span aria-hidden className="pointer-events-none absolute -bottom-3 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full blur-[2px]" style={{ background: 'rgba(0,0,0,0.3)' }} />
+									<span aria-hidden className="pointer-events-none absolute -inset-[3px] rounded-full" style={{ boxShadow: `0 0 0 2px ${l.ball[1]}, 0 0 14px ${l.ball[1]}aa` }} />
 									{!reduce && (
 										<motion.span
 											key={pop}
@@ -179,10 +177,10 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 					onClick={surprise}
 					aria-label="Surprise me"
 					title="Surprise me"
-					className="ml-0.5 flex size-8 items-center justify-center rounded-full text-white"
+					className="ml-1 flex size-8 items-center justify-center rounded-full text-white"
 					style={{
-						background: 'radial-gradient(circle at 32% 26%, rgba(255,255,255,0.7) 0 8%, transparent 36%), linear-gradient(140deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b))',
-						boxShadow: 'inset -4px -6px 10px rgba(0,0,0,0.35), inset 3px 4px 8px rgba(255,255,255,0.35), 0 8px 14px -6px rgba(0,0,0,0.55)',
+						background: 'radial-gradient(circle at 34% 28%, rgba(255,255,255,0.9) 0 6%, transparent 30%), conic-gradient(from 0deg, #f97316, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #f97316)',
+						boxShadow: 'inset -4px -6px 10px rgba(0,0,0,0.25), inset 3px 4px 8px rgba(255,255,255,0.4), 0 6px 14px -4px rgba(99,102,241,0.6)',
 					}}
 					whileHover={reduce ? undefined : { rotate: 180, scale: 1.15 }}
 					whileTap={{ scale: 0.9 }}

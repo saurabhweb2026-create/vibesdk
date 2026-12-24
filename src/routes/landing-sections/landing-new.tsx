@@ -69,15 +69,15 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 	return (
 		<div className="mx-auto max-w-5xl px-5">
 			{/* the address bar, tilted in 3D and glowing */}
-			<div className="relative" style={{ perspective: '1400px' }}>
+			<div className="relative">
 				<div aria-hidden className="pointer-events-none absolute -inset-x-10 -inset-y-8 rounded-[3rem] opacity-60 blur-3xl" style={{ background: 'radial-gradient(ellipse at 30% 50%, color-mix(in oklab, var(--lp-glow-a) 45%, transparent), transparent 60%), radial-gradient(ellipse at 75% 50%, color-mix(in oklab, var(--lp-glow-b) 45%, transparent), transparent 60%)' }} />
 				<motion.div
-					initial={{ rotateX: 22, y: 40, opacity: 0.2 }}
-					whileInView={{ rotateX: 8, y: 0, opacity: 1 }}
+					initial={{ y: 24, opacity: 0.3 }}
+					whileInView={{ y: 0, opacity: 1 }}
 					viewport={{ once: true, amount: 0.1 }}
-					transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+					transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
 					className="relative rounded-[2rem] p-[1.5px]"
-					style={{ background: 'linear-gradient(120deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b))', boxShadow: '0 40px 80px -30px rgba(0,0,0,0.55), 0 0 60px -10px color-mix(in oklab, var(--lp-accent) 40%, transparent)', transformStyle: 'preserve-3d' }}
+					style={{ background: 'linear-gradient(120deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b))', boxShadow: '0 30px 60px -30px rgba(15,23,42,0.35), 0 0 50px -14px color-mix(in oklab, var(--lp-accent) 45%, transparent)' }}
 				>
 					<div className="rounded-[calc(2rem-1.5px)] bg-[var(--lp-card)] p-4 sm:p-6">
 						<div className="mb-3 flex items-center gap-1.5 pl-1" aria-hidden>
@@ -121,10 +121,10 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 							{ENDINGS.map((d, i) => (
 								<motion.div
 									key={`${d.end}-${base}`}
-									initial={{ opacity: 0, y: 10 }}
-									animate={{ opacity: 1, y: 0 }}
-									transition={{ delay: i * 0.06 }}
-									whileHover={{ y: -4 }}
+									initial={{ y: 8 }}
+									animate={{ y: 0 }}
+									transition={{ delay: i * 0.05 }}
+									whileHover={{ y: -3 }}
 									className={`relative overflow-hidden rounded-2xl border p-4 ${d.free ? 'border-transparent' : 'border-white/10 bg-white/[0.03]'}`}
 									style={d.free ? { background: 'linear-gradient(var(--lp-card), var(--lp-card)) padding-box, linear-gradient(120deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b)) border-box', border: '1.5px solid transparent' } : undefined}
 								>

@@ -245,10 +245,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section id="domain" className="relative z-10 scroll-mt-20 overflow-hidden py-24">
 				<div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent, color-mix(in oklab, var(--lp-accent) 9%, transparent) 30%, color-mix(in oklab, var(--lp-glow-b) 9%, transparent) 70%, transparent)' }} />
-				<span aria-hidden className="pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 select-none whitespace-nowrap text-[18vw] font-semibold leading-none tracking-[-0.05em] text-transparent opacity-40 sm:text-[12rem]" style={{ WebkitTextStroke: '1px color-mix(in oklab, var(--lp-accent) 45%, transparent)' }}>
-					.com
-				</span>
-				<div className="relative">
+<div className="relative">
 					<SectionHead label="Free .com · Set up for you" before="Your own" accent="website address" text="Like priyasbakes.com. Search a name, we register it in your name and connect it to your website. Nothing technical to do." />
 					<LandingDomain onEnter={onEnter} />
 				</div>
