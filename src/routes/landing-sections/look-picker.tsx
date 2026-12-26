@@ -89,7 +89,7 @@ function LookOrb({ l, active, big }: { l: LandingLook; active: boolean; big: boo
 	const reduce = useReducedMotion();
 	const w = WORLD[l.id] ?? WORLD.daylight;
 	return (
-		<span className={`relative block ${big ? 'size-12' : 'size-9'}`}>
+		<span className={`relative block ${big ? 'size-8 sm:size-12' : 'size-9'}`}>
 			{active && (
 				<motion.span
 					aria-hidden
@@ -118,7 +118,7 @@ function LookPreview({ l, centred }: { l: LandingLook; centred: boolean }) {
 			animate={{ opacity: 1, y: 0, scale: 1 }}
 			exit={{ opacity: 0, y: 6, scale: 0.95 }}
 			transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-			className={`pointer-events-none absolute bottom-[calc(100%+14px)] z-20 w-44 overflow-hidden rounded-2xl text-left ${centred ? 'left-1/2 -translate-x-1/2' : '-left-2'}`}
+			className={`pointer-events-none absolute bottom-[calc(100%+14px)] z-20 hidden w-44 overflow-hidden sm:block rounded-2xl text-left ${centred ? 'left-1/2 -translate-x-1/2' : '-left-2'}`}
 			style={{ background: w.sky, boxShadow: '0 18px 40px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.4)' }}
 		>
 			<span className="relative flex h-24 items-end justify-center gap-0.5 pt-2">
@@ -227,7 +227,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 			<motion.div
 				role="radiogroup"
 				aria-label="Page look"
-				className={`relative flex items-center ${open ? (inline ? 'gap-4 rounded-[2rem] px-5 pb-2.5 pt-3.5' : 'gap-2.5 rounded-full px-3 py-2.5') : 'rounded-full p-2'}`}
+				className={`relative flex items-center ${open ? (inline ? 'gap-2 rounded-[2rem] px-3 py-2.5 sm:gap-4 sm:px-5 sm:pb-2.5 sm:pt-3.5' : 'gap-2.5 rounded-full px-3 py-2.5') : 'rounded-full p-2'}`}
 				style={{ ...GLASS, transformStyle: 'preserve-3d' }}
 				initial={reduce ? false : { y: 20, opacity: 0 }}
 				animate={reduce ? { opacity: 1 } : { y: [0, -3, 0], opacity: 1 }}
@@ -289,7 +289,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 									<LookOrb l={l} active={active} big={inline} />
 								</span>
 								<AnimatePresence>{hover === l.id && <LookPreview l={l} centred={inline} />}</AnimatePresence>
-								{inline && <span className={`font-label mt-1.5 block text-center text-[9px] transition-colors ${active ? 'text-white' : 'text-white/50'}`}>{l.name.split(' ')[0]}</span>}
+								{inline && <span className={`font-label mt-1.5 hidden text-center sm:block text-[9px] transition-colors ${active ? 'text-white' : 'text-white/50'}`}>{l.name.split(' ')[0]}</span>}
 								{active && !reduce && (
 									<motion.span
 										key={pop}
@@ -310,7 +310,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 						onClick={surprise}
 						aria-label="Surprise me"
 						title="Surprise me"
-						className={`ml-1 flex shrink-0 items-center justify-center rounded-full ${inline ? 'mb-[18px] size-12' : 'size-9'}`}
+						className={`ml-1 flex shrink-0 items-center justify-center rounded-full ${inline ? 'size-8 sm:mb-[18px] sm:size-12' : 'size-9'}`}
 						style={{
 							background: 'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.9) 0 7%, transparent 32%), conic-gradient(from 0deg, #f97316, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #f97316)',
 							boxShadow: 'inset -4px -6px 10px rgba(0,0,0,0.25), 0 8px 16px -6px rgba(99,102,241,0.7)',

@@ -298,7 +298,7 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 				role="dialog"
 				aria-modal="true"
 				aria-label={`${t.name}, ${t.job}`}
-				className="lp-ink relative w-full max-w-4xl overflow-hidden rounded-[2rem] border border-white/10 bg-[var(--lp-surface)] shadow-2xl"
+				className="lp-ink relative max-h-[92dvh] w-full max-w-4xl overflow-y-auto overflow-x-hidden rounded-[2rem] border border-white/10 bg-[var(--lp-surface)] shadow-2xl"
 				style={inkStyle(t)}
 				initial={reduce ? false : { y: 60, scale: 0.94, rotateX: 12 }}
 				animate={{ y: 0, scale: 1, rotateX: 0 }}
@@ -312,7 +312,7 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 
 				<div className="relative grid items-end gap-2 sm:grid-cols-[0.9fr_1.1fr]">
 					{/* Stage */}
-					<div className="relative flex h-[15rem] items-end justify-center sm:h-[28rem]">
+					<div className="relative flex h-[17rem] items-end justify-center sm:h-[28rem]">
 						<span aria-hidden className="absolute inset-x-[15%] bottom-6 top-6 rounded-t-full opacity-40 blur-2xl" style={{ background: 'linear-gradient(to top, var(--ink), transparent)' }} />
 						<Podium width={230} bottom="17px" />
 						<AnimatePresence mode="wait">
