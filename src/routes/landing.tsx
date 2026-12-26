@@ -315,7 +315,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<footer className="relative z-10 overflow-hidden border-t border-white/10 bg-[var(--lp-surface)]">
 				<div className="relative mx-auto max-w-6xl px-5 pb-10 pt-20 sm:pb-12">
-					<div className="grid items-center gap-12 md:grid-cols-[1fr_auto_1fr]">
+					<div className="grid items-center gap-12 md:grid-cols-[1fr_auto_auto]">
 						<div className="max-w-xs">
 							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium text-white">always<span className="text-[var(--lp-accent)]">bro</span></span></div>
 							<p className="mt-3 text-sm text-white/60">Your AI team for building, promoting and growing your business.</p>
@@ -333,7 +333,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								</span>
 							</p>
 						</div>
-						<div className="flex gap-12 text-sm sm:gap-16 md:justify-self-end">
+						<div className="flex gap-10 whitespace-nowrap text-sm sm:gap-12 md:justify-self-end">
 							<div className="flex flex-col gap-2.5 text-white/60">
 								<span className="font-label text-xs text-[var(--lp-accent)]">PRODUCT</span>
 								<a href="#domain" className="hover:text-white">Free domain</a>
