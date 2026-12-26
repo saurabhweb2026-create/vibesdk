@@ -146,7 +146,7 @@ export function SplashScreen() {
 									{SPLASH_TEAM.map((m, i) => (
 										<motion.img
 											key={m.id}
-											src={`/troop/${m.id}-wave.webp`}
+											src={`/troop/${m.id}${look.outfit && m.id !== 'bob' ? `-${look.outfit}` : ''}-wave.webp`}
 											alt=""
 											draggable={false}
 											className="h-20 w-auto sm:h-44"

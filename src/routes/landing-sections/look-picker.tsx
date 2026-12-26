@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Shuffle } from 'lucide-react';
+import { Dices } from 'lucide-react';
 import { LANDING_LOOKS, hasPickedLook, setLandingLook, type LandingLook } from '@/lib/landing-looks';
 
 /*
@@ -16,16 +16,97 @@ const GLASS: CSSProperties = {
 	WebkitBackdropFilter: 'blur(18px) saturate(1.6)',
 };
 
-/** A glossy sphere: a bright specular spot over the look's three colours, shaded underneath. */
-function sphere(l: LandingLook): CSSProperties {
-	return {
-		background: [
-			'radial-gradient(circle at 34% 28%, rgba(255,255,255,0.95) 0 6%, rgba(255,255,255,0.5) 12%, transparent 30%)',
-			'radial-gradient(circle at 68% 80%, rgba(255,255,255,0.35) 0 5%, transparent 20%)',
-			`radial-gradient(circle at 38% 32%, ${l.ball[0]} 0%, ${l.ball[1]} 78%)`,
-		].join(', '),
-		boxShadow: `inset -4px -6px 10px rgba(0,0,0,0.25), inset 3px 4px 8px rgba(255,255,255,0.4), 0 6px 14px -4px ${l.ball[1]}99`,
-	};
+/** Each look is a tiny world: its sky, an emblem, and a teammate peeking out in that look's outfit. */
+const WORLD: Record<string, { sky: string; who: string }> = {
+	daylight: { sky: 'linear-gradient(180deg, #7cc4ff 0%, #d9f0ff 70%, #a7f3d0 100%)', who: 'jack' },
+	marigold: { sky: 'linear-gradient(180deg, #fb923c 0%, #fde68a 75%, #fda4af 100%)', who: 'anni' },
+	midnight: { sky: 'linear-gradient(180deg, #05060a 0%, #1e2a52 100%)', who: 'john' },
+	sunset: { sky: 'linear-gradient(180deg, #4c1030 0%, #f97316 70%, #fbbf24 100%)', who: 'maria' },
+	ocean: { sky: 'linear-gradient(180deg, #0c4a6e 0%, #0891b2 60%, #67e8f9 100%)', who: 'leo' },
+	galaxy: { sky: 'radial-gradient(circle at 70% 25%, #a855f7 0, transparent 40%), linear-gradient(180deg, #07031a, #3b1a8a)', who: 'arjun' },
+	neon: { sky: 'linear-gradient(180deg, #02060f 0%, #0c1633 100%)', who: 'zoya' },
+};
+
+function Emblem({ id }: { id: string }) {
+	const common = { viewBox: '0 0 40 40', className: 'absolute inset-0 size-full', 'aria-hidden': true } as const;
+	if (id === 'daylight')
+		return (
+			<svg {...common}>
+				<circle cx="29" cy="11" r="6" fill="#fde047" />
+				<ellipse cx="11" cy="13" rx="6" ry="2.6" fill="#ffffff" opacity="0.9" />
+			</svg>
+		);
+	if (id === 'marigold')
+		return (
+			<svg {...common}>
+				{[0, 60, 120, 180, 240, 300].map((r) => (
+					<ellipse key={r} cx="29" cy="7.5" rx="2.2" ry="3.6" fill="#ea580c" transform={`rotate(${r} 29 11)`} />
+				))}
+				<circle cx="29" cy="11" r="2" fill="#facc15" />
+			</svg>
+		);
+	if (id === 'midnight')
+		return (
+			<svg {...common}>
+				<circle cx="28" cy="11" r="5.5" fill="#eef1ff" />
+				<circle cx="30.5" cy="9.5" r="5" fill="#0b1022" />
+				{[[8, 7], [14, 13], [20, 6], [11, 18]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="0.9" fill="#ffffff" />)}
+			</svg>
+		);
+	if (id === 'sunset')
+		return (
+			<svg {...common}>
+				<circle cx="20" cy="20" r="8" fill="#ffd27a" />
+				<rect x="0" y="20" width="40" height="20" fill="#7c2d12" opacity="0.55" />
+			</svg>
+		);
+	if (id === 'ocean')
+		return (
+			<svg {...common}>
+				<path d="M0 21 q5 -3 10 0 t10 0 t10 0 t10 0 V40 H0 Z" fill="#0e7490" opacity="0.7" />
+				<circle cx="10" cy="10" r="1.6" fill="none" stroke="#e0f2fe" strokeWidth="0.8" />
+				<circle cx="15" cy="15" r="1" fill="none" stroke="#e0f2fe" strokeWidth="0.8" />
+			</svg>
+		);
+	if (id === 'galaxy')
+		return (
+			<svg {...common}>
+				<circle cx="28" cy="11" r="4.5" fill="#c4b5fd" />
+				<ellipse cx="28" cy="11" rx="8.5" ry="2" fill="none" stroke="#f0abfc" strokeWidth="1.2" transform="rotate(-18 28 11)" />
+				<line x1="5" y1="6" x2="13" y2="10" stroke="#ffffff" strokeWidth="0.9" strokeLinecap="round" />
+			</svg>
+		);
+	return (
+		<svg {...common}>
+			<path d="M23 4 L15 16 H21 L17 27 L27 13 H21 Z" fill="#22d3ee" style={{ filter: 'drop-shadow(0 0 2px #22d3ee)' }} />
+			<circle cx="9" cy="9" r="1.4" fill="#e879f9" style={{ filter: 'drop-shadow(0 0 2px #e879f9)' }} />
+		</svg>
+	);
+}
+
+/** A glass orb holding the look's tiny world. */
+function LookOrb({ l, active, big }: { l: LandingLook; active: boolean; big: boolean }) {
+	const reduce = useReducedMotion();
+	const w = WORLD[l.id] ?? WORLD.daylight;
+	const face = `/troop/${w.who}${l.outfit ? `-${l.outfit}` : ''}-face.webp`;
+	return (
+		<span className={`relative block ${big ? 'size-11' : 'size-9'}`}>
+			{active && (
+				<motion.span
+					aria-hidden
+					className="absolute -inset-[4px] rounded-full"
+					style={{ background: `conic-gradient(from 0deg, ${l.ball[0]}, ${l.ball[1]}, #ffffff, ${l.ball[0]})` }}
+					animate={reduce ? undefined : { rotate: 360 }}
+					transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+				/>
+			)}
+			<span className="absolute inset-0 overflow-hidden rounded-full" style={{ background: w.sky, boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.35), 0 8px 16px -6px ${l.ball[1]}cc` }}>
+				<Emblem id={l.id} />
+				<img src={face} alt="" draggable={false} loading="lazy" className="absolute -bottom-[18%] left-1/2 w-[72%] -translate-x-1/2 rounded-full" />
+				<span aria-hidden className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.85) 0 7%, rgba(255,255,255,0.25) 16%, transparent 34%), radial-gradient(circle at 50% 120%, rgba(0,0,0,0.35), transparent 55%)' }} />
+			</span>
+		</span>
+	);
 }
 
 /** A floating glass capsule of glossy bubbles. Each look recolours the page and dresses the team; the choice is remembered. */
@@ -56,10 +137,29 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 		setPop((n) => n + 1);
 		if (!inline) window.setTimeout(() => setOpen(false), 1400);
 	};
+	// Surprise spins through the worlds like a slot machine, then lands on a new one.
+	const [spinning, setSpinning] = useState(false);
 	const surprise = () => {
+		if (spinning) return;
 		const others = LANDING_LOOKS.filter((l) => l.id !== look.id);
-		pick(others[Math.floor(Math.random() * others.length)].id);
+		const final = others[Math.floor(Math.random() * others.length)].id;
+		if (reduce) return pick(final);
+		setSpinning(true);
+		let step = 0;
+		const order = [...LANDING_LOOKS].sort(() => Math.random() - 0.5);
+		const tick = () => {
+			if (step >= 6) {
+				setSpinning(false);
+				pick(final);
+				return;
+			}
+			setLandingLook(order[step % order.length].id);
+			step += 1;
+			window.setTimeout(tick, 90 + step * 25);
+		};
+		tick();
 	};
+	const [hover, setHover] = useState<string | null>(null);
 	const current = LANDING_LOOKS.find((l) => l.id === shown);
 
 	return (
@@ -68,7 +168,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 			onMouseEnter={inline ? undefined : () => setOpen(true)}
 			onMouseLeave={inline ? undefined : () => setOpen(false)}
 		>
-			{inline && !current && <div className="font-label text-[10px] text-white/55">Try a look · colours, sky and effects change</div>}
+			{inline && !current && <div className="font-label text-[10px] text-white/55">Try a world · colours, sky and the team's clothes change</div>}
 			<AnimatePresence>
 				{(invite || current) && (
 					<motion.div
@@ -85,7 +185,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 								<span className="text-white/65"> · {current.mood}</span>
 							</>
 						) : (
-							<>Try a look. The whole page changes, from colours to the sky.</>
+							<>Try a look. The page, the sky and the team's clothes all change.</>
 						)}
 						<span aria-hidden className={`absolute -bottom-1.5 size-3 rotate-45 ${inline ? 'left-1/2 -translate-x-1/2' : 'left-6'}`} style={{ background: 'inherit', borderRight: '1px solid rgba(255,255,255,0.35)', borderBottom: '1px solid rgba(255,255,255,0.35)' }} />
 					</motion.div>
@@ -95,7 +195,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 			<motion.div
 				role="radiogroup"
 				aria-label="Page look"
-				className={`relative flex items-center rounded-full ${open ? 'gap-3 px-3 py-2.5' : 'p-2'}`}
+				className={`relative flex items-center rounded-full ${open ? (inline ? 'gap-3.5 px-3.5 py-3' : 'gap-2.5 px-3 py-2.5') : 'p-2'}`}
 				style={{ ...GLASS, transformStyle: 'preserve-3d' }}
 				initial={reduce ? false : { y: 20, opacity: 0 }}
 				animate={reduce ? { opacity: 1 } : { y: [0, -3, 0], opacity: 1 }}
@@ -115,71 +215,91 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 						type="button"
 						onClick={() => setOpen(true)}
 						aria-label={`Look: ${look.name}. Tap to change`}
-						className="relative size-8 shrink-0 rounded-full"
-						style={sphere(look)}
+						className="relative shrink-0 rounded-full"
 						animate={reduce ? undefined : { y: [0, -3, 0] }}
 						transition={reduce ? undefined : { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
 						whileTap={{ scale: 0.9 }}
-					/>
+					>
+						<LookOrb l={look} active big={false} />
+					</motion.button>
 				)}
-				{open && LANDING_LOOKS.map((l, i) => {
-					const active = l.id === look.id;
-					return (
-						<motion.button
-							key={l.id}
-							type="button"
-							role="radio"
-							aria-checked={active}
-							aria-label={l.name}
-							title={l.name}
-							onClick={() => pick(l.id)}
-							className="relative size-7 shrink-0 rounded-full sm:size-8"
-							style={sphere(l)}
-							animate={reduce ? undefined : { y: active ? -3 : [0, -2, 0], scale: active ? 1.12 : 1 }}
-							transition={
-								reduce
-									? undefined
-									: active
-										? { type: 'spring', stiffness: 400, damping: 14 }
-										: { y: { duration: 2.4 + (i % 3) * 0.5, repeat: Infinity, ease: 'easeInOut', delay: i * 0.18 }, scale: { duration: 0.2 } }
-							}
-							whileHover={reduce ? undefined : { scale: 1.18, y: -4 }}
-							whileTap={{ scale: 0.9 }}
-						>
-							{active && (
-								<>
-									<span aria-hidden className="pointer-events-none absolute -inset-[3px] rounded-full" style={{ boxShadow: `0 0 0 2px ${l.ball[1]}, 0 0 14px ${l.ball[1]}aa` }} />
-									{!reduce && (
+				{open &&
+					LANDING_LOOKS.map((l, i) => {
+						const active = l.id === look.id;
+						return (
+							<motion.button
+								key={l.id}
+								type="button"
+								role="radio"
+								aria-checked={active}
+								aria-label={`${l.name}: ${l.mood}`}
+								onClick={() => pick(l.id)}
+								onMouseEnter={() => setHover(l.id)}
+								onMouseLeave={() => setHover((h) => (h === l.id ? null : h))}
+								onFocus={() => setHover(l.id)}
+								onBlur={() => setHover(null)}
+								className="relative shrink-0 rounded-full outline-none"
+								initial={reduce ? false : { scale: 0, opacity: 0 }}
+								animate={reduce ? undefined : { scale: active ? 1.12 : 1, opacity: 1, y: active ? -4 : [0, -2, 0] }}
+								transition={
+									reduce
+										? undefined
+										: {
+												scale: { type: 'spring', stiffness: 420, damping: 16, delay: inline ? 0 : i * 0.04 },
+												opacity: { duration: 0.2, delay: inline ? 0 : i * 0.04 },
+												y: active ? { type: 'spring', stiffness: 400, damping: 14 } : { duration: 2.4 + (i % 3) * 0.5, repeat: Infinity, ease: 'easeInOut', delay: i * 0.18 },
+											}
+								}
+								whileHover={reduce ? undefined : { scale: 1.22, y: -6 }}
+								whileTap={{ scale: 0.88 }}
+							>
+								<LookOrb l={l} active={active} big={inline} />
+								<AnimatePresence>
+									{hover === l.id && (
 										<motion.span
-											key={pop}
-											aria-hidden
-											className="pointer-events-none absolute inset-0 rounded-full"
-											style={{ boxShadow: '0 0 0 2px rgba(255,255,255,0.9)' }}
-											initial={{ opacity: 0.9, scale: 1 }}
-											animate={{ opacity: 0, scale: 2.1 }}
-											transition={{ duration: 0.6 }}
-										/>
+											initial={{ opacity: 0, y: 6, scale: 0.9 }}
+											animate={{ opacity: 1, y: 0, scale: 1 }}
+											exit={{ opacity: 0, y: 4 }}
+											className="font-label pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px]"
+											style={{ background: l.ball[1], color: '#ffffff', boxShadow: `0 6px 14px -4px ${l.ball[1]}` }}
+										>
+											{l.name}
+										</motion.span>
 									)}
-								</>
-							)}
-						</motion.button>
-					);
-				})}
-				{open && <motion.button
-					type="button"
-					onClick={surprise}
-					aria-label="Surprise me"
-					title="Surprise me"
-					className="ml-1 flex size-8 items-center justify-center rounded-full text-white"
-					style={{
-						background: 'radial-gradient(circle at 34% 28%, rgba(255,255,255,0.9) 0 6%, transparent 30%), conic-gradient(from 0deg, #f97316, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #f97316)',
-						boxShadow: 'inset -4px -6px 10px rgba(0,0,0,0.25), inset 3px 4px 8px rgba(255,255,255,0.4), 0 6px 14px -4px rgba(99,102,241,0.6)',
-					}}
-					whileHover={reduce ? undefined : { rotate: 180, scale: 1.15 }}
-					whileTap={{ scale: 0.9 }}
-				>
-					<Shuffle className="size-3.5 drop-shadow" style={{ color: '#ffffff' }} />
-				</motion.button>}
+								</AnimatePresence>
+								{active && !reduce && (
+									<motion.span
+										key={pop}
+										aria-hidden
+										className="pointer-events-none absolute inset-0 rounded-full"
+										style={{ boxShadow: `0 0 0 3px ${l.ball[0]}` }}
+										initial={{ opacity: 0.9, scale: 1 }}
+										animate={{ opacity: 0, scale: 2.4 }}
+										transition={{ duration: 0.7 }}
+									/>
+								)}
+							</motion.button>
+						);
+					})}
+				{open && (
+					<motion.button
+						type="button"
+						onClick={surprise}
+						aria-label="Surprise me"
+						title="Surprise me"
+						className={`ml-1 flex items-center justify-center rounded-full ${inline ? 'size-11' : 'size-9'}`}
+						style={{
+							background: 'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.9) 0 7%, transparent 32%), conic-gradient(from 0deg, #f97316, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #f97316)',
+							boxShadow: 'inset -4px -6px 10px rgba(0,0,0,0.25), 0 8px 16px -6px rgba(99,102,241,0.7)',
+						}}
+						animate={spinning ? { rotate: 720 } : { rotate: 0 }}
+						transition={spinning ? { duration: 1.1, ease: 'easeInOut' } : { duration: 0 }}
+						whileHover={reduce ? undefined : { scale: 1.15, rotate: 90 }}
+						whileTap={{ scale: 0.9 }}
+					>
+						<Dices className="size-4 drop-shadow" style={{ color: '#ffffff' }} />
+					</motion.button>
+				)}
 			</motion.div>
 		</div>
 	);

@@ -231,7 +231,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						<LookPicker look={look} inline />
 					</div>
 				</motion.div>
-				<HeroCast />
+				<HeroCast outfit={look.outfit} />
 			</section>
 
 			<section id="how" className="relative z-10 scroll-mt-20 py-20">
@@ -241,7 +241,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<section id="team" className="relative z-10 scroll-mt-20 py-20">
 				<SectionHead label="Your team" before="Nine teammates," accent="one for every job" text="Each one does a real job for your business, and they work together. Talk to Bob and he passes the work to the right one." />
-				<TeamGrid />
+				<TeamGrid outfit={look.outfit} />
 			</section>
 
 			<section id="domain" className="relative z-10 scroll-mt-20 overflow-hidden py-24">
@@ -361,7 +361,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						</div>
 					</div>
 				</div>
-				<LookScene look={look.id} />
+				<LookScene look={look.id} outfit={look.outfit} />
 				<p className="font-label flex h-10 items-center justify-center bg-[var(--lp-bg)] text-xs text-white/55">© 2026 AlwaysBro</p>
 			</footer>
 		</div>

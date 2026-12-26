@@ -34,7 +34,7 @@ const STARS = Array.from({ length: 46 }, (_, i) => ({ x: (i * 197) % 1440, y: 12
 const TEAM = ['jack', 'john', 'maria', 'anni', 'bob', 'leo', 'rita', 'zoya', 'arjun'];
 
 /** The footer scene: your shop on a street, open, with the whole team out front. Sky and decor follow the look. */
-export function LookScene({ look }: { look: string }) {
+export function LookScene({ look, outfit = '' }: { look: string; outfit?: string }) {
 	const p = PALETTES[look] ?? PALETTES.daylight;
 	const reduce = useReducedMotion();
 	const twinkle = reduce ? '' : 'lp-twinkle';
@@ -180,7 +180,7 @@ export function LookScene({ look }: { look: string }) {
 				{TEAM.map((id, i) => (
 					<motion.img
 						key={id}
-						src={`/troop/${id}-wave.webp`}
+						src={`/troop/${id}${outfit && id !== 'bob' ? `-${outfit}` : ''}-wave.webp`}
 						alt=""
 						draggable={false}
 						loading="lazy"

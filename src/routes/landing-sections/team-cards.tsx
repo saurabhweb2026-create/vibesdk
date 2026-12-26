@@ -109,12 +109,17 @@ const TEAM: Teammate[] = [
 	},
 ];
 
+/** The teammate's standing picture in the look's outfit. Bob always wears his own clothes. */
+function wave(id: string, outfit: string): string {
+	return `/troop/${id}${outfit && id !== 'bob' ? `-${outfit}` : ''}-wave.webp`;
+}
+
 function inkStyle(t: Teammate): CSSProperties {
 	return { '--ink-d': t.dark, '--ink-l': t.light } as CSSProperties;
 }
 
 /** A still card that tilts in 3D under the pointer, with the teammate standing out of its frame. */
-function TeamCard({ t, index, onOpen }: { t: Teammate; index: number; onOpen: () => void }) {
+function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; outfit: string; onOpen: () => void }) {
 	const reduce = useReducedMotion();
 	const px = useMotionValue(0.5);
 	const py = useMotionValue(0.5);
@@ -171,7 +176,8 @@ function TeamCard({ t, index, onOpen }: { t: Teammate; index: number; onOpen: ()
 
 				{/* The teammate stands out of the frame */}
 				<img
-					src={`/troop/${t.id}-wave.webp`}
+					key={outfit}
+					src={wave(t.id, outfit)}
 					alt=""
 					draggable={false}
 					className="pointer-events-none absolute bottom-[5.5rem] left-1/2 h-[16.5rem] w-auto max-w-none transition-transform duration-500 group-hover:scale-[1.04] sm:h-[18.5rem]"
@@ -220,7 +226,7 @@ function speak(text: string, voice: 'f' | 'm'): () => void {
 }
 
 /** The teammate rises onto a stage and introduces themself, word by word and out loud. */
-function MeetTeammate({ index, onClose, onMove }: { index: number; onClose: () => void; onMove: (step: number) => void }) {
+function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfit: string; onClose: () => void; onMove: (step: number) => void }) {
 	const t = TEAM[index];
 	const reduce = useReducedMotion();
 	const [muted, setMuted] = useState(false);
@@ -295,7 +301,7 @@ function MeetTeammate({ index, onClose, onMove }: { index: number; onClose: () =
 								transition={{ type: 'spring', stiffness: 160, damping: 18 }}
 							>
 								<motion.div animate={reduce ? undefined : { y: [0, -6, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} style={{ filter: 'drop-shadow(0 0 28px color-mix(in oklab, var(--ink) 60%, transparent))' }}>
-									<LoopCharacter person={t.id} still={`/troop/${t.id}-wave.webp`} className="mb-8 h-[13rem] w-auto sm:h-[25rem]" />
+									<LoopCharacter person={outfit ? `${t.id}-${outfit}` : t.id} still={wave(t.id, outfit)} className="mb-8 h-[13rem] w-auto sm:h-[25rem]" />
 								</motion.div>
 							</motion.div>
 						</AnimatePresence>
@@ -351,7 +357,7 @@ function MeetTeammate({ index, onClose, onMove }: { index: number; onClose: () =
 }
 
 /** All nine teammates as 3D cards; tapping one brings them on stage to introduce themself. */
-export function TeamGrid() {
+export function TeamGrid({ outfit = '' }: { outfit?: string }) {
 	const root = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState<number | null>(null);
 	const [host, setHost] = useState<HTMLElement | null>(null);
@@ -364,11 +370,11 @@ export function TeamGrid() {
 		<div ref={root} className="mx-auto max-w-6xl px-5">
 			<div className="grid grid-cols-1 gap-x-5 gap-y-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
 				{TEAM.map((t, i) => (
-					<TeamCard key={t.id} t={t} index={i} onOpen={() => setOpen(i)} />
+					<TeamCard key={t.id} t={t} index={i} outfit={outfit} onOpen={() => setOpen(i)} />
 				))}
 			</div>
 			<p className="font-label mt-6 text-center text-[11px] text-white/50">Tap a card to hear each teammate</p>
-			{host && createPortal(<AnimatePresence>{open !== null && <MeetTeammate key="meet" index={open} onClose={close} onMove={move} />}</AnimatePresence>, host)}
+			{host && createPortal(<AnimatePresence>{open !== null && <MeetTeammate key="meet" index={open} outfit={outfit} onClose={close} onMove={move} />}</AnimatePresence>, host)}
 		</div>
 	);
 }
