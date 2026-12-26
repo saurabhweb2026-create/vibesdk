@@ -169,8 +169,9 @@ export function SplashScreen() {
 							<motion.div
 								key="question"
 								className="relative flex flex-col items-center gap-8 px-6"
-								style={{ opacity: fontsReady ? 1 : 0, transition: 'opacity 0.3s ease' }}
-exit={{ opacity: 0, y: -10 }}
+								initial={{ opacity: 0 }}
+								animate={{ opacity: fontsReady ? 1 : 0 }}
+								exit={{ opacity: 0, y: -10 }}
 								transition={{ duration: 0.3 }}
 							>
 								<p className="text-center text-4xl font-medium tracking-[-0.025em] sm:text-7xl" aria-label={`${LEAD} ${QUESTION}`}>
