@@ -78,7 +78,22 @@ export function SplashScreen() {
 	const [visible, setVisible] = useState(() => !alreadySeen());
 	const [typed, setTyped] = useState(0);
 	const [showBrand, setShowBrand] = useState(false);
+	// Text appears once the fonts are in, so letters never change shape or width mid-line.
+	const [fontsReady, setFontsReady] = useState(() => typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded');
 	const typingDone = typed >= QUESTION.length;
+
+	useEffect(() => {
+		if (fontsReady) return;
+		let done = false;
+		const ready = () => {
+			if (done) return;
+			done = true;
+			setFontsReady(true);
+		};
+		document.fonts.ready.then(ready, ready);
+		const cap = window.setTimeout(ready, 900);
+		return () => window.clearTimeout(cap);
+	}, [fontsReady]);
 
 	useEffect(() => {
 		dismissBootSplash();
@@ -89,7 +104,7 @@ export function SplashScreen() {
 	}, []);
 
 	useEffect(() => {
-		if (!visible || typingDone) return;
+		if (!visible || typingDone || !fontsReady) return;
 		// The lead line is already on screen; the question starts after a short beat.
 		let typer = 0;
 		const start = window.setTimeout(() => {
@@ -99,7 +114,7 @@ export function SplashScreen() {
 			window.clearTimeout(start);
 			window.clearInterval(typer);
 		};
-	}, [visible, typingDone, reduceMotion]);
+	}, [visible, typingDone, reduceMotion, fontsReady]);
 
 	useEffect(() => {
 		if (!visible || !typingDone || showBrand) return;
@@ -154,7 +169,8 @@ export function SplashScreen() {
 							<motion.div
 								key="question"
 								className="relative flex flex-col items-center gap-8 px-6"
-								exit={{ opacity: 0, y: -10 }}
+								style={{ opacity: fontsReady ? 1 : 0, transition: 'opacity 0.3s ease' }}
+exit={{ opacity: 0, y: -10 }}
 								transition={{ duration: 0.3 }}
 							>
 								<p className="text-center text-4xl font-medium tracking-[-0.025em] sm:text-7xl" aria-label={`${LEAD} ${QUESTION}`}>
