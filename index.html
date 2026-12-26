@@ -95,6 +95,26 @@
 		</script>
 	</head>
 	<body>
+		<div id="boot-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:101;display:flex;align-items:center;justify-content:center;background:#f6f7fb;transition:opacity .35s ease">
+			<style>
+				@keyframes boot-breathe { 0%, 100% { transform: scale(1); opacity: .9 } 50% { transform: scale(1.06); opacity: 1 } }
+				#boot-splash img { width: 72px; height: 72px; animation: boot-breathe 1.6s ease-in-out infinite }
+				@media (prefers-reduced-motion: reduce) { #boot-splash img { animation: none } }
+			</style>
+			<img src="/favicon.svg" alt="" />
+		</div>
+		<script>
+			// Paint the splash in the chosen look the moment the page opens, before the app has loaded.
+			(function () {
+				var boot = document.getElementById('boot-splash');
+				try {
+					if (sessionStorage.getItem('alwaysbro-splash-seen') === '1') { boot.remove(); return; }
+					var bg = { daylight: '#f6f7fb', marigold: '#fff6e8', midnight: '#05060a', sunset: '#140806', ocean: '#04111b', galaxy: '#08051a', neon: '#02060f' };
+					var look = localStorage.getItem('alwaysbro-landing-look');
+					if (look && bg[look]) boot.style.background = bg[look];
+				} catch (_) {}
+			})();
+		</script>
 		<div id="root">
 			<main style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
 				<h1 style="color:#fff">AlwaysBro – your AI team that builds your website, runs your social media and answers your customers</h1>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { MandalaField } from './mandala-field';
 import { BrandLogo } from './brand-mark';
@@ -18,9 +18,8 @@ const SPLASH_TEAM: Array<{ id: string; color: string }> = [
 
 const LEAD = 'When you ask your team,';
 const QUESTION = 'Are you available?...';
-const FULL_TEXT = `${LEAD}\n${QUESTION}`;
 const STORAGE_KEY = 'alwaysbro-splash-seen';
-const TYPE_MS = 25;
+const TYPE_MS = 55;
 const BRAND_HOLD_MS = 1400;
 
 function alreadySeen(): boolean {
@@ -29,6 +28,39 @@ function alreadySeen(): boolean {
 	} catch {
 		return false;
 	}
+}
+
+/** The plain splash in index.html shows while the app loads; it fades out once this one is on screen. */
+function dismissBootSplash(): void {
+	const boot = document.getElementById('boot-splash');
+	if (!boot) return;
+	boot.style.opacity = '0';
+	window.setTimeout(() => boot.remove(), 400);
+}
+
+/** Pictures the brand moment needs, fetched while the question types so nothing pops in late. */
+function preload(sources: string[]): void {
+	for (const src of sources) {
+		const img = new Image();
+		img.decoding = 'async';
+		img.src = src;
+	}
+}
+
+const Mandala = memo(MandalaField);
+
+/**
+ * Types a line without moving it: the whole line is laid out from the start and the untyped part stays
+ * invisible, so the text never shifts and a gradient keeps its colours from the first letter to the last.
+ */
+function TypedLine({ text, count, className, cursor }: { text: string; count: number; className?: string; cursor?: boolean }) {
+	return (
+		<span className={className}>
+			{text.slice(0, count)}
+			{cursor && <span aria-hidden className="mx-[1px] inline-block h-[0.9em] w-[2px] translate-y-[0.08em] animate-pulse bg-[var(--lp-accent)]" />}
+			<span className="invisible">{text.slice(count)}</span>
+		</span>
+	);
 }
 
 function markSeen(): void {
@@ -46,14 +78,27 @@ export function SplashScreen() {
 	const [visible, setVisible] = useState(() => !alreadySeen());
 	const [typed, setTyped] = useState(0);
 	const [showBrand, setShowBrand] = useState(false);
-	const typingDone = typed >= FULL_TEXT.length;
+	const typingDone = typed >= QUESTION.length;
+
+	useEffect(() => {
+		dismissBootSplash();
+		if (!visible) return;
+		preload(['/favicon.svg', ...SPLASH_TEAM.map((m) => `/troop/${m.id}${look.outfit && m.id !== 'bob' ? `-${look.outfit}` : ''}-wave.webp`)]);
+		// Preloading follows the look chosen when the splash opened.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	useEffect(() => {
 		if (!visible || typingDone) return;
-		const typer = window.setInterval(() => {
-			setTyped((n) => Math.min(n + 1, FULL_TEXT.length));
-		}, reduceMotion ? 10 : TYPE_MS);
-		return () => window.clearInterval(typer);
+		// The lead line is already on screen; the question starts after a short beat.
+		let typer = 0;
+		const start = window.setTimeout(() => {
+			typer = window.setInterval(() => setTyped((n) => Math.min(n + 1, QUESTION.length)), reduceMotion ? 10 : TYPE_MS);
+		}, 350);
+		return () => {
+			window.clearTimeout(start);
+			window.clearInterval(typer);
+		};
 	}, [visible, typingDone, reduceMotion]);
 
 	useEffect(() => {
@@ -92,9 +137,9 @@ export function SplashScreen() {
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.5 }}
 				>
-					<div aria-hidden className="pointer-events-none absolute -left-32 top-[8%] size-[30rem] rounded-full opacity-30 blur-[110px]" style={{ background: 'var(--lp-glow-a)' }} />
-					<div aria-hidden className="pointer-events-none absolute -right-32 bottom-[6%] size-[30rem] rounded-full opacity-30 blur-[110px]" style={{ background: 'var(--lp-glow-b)' }} />
-					<MandalaField anchor={0.5} intensity={1.5} spin={2.5} tone={dark ? 'dark' : 'light'} />
+					<div aria-hidden className="pointer-events-none absolute -left-32 top-[8%] size-[30rem] transform-gpu rounded-full opacity-30 blur-[110px]" style={{ background: 'var(--lp-glow-a)' }} />
+					<div aria-hidden className="pointer-events-none absolute -right-32 bottom-[6%] size-[30rem] transform-gpu rounded-full opacity-30 blur-[110px]" style={{ background: 'var(--lp-glow-b)' }} />
+					<Mandala anchor={0.5} intensity={1.5} spin={2.5} tone={dark ? 'dark' : 'light'} />
 					<div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, color-mix(in oklab, var(--lp-bg) 80%, transparent) 0%, transparent 65%)' }} />
 					<button
 						type="button"
@@ -112,10 +157,16 @@ export function SplashScreen() {
 								exit={{ opacity: 0, y: -10 }}
 								transition={{ duration: 0.3 }}
 							>
-								<p className="min-h-[1.5em] text-center text-4xl font-medium tracking-[-0.025em] sm:text-7xl">
-									<span className="font-label mb-5 block min-h-[1.2em] text-xs font-normal text-[var(--lp-accent)] sm:text-sm">{FULL_TEXT.slice(0, Math.min(typed, LEAD.length))}</span>
-									<span className="text-future">{typed > LEAD.length + 1 && FULL_TEXT.slice(LEAD.length + 1, typed)}</span>
-									<span className="ml-0.5 inline-block w-[2px] animate-pulse bg-[var(--lp-accent)] align-middle">&nbsp;</span>
+								<p className="text-center text-4xl font-medium tracking-[-0.025em] sm:text-7xl" aria-label={`${LEAD} ${QUESTION}`}>
+									<motion.span
+										className="font-label mb-5 block text-xs font-normal text-[var(--lp-accent)] sm:text-sm"
+										initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+										animate={{ opacity: 1, y: 0 }}
+										transition={{ duration: 0.35 }}
+									>
+										{LEAD}
+									</motion.span>
+									<TypedLine text={QUESTION} count={typed} className="text-future" cursor />
 								</p>
 							</motion.div>
 						) : (
