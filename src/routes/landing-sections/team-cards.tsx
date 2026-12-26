@@ -182,62 +182,37 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 	);
 }
 
-const FEMALE_VOICE = /female|woman|zira|samantha|veena|heera|swara|kalpana|lekha|aditi|raveena|priya|neerja|karen|moira|tessa|fiona|victoria|susan|serena|google हिन्दी/i;
-const MALE_VOICE = /\bmale|\bman\b|ravi|hemant|prabhat|madhur|rishi|daniel|alex|fred|david|mark|george|thomas|aaron|rahul/i;
-
-/** The device's own voice, matched to the teammate's gender, for when the studio voice is not available. */
-function speakWithDevice(intro: (typeof TEAM_INTROS)[IntroSpeaker]): () => void {
-	try {
-		const synth = window.speechSynthesis;
-		if (!synth) return () => undefined;
-		synth.cancel();
-		const voices = synth.getVoices();
-		const hindi = voices.filter((v) => v.lang.replace('_', '-').startsWith('hi'));
-		const indianEnglish = voices.filter((v) => v.lang.replace('_', '-') === 'en-IN');
-		const english = voices.filter((v) => v.lang.startsWith('en'));
-		const matches = (v: SpeechSynthesisVoice) => (intro.gender === 'f' ? FEMALE_VOICE.test(v.name) : MALE_VOICE.test(v.name) || !FEMALE_VOICE.test(v.name));
-		const pickFrom = (pool: SpeechSynthesisVoice[]) => pool.find(matches);
-		const hindiVoice = pickFrom(hindi);
-		const voice = hindiVoice ?? pickFrom(indianEnglish) ?? pickFrom(english) ?? null;
-		// Hindi voices read the Devanagari line; English voices read the Roman one.
-		const u = new SpeechSynthesisUtterance(hindiVoice ? intro.speech : intro.text);
-		if (voice) {
-			u.voice = voice;
-			u.lang = voice.lang;
-		}
-		u.rate = 1;
-		// Where no voice of the right gender exists, pitch moves the default voice towards it.
-		const exact = voice && (intro.gender === 'f' ? FEMALE_VOICE.test(voice.name) : MALE_VOICE.test(voice.name));
-		u.pitch = exact ? 1 : intro.gender === 'f' ? 1.3 : 0.7;
-		synth.speak(u);
-		return () => synth.cancel();
-	} catch {
-		return () => undefined;
-	}
-}
+type IntroLang = 'hinglish' | 'english';
 
 /**
- * Plays the teammate's studio voice (a real male or female Indian voice speaking Hinglish).
- * Falls back to the device voice if the clip cannot load. Reports the clip length so the words can keep pace.
+ * Plays the teammate's studio voice: Hinglish in their own male or female voice, or clear English while that
+ * is not set up. Reports the language so the words on screen match what is said, and the length so they keep pace.
+ * Stays silent if no clip can load; device voices are too unclear to stand in.
  */
-function speakIntro(id: IntroSpeaker, onDuration: (seconds: number) => void): () => void {
-	const audio = new Audio(`/api/voice/intro/${id}?v=${INTRO_VERSION}`);
-	let stopDevice: (() => void) | null = null;
+function speakIntro(id: IntroSpeaker, onReady: (lang: IntroLang, seconds: number) => void): () => void {
 	let stopped = false;
-	const fallback = () => {
-		if (stopped || stopDevice) return;
-		stopDevice = speakWithDevice(TEAM_INTROS[id]);
-	};
-	audio.addEventListener('loadedmetadata', () => {
-		if (Number.isFinite(audio.duration)) onDuration(audio.duration);
-	});
-	audio.addEventListener('error', fallback);
-	audio.play().catch(fallback);
+	let audio: HTMLAudioElement | null = null;
+	let url = '';
+	void (async () => {
+		try {
+			const res = await fetch(`/api/voice/intro/${id}?v=${INTRO_VERSION}`);
+			if (!res.ok || stopped) return;
+			const lang: IntroLang = res.headers.get('x-intro-lang') === 'english' ? 'english' : 'hinglish';
+			url = URL.createObjectURL(await res.blob());
+			if (stopped) return;
+			audio = new Audio(url);
+			audio.addEventListener('loadedmetadata', () => {
+				if (audio && Number.isFinite(audio.duration)) onReady(lang, audio.duration);
+			});
+			await audio.play();
+		} catch {
+			// Autoplay blocked or no clip: the words still appear.
+		}
+	})();
 	return () => {
 		stopped = true;
-		audio.pause();
-		audio.src = '';
-		stopDevice?.();
+		audio?.pause();
+		if (url) URL.revokeObjectURL(url);
 	};
 }
 
@@ -248,24 +223,36 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 	const [muted, setMuted] = useState(false);
 	const [shown, setShown] = useState(0);
 	const [pace, setPace] = useState(85);
+	const [lang, setLang] = useState<IntroLang>('hinglish');
 	const intro = TEAM_INTROS[t.id];
-	const words = intro.text.split(' ');
+	const line = lang === 'english' ? intro.english : intro.text;
+	const words = line.split(' ');
 
+	// The words wait for the voice (or a moment, if there is none) so they start together.
+	const [started, setStarted] = useState(false);
 	useEffect(() => {
-		setShown(reduce ? words.length : 0);
+		setShown(reduce ? Number.MAX_SAFE_INTEGER : 0);
 		setPace(85);
-	}, [index, reduce, words.length]);
+		setStarted(false);
+		const fallback = window.setTimeout(() => setStarted(true), 1500);
+		return () => window.clearTimeout(fallback);
+	}, [index, reduce]);
 
 	useEffect(() => {
-		if (reduce) return;
+		if (reduce || !started) return;
 		const timer = window.setInterval(() => setShown((n) => (n >= words.length ? n : n + 1)), pace);
 		return () => window.clearInterval(timer);
-	}, [index, pace, reduce, words.length]);
+	}, [index, pace, reduce, started, words.length]);
 
 	useEffect(() => {
 		if (muted) return;
-		return speakIntro(t.id, (seconds) => setPace(Math.max(60, Math.min(220, (seconds * 1000) / words.length))));
-	}, [index, muted, t.id, words.length]);
+		return speakIntro(t.id, (spoken, seconds) => {
+			setLang(spoken);
+			const count = (spoken === 'english' ? intro.english : intro.text).split(' ').length;
+			setPace(Math.max(60, Math.min(220, (seconds * 1000) / count)));
+			setStarted(true);
+		});
+	}, [index, muted, t.id, intro.english, intro.text]);
 
 	useEffect(() => {
 		const key = (e: KeyboardEvent) => {
@@ -333,7 +320,7 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 						<h3 className="mt-1 text-3xl font-medium tracking-[-0.02em] text-white sm:text-4xl">{t.name}</h3>
 						<div className="relative mt-4 rounded-3xl rounded-tl-md border border-white/10 bg-[var(--lp-card)] p-4 text-[15px] leading-relaxed text-white/85 sm:text-base">
 							<span aria-hidden className="absolute -left-2 top-0 size-4 rotate-45 border-b border-l border-white/10 bg-[var(--lp-card)]" />
-							<span className="sr-only">{intro.text}</span>
+							<span className="sr-only">{line}</span>
 							<span aria-hidden>
 								{words.slice(0, shown).join(' ')}
 								{!done && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse" style={{ background: 'var(--ink)' }} />}

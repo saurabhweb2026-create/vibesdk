@@ -315,14 +315,9 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 
 			<footer className="relative z-10 overflow-hidden border-t border-white/10 bg-[var(--lp-surface)]">
 				<div className="relative mx-auto max-w-6xl px-5 pb-10 pt-20 sm:pb-12">
-					<div className="grid items-center gap-12 md:grid-cols-[1fr_auto_auto]">
-						<div className="max-w-xs">
-							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium text-white">always<span className="text-[var(--lp-accent)]">bro</span></span></div>
-							<p className="mt-3 text-sm text-white/60">Your AI team for building, promoting and growing your business.</p>
-						</div>
-						<div className="order-first text-center md:order-none">
+						<div className="mx-auto max-w-3xl text-center">
 							<p className="font-label text-xs tracking-[0.2em] text-[var(--lp-accent)]">ALWAYS ON, BRO</p>
-							<p className="mt-2 text-[2.4rem] font-medium leading-[1.04] tracking-[-0.025em] text-white sm:text-[3.4rem]">
+							<p className="mt-2 text-[2.1rem] font-medium leading-[1.08] tracking-[-0.025em] text-white sm:text-[3rem]">
 								Your shop never sleeps.
 								<br />
 								<span className="relative inline-block text-future">
@@ -333,7 +328,12 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 								</span>
 							</p>
 						</div>
-						<div className="flex gap-10 whitespace-nowrap text-sm sm:gap-12 md:justify-self-end">
+						<div className="mt-14 flex flex-col gap-10 border-t border-white/10 pt-10 md:flex-row md:items-start md:justify-between">
+							<div className="max-w-xs">
+							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium text-white">always<span className="text-[var(--lp-accent)]">bro</span></span></div>
+							<p className="mt-3 text-sm text-white/60">Your AI team for building, promoting and growing your business.</p>
+						</div>
+						<div className="flex flex-wrap gap-10 whitespace-nowrap text-sm sm:gap-14">
 							<div className="flex flex-col gap-2.5 text-white/60">
 								<span className="font-label text-xs text-[var(--lp-accent)]">PRODUCT</span>
 								<a href="#domain" className="hover:text-white">Free domain</a>

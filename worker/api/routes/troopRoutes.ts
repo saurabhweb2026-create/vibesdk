@@ -24,7 +24,8 @@ import { DesignController } from '../controllers/design/controller';
 import { VideosController } from '../controllers/videos/controller';
 import { serveVideo } from '../../services/troop/videoLibrary';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
-import { INTRO_VERSION, TEAM_INTROS, isIntroSpeaker } from 'shared/team-intros';
+import { INTRO_VERSION, isIntroSpeaker } from 'shared/team-intros';
+import { introClip } from '../../services/troop/introVoice';
 import { LANGUAGES, isSpeaker, type Speaker } from '../../services/troop/voice';
 import { adaptController } from '../honoAdapter';
 import { AuthConfig, setAuthLevel } from '../../middleware/auth/routeAuth';
@@ -193,14 +194,16 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	// Each clip is made once per data centre and then served from the edge cache.
 	app.get('/api/voice/intro/:id', setAuthLevel(AuthConfig.public), async (c) => {
 		const id = c.req.param('id');
-		if (!isIntroSpeaker(id) || !ttsConfigured(c.env)) return c.json({ success: false, error: { message: 'No studio voice' } }, 404);
-		const key = new Request(`https://intro-audio.alwaysbro/${INTRO_VERSION}/${id}.wav`);
+		if (!isIntroSpeaker(id)) return c.json({ success: false, error: { message: 'No such teammate' } }, 404);
+		const key = new Request(`https://intro-audio.alwaysbro/${INTRO_VERSION}/${ttsConfigured(c.env) ? 'hi' : 'en'}/${id}`);
 		const cache = caches.default;
 		const hit = await cache.match(key);
 		if (hit) return hit;
 		try {
-			const audio = await speakAs(c.env, TEAM_INTROS[id].speech, 'hi-IN', id);
-			const res = new Response(audio, { headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=31536000, immutable' } });
+			const clip = await introClip(c.env, id);
+			const res = new Response(clip.audio, {
+				headers: { 'content-type': clip.contentType, 'x-intro-lang': clip.lang, 'access-control-expose-headers': 'x-intro-lang', 'cache-control': 'public, max-age=86400' },
+			});
 			c.executionCtx.waitUntil(cache.put(key, res.clone()));
 			return res;
 		} catch {
