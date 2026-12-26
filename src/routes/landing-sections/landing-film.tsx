@@ -85,7 +85,7 @@ function Character({ p, face, keys, className }: { p: MotionValue<number>; face:
 	const y = useTransform(p, keys, [80, 0, 0, 40]);
 	return (
 		<motion.img
-			src={`/troop/${face}-wave.webp`}
+			src={`/troop/md/${face}-wave.webp`}
 			alt={face}
 			draggable={false}
 			style={{ opacity, y, filter: `drop-shadow(0 0 20px ${GLOW[face]}99)` }}
@@ -308,7 +308,7 @@ function FinalLineUp({ p }: { p: MotionValue<number> }) {
 function LineUpMember({ p, face, start }: { p: MotionValue<number>; face: Face; start: number }) {
 	const opacity = useTransform(p, [start, start + 0.02], [0, 1]);
 	const y = useTransform(p, [start, start + 0.025], [70, 0]);
-	return <motion.img src={`/troop/${face}-wave.webp`} alt={face} draggable={false} style={{ opacity, y, filter: `drop-shadow(0 0 16px ${GLOW[face]}88)` }} className="h-28 w-auto" />;
+	return <motion.img src={`/troop/sm/${face}-wave.webp`} alt={face} draggable={false} style={{ opacity, y, filter: `drop-shadow(0 0 16px ${GLOW[face]}88)` }} className="h-28 w-auto" />;
 }
 
 /** Scales the fixed-size scene to whatever width it is given. */

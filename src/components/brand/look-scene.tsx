@@ -180,7 +180,7 @@ export function LookScene({ look, outfit = '' }: { look: string; outfit?: string
 				{TEAM.map((id, i) => (
 					<motion.img
 						key={id}
-						src={`/troop/${id}${outfit && id !== 'bob' ? `-${outfit}` : ''}-wave.webp`}
+						src={`/troop/sm/${id}${outfit && id !== 'bob' ? `-${outfit}` : ''}-wave.webp`}
 						alt=""
 						draggable={false}
 						loading="lazy"

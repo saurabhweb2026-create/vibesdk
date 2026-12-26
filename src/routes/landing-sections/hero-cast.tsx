@@ -40,7 +40,7 @@ export function HeroCast({ outfit = '' }: { outfit?: string }) {
 						whileHover={reduce ? undefined : { scale: 1.12, rotate: [0, -4, 4, -2, 0], transition: { duration: 0.6 } }}
 						transition={{ duration: 3 + (i % 3) * 0.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 }}
 					>
-						<LoopCharacter person={outfit ? `${c.id}-${outfit}` : c.id} still={`/troop/${c.id}${outfit ? `-${outfit}` : ''}-wave.webp`} className="h-20 w-auto sm:h-40" />
+						<LoopCharacter person={outfit ? `${c.id}-${outfit}` : c.id} still={`/troop/sm/${c.id}${outfit ? `-${outfit}` : ''}-wave.webp`} className="h-20 w-auto sm:h-40" />
 					</motion.div>
 				</motion.a>
 			))}

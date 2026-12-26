@@ -92,7 +92,7 @@ const TEAM: Array<Teammate & { id: IntroSpeaker }> = [
 
 /** The teammate's standing picture in the look's outfit. Bob always wears his own clothes. */
 function wave(id: string, outfit: string): string {
-	return `/troop/${id}${outfit && id !== 'bob' ? `-${outfit}` : ''}-wave.webp`;
+	return `/troop/md/${id}${outfit && id !== 'bob' ? `-${outfit}` : ''}-wave.webp`;
 }
 
 function inkStyle(t: Teammate): CSSProperties {

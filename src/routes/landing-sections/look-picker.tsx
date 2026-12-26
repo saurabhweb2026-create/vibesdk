@@ -126,7 +126,7 @@ function LookPreview({ l, centred }: { l: LandingLook; centred: boolean }) {
 					<Emblem id={l.id} />
 				</span>
 				{['jack', 'maria', 'arjun'].map((id) => (
-					<img key={id} src={`/troop/${id}${l.outfit ? `-${l.outfit}` : ''}-wave.webp`} alt="" draggable={false} className="relative h-[5.5rem] w-auto" style={{ filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.35))' }} />
+					<img key={id} src={`/troop/sm/${id}${l.outfit ? `-${l.outfit}` : ''}-wave.webp`} alt="" draggable={false} className="relative h-[5.5rem] w-auto" style={{ filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.35))' }} />
 				))}
 			</span>
 			<span className="block px-3 py-2" style={{ background: 'rgba(10,11,17,0.82)' }}>
