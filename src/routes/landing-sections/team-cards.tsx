@@ -100,9 +100,9 @@ function inkStyle(t: Teammate): CSSProperties {
 }
 
 /** A round stage the teammate stands on: a lit top, a solid edge and a soft shadow on the floor. */
-function Podium({ width, bottom, depth }: { width: number; bottom: string; depth?: number }) {
+function Podium({ width, bottom, depth, className = '' }: { width: number; bottom: string; depth?: number; className?: string }) {
 	return (
-		<span aria-hidden className="pointer-events-none absolute left-1/2" style={{ width, height: 34, bottom, transform: `translateX(-50%)${depth ? ` translateZ(${depth}px)` : ''}` }}>
+		<span aria-hidden className={`pointer-events-none absolute left-1/2 ${className}`} style={{ width, height: 34, bottom, transform: `translateX(-50%)${depth ? ` translateZ(${depth}px)` : ''}` }}>
 			<span className="absolute -bottom-3 left-[8%] right-[8%] h-5 rounded-[50%] blur-md" style={{ background: 'rgba(0,0,0,0.35)' }} />
 			<span
 				className="absolute inset-x-0 bottom-0 top-[11px]"
@@ -156,7 +156,7 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 				onPointerMove={move}
 				onPointerLeave={leave}
 				aria-label={`Meet ${t.name}, ${t.job}`}
-				className="lp-ink group relative block h-[20rem] w-full rounded-[1.75rem] text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] sm:h-[22rem]"
+				className="lp-ink group relative block h-[15.5rem] w-full rounded-[1.5rem] sm:rounded-[1.75rem] text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] sm:h-[22rem]"
 				style={{ ...inkStyle(t), rotateX: rx, rotateY: ry, transformStyle: 'preserve-3d' }}
 				whileTap={{ scale: 0.97 }}
 			>
@@ -165,14 +165,15 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 					className="lp-card-shadow absolute inset-0 overflow-hidden rounded-[1.75rem] border border-white/10"
 					style={{ background: 'radial-gradient(120% 80% at 50% 100%, color-mix(in oklab, var(--ink) 34%, var(--lp-card)), var(--lp-card) 70%)' }}
 				>
-					<span aria-hidden className="absolute -right-4 top-3 select-none text-[6.5rem] font-semibold leading-none tracking-[-0.06em] opacity-[0.07]" style={{ color: 'var(--ink)' }}>
+					<span aria-hidden className="absolute -right-3 top-3 select-none text-[3.8rem] sm:-right-4 sm:text-[6.5rem] font-semibold leading-none tracking-[-0.06em] opacity-[0.07]" style={{ color: 'var(--ink)' }}>
 						{t.name}
 					</span>
 					<span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 opacity-30" style={{ backgroundImage: 'linear-gradient(color-mix(in oklab, var(--ink) 30%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--ink) 30%, transparent) 1px, transparent 1px)', backgroundSize: '22px 22px', maskImage: 'linear-gradient(to top, black, transparent)', transform: 'perspective(300px) rotateX(55deg)', transformOrigin: 'bottom' }} />
 					<motion.span aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: shine }} />
 				</span>
 
-				<Podium width={150} bottom="73px" depth={30} />
+				<Podium width={104} bottom="51px" depth={30} className="sm:hidden" />
+								<Podium width={150} bottom="73px" depth={30} className="hidden sm:block" />
 
 				{/* The teammate stands out of the frame */}
 				<img
@@ -180,20 +181,21 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 					src={wave(t.id, outfit)}
 					alt=""
 					draggable={false}
-					className="pointer-events-none absolute bottom-[6rem] left-1/2 h-[16.5rem] w-auto max-w-none transition-transform duration-500 group-hover:scale-[1.04] sm:h-[18.5rem]"
+					className="pointer-events-none absolute bottom-[4.6rem] left-1/2 h-[12rem] w-auto sm:bottom-[6rem] max-w-none transition-transform duration-500 group-hover:scale-[1.04] sm:h-[18.5rem]"
 					style={{ transform: 'translateX(-50%) translateZ(60px)', transformOrigin: '50% 100%', filter: 'drop-shadow(0 18px 18px rgba(0,0,0,0.35))' }}
 				/>
 
 				{/* Name plate */}
-				<span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[var(--lp-surface)]/85 px-4 py-3 backdrop-blur-md" style={{ transform: 'translateZ(40px)' }}>
+				<span className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[var(--lp-surface)]/85 px-3 py-2.5 sm:inset-x-3 sm:bottom-3 sm:gap-3 sm:px-4 sm:py-3 backdrop-blur-md" style={{ transform: 'translateZ(40px)' }}>
 					<span className="min-w-0">
-						<span className="block text-lg font-medium leading-tight text-white">{t.name}</span>
+						<span className="block text-base font-medium leading-tight text-white sm:text-lg">{t.name}</span>
 						<span className="font-label block truncate text-[11px]" style={{ color: 'var(--ink)' }}>
 							{t.job}
 						</span>
 					</span>
-					<span className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-transform group-hover:scale-105" style={{ background: 'var(--ink)', color: 'var(--lp-surface)' }}>
-						<Play className="size-3 fill-current" /> Meet
+					<span className="flex shrink-0 items-center justify-center gap-1.5 rounded-full p-2 sm:px-3 sm:py-1.5 text-xs font-medium transition-transform group-hover:scale-105" style={{ background: 'var(--ink)', color: 'var(--lp-surface)' }}>
+						<Play className="size-3 fill-current" />
+												<span className="hidden sm:inline">Meet</span>
 					</span>
 				</span>
 			</motion.button>
@@ -392,7 +394,7 @@ export function TeamGrid({ outfit = '' }: { outfit?: string }) {
 
 	return (
 		<div ref={root} className="mx-auto max-w-6xl px-5">
-			<div className="grid grid-cols-1 gap-x-5 gap-y-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
+			<div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-5 sm:gap-y-4 lg:grid-cols-3">
 				{TEAM.map((t, i) => (
 					<TeamCard key={t.id} t={t} index={i} outfit={outfit} onOpen={() => setOpen(i)} />
 				))}
