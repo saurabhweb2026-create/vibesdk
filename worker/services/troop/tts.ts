@@ -48,8 +48,10 @@ export async function speakAs(env: Env, text: string, lang: VoiceLang, who: Spea
 	const key = sarvamKey(env);
 	if (!key) throw new Error('Voice is not configured');
 	const base = { text: text.slice(0, 600), target_language_code: lang, pace: PACE[who], speech_sample_rate: 24000 };
+	// English-only personas sound foreign in Hindi; there the teammate's Bulbul v3 voice speaks instead.
 	const persona = SPEAKER_VOICE[who];
-	let res = persona ? await request(key, { ...base, model: MODEL, speaker: persona }) : null;
+	const usePersona = persona && (lang === 'en-IN' || persona.includes('_enhi_'));
+	let res = usePersona ? await request(key, { ...base, model: MODEL, speaker: persona }) : null;
 	if (!res || res.status === 400 || res.status === 404) res = await request(key, { ...base, model: FALLBACK_MODEL, speaker: V3_VOICE[who] });
 	if (!res.ok) throw new Error(`Voice service answered ${res.status}`);
 	const data = (await res.json()) as { audios?: string[] };

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { LoopCharacter } from '@/components/brand/loop-character';
+import { INTRO_VERSION, TEAM_INTROS, type IntroSpeaker } from 'shared/team-intros';
 
 interface Teammate {
 	id: string;
@@ -11,20 +12,16 @@ interface Teammate {
 	/** Ink for dark looks, then for light looks. */
 	dark: string;
 	light: string;
-	voice: 'f' | 'm';
-	intro: string;
-	does: string[];
+does: string[];
 }
 
-const TEAM: Teammate[] = [
+const TEAM: Array<Teammate & { id: IntroSpeaker }> = [
 	{
 		id: 'jack',
 		name: 'Jack',
 		job: 'Your website',
 		dark: '#7aa2ff',
 		light: '#1d4ed8',
-		voice: 'm',
-		intro: "Hi, I'm Jack. Tell me about your business in one line and I'll build your website in minutes, with your menu, prices, photos and an order button. Want a change later? Just ask me.",
 		does: ['Builds it from one line or your old site', 'Menu, prices, photos and order button', 'Changes anything you ask, any time'],
 	},
 	{
@@ -33,8 +30,6 @@ const TEAM: Teammate[] = [
 		job: 'Posts and ads',
 		dark: '#f472b6',
 		light: '#be185d',
-		voice: 'm',
-		intro: "Hey, I'm John. I make your pictures, reels and videos, post them on Instagram, Facebook, LinkedIn and YouTube, and run your ads. Nothing goes out until you say yes.",
 		does: ['Makes pictures, reels and videos', 'Posts on Instagram, Facebook, LinkedIn and YouTube', 'Runs ads on Facebook, Instagram, Google and YouTube'],
 	},
 	{
@@ -43,8 +38,6 @@ const TEAM: Teammate[] = [
 		job: 'Website chat',
 		dark: '#2dd4bf',
 		light: '#0f766e',
-		voice: 'f',
-		intro: "Hello, I'm Maria. I sit on your website and answer visitors day and night. I know your prices and timings, take bookings and send a UPI link so you get paid.",
 		does: ['Answers visitors day and night', 'Knows your prices and timings', 'Takes bookings and sends a UPI link'],
 	},
 	{
@@ -53,8 +46,6 @@ const TEAM: Teammate[] = [
 		job: 'WhatsApp',
 		dark: '#4ade80',
 		light: '#15803d',
-		voice: 'f',
-		intro: "Hi, I'm Anni. I reply to your customers on WhatsApp, share your menu and confirm orders. I follow up too, so no customer is ever missed.",
 		does: ['Replies to customers on WhatsApp', 'Shares your menu and confirms orders', 'Follows up so no one is missed'],
 	},
 	{
@@ -63,8 +54,6 @@ const TEAM: Teammate[] = [
 		job: 'New customers',
 		dark: '#fbbf24',
 		light: '#b45309',
-		voice: 'm',
-		intro: "I'm Leo. I find people and places near you who need what you sell. Every week you get a plan of who to contact, with the first message already written.",
 		does: ['Finds people and places near you who need you', 'A weekly plan of who to contact', 'First message written for you'],
 	},
 	{
@@ -73,8 +62,6 @@ const TEAM: Teammate[] = [
 		job: 'Reviews',
 		dark: '#c4b5fd',
 		light: '#6d28d9',
-		voice: 'f',
-		intro: "Hi, I'm Rita. I write kind replies to your Google reviews, keep an eye on what nearby competitors offer, and tell you what to improve.",
 		does: ['Writes replies to your Google reviews', 'Watches what nearby competitors offer', 'Tells you what to improve'],
 	},
 	{
@@ -83,8 +70,6 @@ const TEAM: Teammate[] = [
 		job: 'Logo and designs',
 		dark: '#fdba74',
 		light: '#c2410c',
-		voice: 'f',
-		intro: "Hey, I'm Zoya. I design your logo and brand colours, then flyers, menus and visiting cards, ready to print or post.",
 		does: ['Your logo and brand colours', 'Flyers, menus and visiting cards', 'Ready to print or post'],
 	},
 	{
@@ -93,8 +78,6 @@ const TEAM: Teammate[] = [
 		job: 'Bills and money',
 		dark: '#7dd3fc',
 		light: '#0369a1',
-		voice: 'm',
-		intro: "Namaste, I'm Arjun. I make GST bills in seconds, show you who still owes you money, and send them polite reminders.",
 		does: ['Makes GST bills in seconds', 'Shows who still owes you', 'Sends polite payment reminders'],
 	},
 	{
@@ -103,8 +86,6 @@ const TEAM: Teammate[] = [
 		job: 'Voice assistant',
 		dark: '#e2e8f0',
 		light: '#334155',
-		voice: 'm',
-		intro: "I'm Bob. Don't want to type? Just talk to me. Say 'make a bill for Suresh, three thousand' and I'll get the right teammate to do it.",
 		does: ['Talk instead of typing', '"Make a bill for Suresh, 3,000"', 'Gets the right teammate to do it'],
 	},
 ];
@@ -201,28 +182,63 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 	);
 }
 
-/** Speaks a line in the browser's own voice; returns a stop function. Silent where speech is not available. */
-function speak(text: string, voice: 'f' | 'm'): () => void {
+const FEMALE_VOICE = /female|woman|zira|samantha|veena|heera|swara|kalpana|lekha|aditi|raveena|priya|neerja|karen|moira|tessa|fiona|victoria|susan|serena|google हिन्दी/i;
+const MALE_VOICE = /\bmale|\bman\b|ravi|hemant|prabhat|madhur|rishi|daniel|alex|fred|david|mark|george|thomas|aaron|rahul/i;
+
+/** The device's own voice, matched to the teammate's gender, for when the studio voice is not available. */
+function speakWithDevice(intro: (typeof TEAM_INTROS)[IntroSpeaker]): () => void {
 	try {
 		const synth = window.speechSynthesis;
 		if (!synth) return () => undefined;
 		synth.cancel();
-		const u = new SpeechSynthesisUtterance(text);
 		const voices = synth.getVoices();
+		const hindi = voices.filter((v) => v.lang.replace('_', '-').startsWith('hi'));
+		const indianEnglish = voices.filter((v) => v.lang.replace('_', '-') === 'en-IN');
 		const english = voices.filter((v) => v.lang.startsWith('en'));
-		const femaleHint = /female|woman|zira|samantha|veena|heera|google uk english female|google us english/i;
-		const indian = english.filter((v) => v.lang === 'en-IN');
-		const pool = indian.length ? indian : english;
-		const pick = voice === 'f' ? pool.find((v) => femaleHint.test(v.name)) : pool.find((v) => !femaleHint.test(v.name));
-		const chosen = pick ?? pool[0];
-		if (chosen) u.voice = chosen;
-		u.rate = 1.02;
-		u.pitch = voice === 'f' ? 1.15 : 0.95;
+		const matches = (v: SpeechSynthesisVoice) => (intro.gender === 'f' ? FEMALE_VOICE.test(v.name) : MALE_VOICE.test(v.name) || !FEMALE_VOICE.test(v.name));
+		const pickFrom = (pool: SpeechSynthesisVoice[]) => pool.find(matches);
+		const hindiVoice = pickFrom(hindi);
+		const voice = hindiVoice ?? pickFrom(indianEnglish) ?? pickFrom(english) ?? null;
+		// Hindi voices read the Devanagari line; English voices read the Roman one.
+		const u = new SpeechSynthesisUtterance(hindiVoice ? intro.speech : intro.text);
+		if (voice) {
+			u.voice = voice;
+			u.lang = voice.lang;
+		}
+		u.rate = 1;
+		// Where no voice of the right gender exists, pitch moves the default voice towards it.
+		const exact = voice && (intro.gender === 'f' ? FEMALE_VOICE.test(voice.name) : MALE_VOICE.test(voice.name));
+		u.pitch = exact ? 1 : intro.gender === 'f' ? 1.3 : 0.7;
 		synth.speak(u);
 		return () => synth.cancel();
 	} catch {
 		return () => undefined;
 	}
+}
+
+/**
+ * Plays the teammate's studio voice (a real male or female Indian voice speaking Hinglish).
+ * Falls back to the device voice if the clip cannot load. Reports the clip length so the words can keep pace.
+ */
+function speakIntro(id: IntroSpeaker, onDuration: (seconds: number) => void): () => void {
+	const audio = new Audio(`/api/voice/intro/${id}?v=${INTRO_VERSION}`);
+	let stopDevice: (() => void) | null = null;
+	let stopped = false;
+	const fallback = () => {
+		if (stopped || stopDevice) return;
+		stopDevice = speakWithDevice(TEAM_INTROS[id]);
+	};
+	audio.addEventListener('loadedmetadata', () => {
+		if (Number.isFinite(audio.duration)) onDuration(audio.duration);
+	});
+	audio.addEventListener('error', fallback);
+	audio.play().catch(fallback);
+	return () => {
+		stopped = true;
+		audio.pause();
+		audio.src = '';
+		stopDevice?.();
+	};
 }
 
 /** The teammate rises onto a stage and introduces themself, word by word and out loud. */
@@ -231,23 +247,25 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 	const reduce = useReducedMotion();
 	const [muted, setMuted] = useState(false);
 	const [shown, setShown] = useState(0);
-	const words = t.intro.split(' ');
+	const [pace, setPace] = useState(85);
+	const intro = TEAM_INTROS[t.id];
+	const words = intro.text.split(' ');
 
 	useEffect(() => {
 		setShown(reduce ? words.length : 0);
-		if (reduce) return;
-		const timer = window.setInterval(() => setShown((n) => (n >= words.length ? n : n + 1)), 70);
-		return () => window.clearInterval(timer);
+		setPace(85);
 	}, [index, reduce, words.length]);
 
 	useEffect(() => {
-		if (muted) {
-			window.speechSynthesis?.cancel();
-			return;
-		}
-		const stop = speak(t.intro, t.voice);
-		return stop;
-	}, [index, muted, t.intro, t.voice]);
+		if (reduce) return;
+		const timer = window.setInterval(() => setShown((n) => (n >= words.length ? n : n + 1)), pace);
+		return () => window.clearInterval(timer);
+	}, [index, pace, reduce, words.length]);
+
+	useEffect(() => {
+		if (muted) return;
+		return speakIntro(t.id, (seconds) => setPace(Math.max(60, Math.min(220, (seconds * 1000) / words.length))));
+	}, [index, muted, t.id, words.length]);
 
 	useEffect(() => {
 		const key = (e: KeyboardEvent) => {
@@ -315,7 +333,7 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 						<h3 className="mt-1 text-3xl font-medium tracking-[-0.02em] text-white sm:text-4xl">{t.name}</h3>
 						<div className="relative mt-4 rounded-3xl rounded-tl-md border border-white/10 bg-[var(--lp-card)] p-4 text-[15px] leading-relaxed text-white/85 sm:text-base">
 							<span aria-hidden className="absolute -left-2 top-0 size-4 rotate-45 border-b border-l border-white/10 bg-[var(--lp-card)]" />
-							<span className="sr-only">{t.intro}</span>
+							<span className="sr-only">{intro.text}</span>
 							<span aria-hidden>
 								{words.slice(0, shown).join(' ')}
 								{!done && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse" style={{ background: 'var(--ink)' }} />}

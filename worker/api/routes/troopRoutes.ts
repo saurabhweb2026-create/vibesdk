@@ -24,6 +24,7 @@ import { DesignController } from '../controllers/design/controller';
 import { VideosController } from '../controllers/videos/controller';
 import { serveVideo } from '../../services/troop/videoLibrary';
 import { speakAs, ttsConfigured } from '../../services/troop/tts';
+import { INTRO_VERSION, TEAM_INTROS, isIntroSpeaker } from 'shared/team-intros';
 import { LANGUAGES, isSpeaker, type Speaker } from '../../services/troop/voice';
 import { adaptController } from '../honoAdapter';
 import { AuthConfig, setAuthLevel } from '../../middleware/auth/routeAuth';
@@ -188,6 +189,24 @@ export function setupTroopRoutes(app: Hono<AppEnv>): void {
 	// Library videos at unguessable addresses, so the owner's phone can play them and Meta can fetch them.
 	app.get('/api/video-files/:id/:token', setAuthLevel(AuthConfig.public), (c) => serveVideo(c.env, c.req.param('id'), c.req.param('token'), c.req.raw));
 	app.post('/api/plan/item/:id/approve', setAuthLevel(AuthConfig.authenticated), adaptController(PlanController, PlanController.approve));
+	// Landing page intros: only the fixed lines in shared/team-intros, so the route cannot be used to speak anything else.
+	// Each clip is made once per data centre and then served from the edge cache.
+	app.get('/api/voice/intro/:id', setAuthLevel(AuthConfig.public), async (c) => {
+		const id = c.req.param('id');
+		if (!isIntroSpeaker(id) || !ttsConfigured(c.env)) return c.json({ success: false, error: { message: 'No studio voice' } }, 404);
+		const key = new Request(`https://intro-audio.alwaysbro/${INTRO_VERSION}/${id}.wav`);
+		const cache = caches.default;
+		const hit = await cache.match(key);
+		if (hit) return hit;
+		try {
+			const audio = await speakAs(c.env, TEAM_INTROS[id].speech, 'hi-IN', id);
+			const res = new Response(audio, { headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=31536000, immutable' } });
+			c.executionCtx.waitUntil(cache.put(key, res.clone()));
+			return res;
+		} catch {
+			return c.json({ success: false, error: { message: 'The studio voice is busy' } }, 502);
+		}
+	});
 	app.get('/api/voice/status', setAuthLevel(AuthConfig.authenticated), (c) => c.json({ success: true, data: { studio: ttsConfigured(c.env) } }));
 	app.post('/api/voice/speak', setAuthLevel(AuthConfig.authenticated), async (c) => {
 		if (!ttsConfigured(c.env)) return c.json({ success: false, error: { message: 'Studio voice is not set up' } }, 501);
