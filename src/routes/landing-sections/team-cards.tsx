@@ -99,6 +99,26 @@ function inkStyle(t: Teammate): CSSProperties {
 	return { '--ink-d': t.dark, '--ink-l': t.light } as CSSProperties;
 }
 
+/** A round stage the teammate stands on: a lit top, a solid edge and a soft shadow on the floor. */
+function Podium({ width, bottom, depth }: { width: number; bottom: string; depth?: number }) {
+	return (
+		<span aria-hidden className="pointer-events-none absolute left-1/2" style={{ width, height: 34, bottom, transform: `translateX(-50%)${depth ? ` translateZ(${depth}px)` : ''}` }}>
+			<span className="absolute -bottom-3 left-[8%] right-[8%] h-5 rounded-[50%] blur-md" style={{ background: 'rgba(0,0,0,0.35)' }} />
+			<span
+				className="absolute inset-x-0 bottom-0 top-[11px]"
+				style={{ borderRadius: '0 0 50% 50% / 0 0 11px 11px', background: 'linear-gradient(180deg, color-mix(in oklab, var(--ink) 60%, #0b0c12), color-mix(in oklab, var(--ink) 22%, #05060a))' }}
+			/>
+			<span
+				className="absolute inset-x-0 top-0 h-[22px] rounded-[50%]"
+				style={{
+					background: 'radial-gradient(ellipse at 50% 35%, color-mix(in oklab, var(--ink) 45%, #ffffff) 0%, var(--ink) 55%, color-mix(in oklab, var(--ink) 65%, #0b0c12) 100%)',
+					boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.65), 0 0 26px color-mix(in oklab, var(--ink) 55%, transparent)',
+				}}
+			/>
+		</span>
+	);
+}
+
 /** A still card that tilts in 3D under the pointer, with the teammate standing out of its frame. */
 function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; outfit: string; onOpen: () => void }) {
 	const reduce = useReducedMotion();
@@ -152,8 +172,7 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 					<motion.span aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: shine }} />
 				</span>
 
-				{/* Glowing pedestal */}
-				<span aria-hidden className="absolute bottom-[5.2rem] left-1/2 h-6 w-40 rounded-[50%] blur-md" style={{ background: 'var(--ink)', opacity: 0.45, transform: 'translateX(-50%) translateZ(20px)' }} />
+				<Podium width={150} bottom="73px" depth={30} />
 
 				{/* The teammate stands out of the frame */}
 				<img
@@ -161,7 +180,7 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 					src={wave(t.id, outfit)}
 					alt=""
 					draggable={false}
-					className="pointer-events-none absolute bottom-[5.5rem] left-1/2 h-[16.5rem] w-auto max-w-none transition-transform duration-500 group-hover:scale-[1.04] sm:h-[18.5rem]"
+					className="pointer-events-none absolute bottom-[6rem] left-1/2 h-[16.5rem] w-auto max-w-none transition-transform duration-500 group-hover:scale-[1.04] sm:h-[18.5rem]"
 					style={{ transform: 'translateX(-50%) translateZ(60px)', transformOrigin: '50% 100%', filter: 'drop-shadow(0 18px 18px rgba(0,0,0,0.35))' }}
 				/>
 
@@ -294,8 +313,8 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 				<div className="relative grid items-end gap-2 sm:grid-cols-[0.9fr_1.1fr]">
 					{/* Stage */}
 					<div className="relative flex h-[15rem] items-end justify-center sm:h-[28rem]">
-						<span aria-hidden className="absolute bottom-6 h-10 w-56 rounded-[50%] blur-lg" style={{ background: 'var(--ink)', opacity: 0.55 }} />
-						<span aria-hidden className="absolute bottom-7 h-4 w-48 rounded-[50%] border-2" style={{ borderColor: 'var(--ink)' }} />
+						<span aria-hidden className="absolute inset-x-[15%] bottom-6 top-6 rounded-t-full opacity-40 blur-2xl" style={{ background: 'linear-gradient(to top, var(--ink), transparent)' }} />
+						<Podium width={230} bottom="9px" />
 						<AnimatePresence mode="wait">
 							<motion.div
 								key={t.id}
