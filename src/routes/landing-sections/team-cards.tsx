@@ -314,7 +314,7 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 					{/* Stage */}
 					<div className="relative flex h-[15rem] items-end justify-center sm:h-[28rem]">
 						<span aria-hidden className="absolute inset-x-[15%] bottom-6 top-6 rounded-t-full opacity-40 blur-2xl" style={{ background: 'linear-gradient(to top, var(--ink), transparent)' }} />
-						<Podium width={230} bottom="9px" />
+						<Podium width={230} bottom="17px" />
 						<AnimatePresence mode="wait">
 							<motion.div
 								key={t.id}
@@ -325,7 +325,7 @@ function MeetTeammate({ index, outfit, onClose, onMove }: { index: number; outfi
 								transition={{ type: 'spring', stiffness: 160, damping: 18 }}
 							>
 								<motion.div animate={reduce ? undefined : { y: [0, -6, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} style={{ filter: 'drop-shadow(0 0 28px color-mix(in oklab, var(--ink) 60%, transparent))' }}>
-									<LoopCharacter person={outfit ? `${t.id}-${outfit}` : t.id} still={wave(t.id, outfit)} className="mb-8 h-[13rem] w-auto sm:h-[25rem]" />
+									<LoopCharacter person={outfit ? `${t.id}-${outfit}` : t.id} still={wave(t.id, outfit)} className="mb-10 h-[13rem] w-auto sm:h-[25rem]" />
 								</motion.div>
 							</motion.div>
 						</AnimatePresence>
