@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Globe } from 'lucide-react';
 import { BrandLogo, BrandName } from '@/components/brand/brand-mark';
-import { IndiaScene } from '@/components/brand/india-scene';
+import { LookScene } from '@/components/brand/look-scene';
+import { LookAmbient } from '@/components/brand/look-ambient';
 import { SilkField } from '@/components/brand/silk-field';
-import { Bunting } from '@/components/brand/indian-skyline';
 import { MicButton } from '@/components/mic-button';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { AUTO_RUN_KEY, PROMPT_STORAGE_KEY, THEME_STORAGE_KEY } from '@/lib/themes';
@@ -115,7 +115,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 	return (
 		<div ref={scrollRef} data-mode={look.mode} data-look={look.id} className="lp fixed inset-0 z-[60] overflow-y-auto scroll-smooth bg-[var(--lp-bg)] text-white">
 			<FutureBackdrop />
-			{pastHero && <LookPicker look={look} />}
+			<LookAmbient look={look.id} />
+{pastHero && <LookPicker look={look} />}
 			<a
 				href="#domain"
 				className="relative z-30 block border-b border-white/[0.06] px-4 py-2 text-center text-xs font-medium text-white/85 transition-colors hover:text-white sm:text-sm"
@@ -230,7 +231,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 						<LookPicker look={look} inline />
 					</div>
 				</motion.div>
-				<HeroCast outfit={look.outfit} />
+				<HeroCast />
 			</section>
 
 			<section id="how" className="relative z-10 scroll-mt-20 py-20">
@@ -312,57 +313,56 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 				</div>
 			</section>
 
-			<footer className="lp-keep relative z-10 overflow-hidden bg-[#f6f0e4] text-[#14110d]">
-				<Bunting className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full" />
-				<div className="relative mx-auto max-w-6xl px-5 pb-10 pt-28 sm:pb-12">
+			<footer className="relative z-10 overflow-hidden border-t border-white/10 bg-[var(--lp-surface)]">
+				<div className="relative mx-auto max-w-6xl px-5 pb-10 pt-20 sm:pb-12">
 					<div className="grid items-center gap-12 md:grid-cols-[1fr_auto_1fr]">
 						<div className="max-w-xs">
-							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium">always<span className="text-[#2f6bff]">bro</span></span></div>
-							<p className="mt-3 text-sm text-[#5b5447]">Your AI team for building, promoting and growing your business.</p>
+							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium text-white">always<span className="text-[var(--lp-accent)]">bro</span></span></div>
+							<p className="mt-3 text-sm text-white/60">Your AI team for building, promoting and growing your business.</p>
 						</div>
 						<div className="order-first text-center md:order-none">
-							<p lang="hi" className="text-sm tracking-[0.2em] text-[#8a5a12]">नमस्ते</p>
-							<p className="mt-2 text-[2.4rem] font-medium leading-[1.04] tracking-[-0.025em] sm:text-[3.4rem]">
-								Cooked up in India.
+							<p className="font-label text-xs tracking-[0.2em] text-[var(--lp-accent)]">ALWAYS ON, BRO</p>
+							<p className="mt-2 text-[2.4rem] font-medium leading-[1.04] tracking-[-0.025em] text-white sm:text-[3.4rem]">
+								Your shop never sleeps.
 								<br />
-								<span className="relative inline-block">
-									Built different.
+								<span className="relative inline-block text-future">
+									Neither does your team.
 									<svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden className="absolute -bottom-1.5 left-0 h-3 w-full">
-										<path d="M2 9 C60 1 120 13 180 5 S270 9 298 4" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" fill="none" />
+										<path d="M2 9 C60 1 120 13 180 5 S270 9 298 4" stroke="var(--lp-accent)" strokeWidth="4" strokeLinecap="round" fill="none" />
 									</svg>
 								</span>
 							</p>
 						</div>
 						<div className="flex gap-12 text-sm sm:gap-16 md:justify-self-end">
-							<div className="flex flex-col gap-2.5 text-[#4a443a]">
-								<span className="font-label text-xs text-[#8a5a12]">PRODUCT</span>
-								<a href="#domain" className="hover:text-black">Free domain</a>
-								<a href="#how" className="hover:text-black">How it works</a>
-								<a href="#team" className="hover:text-black">Your team</a>
-								<a href="#day" className="hover:text-black">A day with the team</a>
-								<a href="#new" className="hover:text-black">Also new</a>
-								<a href="#templates" className="hover:text-black">Templates</a>
-								<a href="#plans" className="hover:text-black">Pricing</a>
+							<div className="flex flex-col gap-2.5 text-white/60">
+								<span className="font-label text-xs text-[var(--lp-accent)]">PRODUCT</span>
+								<a href="#domain" className="hover:text-white">Free domain</a>
+								<a href="#how" className="hover:text-white">How it works</a>
+								<a href="#team" className="hover:text-white">Your team</a>
+								<a href="#day" className="hover:text-white">A day with the team</a>
+								<a href="#new" className="hover:text-white">Also new</a>
+								<a href="#templates" className="hover:text-white">Templates</a>
+								<a href="#plans" className="hover:text-white">Pricing</a>
 							</div>
-							<div className="flex flex-col gap-2.5 text-[#4a443a]">
-								<span className="font-label text-xs text-[#8a5a12]">HIRE</span>
-								<a href="/ai-website-builder" className="hover:text-black">AI website builder</a>
-								<a href="/ai-social-media-manager" className="hover:text-black">AI social media manager</a>
-								<a href="/ai-customer-support" className="hover:text-black">AI customer support</a>
-								<a href="/whatsapp-ai-agent" className="hover:text-black">WhatsApp AI agent</a>
+							<div className="flex flex-col gap-2.5 text-white/60">
+								<span className="font-label text-xs text-[var(--lp-accent)]">HIRE</span>
+								<a href="/ai-website-builder" className="hover:text-white">AI website builder</a>
+								<a href="/ai-social-media-manager" className="hover:text-white">AI social media manager</a>
+								<a href="/ai-customer-support" className="hover:text-white">AI customer support</a>
+								<a href="/whatsapp-ai-agent" className="hover:text-white">WhatsApp AI agent</a>
 							</div>
-							<div className="flex flex-col gap-2.5 text-[#4a443a]">
-								<span className="font-label text-xs text-[#8a5a12]">HELP</span>
-								<a href="#faq" className="hover:text-black">FAQ</a>
-								<a href="/privacy" className="hover:text-black">Privacy</a>
-								<a href="/terms" className="hover:text-black">Terms</a>
-								<button type="button" onClick={signIn} className="text-left hover:text-black">Sign in</button>
+							<div className="flex flex-col gap-2.5 text-white/60">
+								<span className="font-label text-xs text-[var(--lp-accent)]">HELP</span>
+								<a href="#faq" className="hover:text-white">FAQ</a>
+								<a href="/privacy" className="hover:text-white">Privacy</a>
+								<a href="/terms" className="hover:text-white">Terms</a>
+								<button type="button" onClick={signIn} className="text-left hover:text-white">Sign in</button>
 							</div>
 						</div>
 					</div>
 				</div>
-				<IndiaScene />
-				<p className="font-label flex h-10 items-center justify-center bg-[#1b1410] text-xs text-[#f6d9a8]">© 2026 AlwaysBro</p>
+				<LookScene look={look.id} />
+				<p className="font-label flex h-10 items-center justify-center bg-[var(--lp-bg)] text-xs text-white/55">© 2026 AlwaysBro</p>
 			</footer>
 		</div>
 	);

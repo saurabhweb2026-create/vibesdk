@@ -13,20 +13,20 @@ const CAST = [
 ];
 
 /** The whole team walks up on stage under the hero; each one sways on their own beat and names themself on hover. */
-export function HeroCast({ outfit = '' }: { outfit?: string }) {
+export function HeroCast() {
 	const reduce = useReducedMotion();
 	return (
 		<div className="relative mx-auto -mt-4 flex max-w-4xl items-end justify-center gap-1 px-4 pb-2 sm:gap-3">
 			<div className="pointer-events-none absolute inset-x-10 bottom-0 h-16 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(139,240,196,0.22),transparent_70%)] blur-md" />
 			{CAST.map((c, i) => (
 				<motion.a
-					key={`${c.id}-${outfit}`}
+					key={c.id}
 					href="#team"
 					aria-label={`${c.name}, ${c.job}`}
 					className="group relative flex flex-col items-center"
 					initial={reduce ? false : { opacity: 0, y: 80 }}
 					animate={{ opacity: 1, y: 0 }}
-					transition={{ type: 'spring', stiffness: 140, damping: 16, delay: (outfit ? 0.05 : 0.5) + i * (outfit ? 0.06 : 0.12) }}
+					transition={{ type: 'spring', stiffness: 140, damping: 16, delay: 0.5 + i * 0.12 }}
 				>
 					<span
 						className="font-label pointer-events-none absolute -top-9 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] opacity-0 transition-all duration-300 group-hover:-translate-y-1 group-hover:opacity-100"
@@ -40,7 +40,7 @@ export function HeroCast({ outfit = '' }: { outfit?: string }) {
 						whileHover={reduce ? undefined : { scale: 1.12, rotate: [0, -4, 4, -2, 0], transition: { duration: 0.6 } }}
 						transition={{ duration: 3 + (i % 3) * 0.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 }}
 					>
-						<LoopCharacter person={outfit ? `${c.id}-${outfit}` : c.id} still={`/troop/${c.id}${outfit ? `-${outfit}` : ''}-wave.webp`} className="h-20 w-auto sm:h-40" />
+						<LoopCharacter person={c.id} still={`/troop/${c.id}-wave.webp`} className="h-20 w-auto sm:h-40" />
 					</motion.div>
 				</motion.a>
 			))}

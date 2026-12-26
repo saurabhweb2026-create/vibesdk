@@ -3,16 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Shuffle } from 'lucide-react';
 import { LANDING_LOOKS, hasPickedLook, setLandingLook, type LandingLook } from '@/lib/landing-looks';
 
-const OUTFIT_NOTE: Record<LandingLook['outfit'], string> = {
-	'': 'Team in everyday clothes',
-	ethnic: 'Team in festive ethnic wear',
-	beach: 'Team on a beach day',
-	casual: 'Team in casuals',
-	formal: 'Team suited up',
-	party: 'Team dressed for a party',
-	cowboy: 'Team as space cowboys',
-};
-
 /*
  * Glass and bubbles are drawn with plain rgba white and black on purpose: the landing page swaps
  * the white and black utilities in light looks, and a glossy highlight must stay white in every look.
@@ -78,7 +68,7 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 			onMouseEnter={inline ? undefined : () => setOpen(true)}
 			onMouseLeave={inline ? undefined : () => setOpen(false)}
 		>
-			{inline && !current && <div className="font-label text-[10px] text-white/55">Try a look · the page and the team's clothes change</div>}
+			{inline && !current && <div className="font-label text-[10px] text-white/55">Try a look · colours, sky and effects change</div>}
 			<AnimatePresence>
 				{(invite || current) && (
 					<motion.div
@@ -92,10 +82,10 @@ export function LookPicker({ look, inline = false }: { look: LandingLook; inline
 						{current ? (
 							<>
 								<span className="font-medium">{current.name}</span>
-								<span className="text-white/65"> · {OUTFIT_NOTE[current.outfit]}</span>
+								<span className="text-white/65"> · {current.mood}</span>
 							</>
 						) : (
-							<>Try a look. The whole page changes, and so do the team's clothes.</>
+							<>Try a look. The whole page changes, from colours to the sky.</>
 						)}
 						<span aria-hidden className={`absolute -bottom-1.5 size-3 rotate-45 ${inline ? 'left-1/2 -translate-x-1/2' : 'left-6'}`} style={{ background: 'inherit', borderRight: '1px solid rgba(255,255,255,0.35)', borderBottom: '1px solid rgba(255,255,255,0.35)' }} />
 					</motion.div>

@@ -1005,3 +1005,28 @@ body.voice-split #root {
 .lp[data-mode='dark'] .lp-warn {
 	color: #fbbf24;
 }
+
+/* Look effects: footer scene and the ambient layer */
+@keyframes lp-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes lp-drift { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+@keyframes lp-rise-y { from { transform: translateY(20px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-90px); opacity: 0; } }
+@keyframes lp-shoot-k { 0%, 70% { opacity: 0; transform: translate(0, 0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(160px, 80px); } }
+@keyframes lp-wave-k { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(14px); } }
+@keyframes lp-flicker-k { 0%, 92%, 100% { opacity: 1; } 94% { opacity: 0.3; } 96% { opacity: 0.9; } 98% { opacity: 0.4; } }
+@keyframes lp-amb-rise-k { from { transform: translateY(0) translateX(0); } 50% { transform: translateY(-55vh) translateX(18px); } to { transform: translateY(-115vh) translateX(-10px); } }
+@keyframes lp-amb-fall-k { from { transform: translateY(0) rotate(0deg) translateX(0); } 50% { transform: translateY(55vh) rotate(200deg) translateX(30px); } to { transform: translateY(112vh) rotate(400deg) translateX(-20px); } }
+@keyframes lp-amb-shoot-k { 0%, 80% { opacity: 0; transform: translate(0, 0) rotate(25deg); } 84% { opacity: 1; } 100% { opacity: 0; transform: translate(40vw, 19vw) rotate(25deg); } }
+@keyframes lp-amb-float-k { 0%, 100% { transform: translate(0, 0); opacity: 0.3; } 50% { transform: translate(14px, -22px); opacity: 0.9; } }
+.lp-twinkle { animation: lp-twinkle 3s ease-in-out infinite; }
+.lp-drift { animation: lp-drift 18s ease-in-out infinite alternate; transform-box: fill-box; }
+.lp-rise { animation: lp-rise-y 14s linear infinite; }
+.lp-shoot { animation: lp-shoot-k 6s ease-out infinite; }
+.lp-wave { animation: lp-wave-k 3s ease-in-out infinite; }
+.lp-flicker { animation: lp-flicker-k 5s linear infinite; }
+.lp-amb-rise { animation: lp-amb-rise-k 14s linear infinite; }
+.lp-amb-fall { animation: lp-amb-fall-k 14s linear infinite; }
+.lp-amb-shoot { animation: lp-amb-shoot-k 8s ease-out infinite; }
+.lp-amb-float { animation: lp-amb-float-k 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+	.lp-twinkle, .lp-drift, .lp-rise, .lp-shoot, .lp-wave, .lp-flicker, .lp-amb-rise, .lp-amb-fall, .lp-amb-shoot, .lp-amb-float { animation: none; }
+}
