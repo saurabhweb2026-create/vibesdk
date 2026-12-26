@@ -189,7 +189,7 @@ function TeamCard({ t, index, outfit, onOpen }: { t: Teammate; index: number; ou
 				<span className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[var(--lp-surface)]/85 px-3 py-2.5 sm:inset-x-3 sm:bottom-3 sm:gap-3 sm:px-4 sm:py-3 backdrop-blur-md" style={{ transform: 'translateZ(40px)' }}>
 					<span className="min-w-0">
 						<span className="block text-base font-medium leading-tight text-white sm:text-lg">{t.name}</span>
-						<span className="font-label block truncate text-[11px]" style={{ color: 'var(--ink)' }}>
+						<span className="font-label block text-[9px] leading-tight sm:truncate sm:text-[11px]" style={{ color: 'var(--ink)' }}>
 							{t.job}
 						</span>
 					</span>
