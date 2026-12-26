@@ -333,7 +333,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
 							<div className="flex items-center gap-2.5"><BrandLogo className="size-8" /><span className="text-base font-medium text-white">always<span className="text-[var(--lp-accent)]">bro</span></span></div>
 							<p className="mt-3 text-sm text-white/60">Your AI team for building, promoting and growing your business.</p>
 						</div>
-						<div className="flex flex-wrap gap-10 whitespace-nowrap text-sm sm:gap-14">
+						<div className="grid grid-cols-2 gap-x-6 gap-y-8 text-sm sm:flex sm:gap-14 sm:whitespace-nowrap">
 							<div className="flex flex-col gap-2.5 text-white/60">
 								<span className="font-label text-xs text-[var(--lp-accent)]">PRODUCT</span>
 								<a href="#domain" className="hover:text-white">Free domain</a>

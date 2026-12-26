@@ -117,12 +117,12 @@ export function LandingDomain({ onEnter }: { onEnter: () => void }) {
 						<p className="mt-2 pl-1 text-xs text-white/45">Type your shop name. We check if it is free once you sign in.</p>
 
 						{/* results as tickets */}
-						<div className="mt-5 grid gap-3 sm:grid-cols-3">
+						<div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
 							{ENDINGS.map((d) => (
 								<motion.div
 									key={d.end}
 									whileHover={{ y: -3 }}
-									className={`relative overflow-hidden rounded-2xl border p-4 ${d.free ? 'border-transparent' : 'border-white/10 bg-white/[0.03]'}`}
+									className={`relative overflow-hidden rounded-2xl border p-3.5 sm:p-4 ${d.free ? 'col-span-2 border-transparent sm:col-span-1' : 'border-white/10 bg-white/[0.03]'}`}
 									style={d.free ? { background: 'linear-gradient(var(--lp-card), var(--lp-card)) padding-box, linear-gradient(120deg, var(--lp-glow-a), var(--lp-accent), var(--lp-glow-b)) border-box', border: '1.5px solid transparent' } : undefined}
 								>
 									{d.free && (
